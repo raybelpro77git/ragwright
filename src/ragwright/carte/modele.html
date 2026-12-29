@@ -92,6 +92,8 @@ const NOMS_CONTROLES = {
   tres_courts: "Très courts",
 };
 const compares = D.essais.filter((e) => e.comparable);
+// Les anciens essais restent dans leurs fiches, mais ne sont plus affichés
+const visibles = D.essais.filter((e) => e.comparable || !e.resultats);
 const $ = (id) => document.getElementById(id);
 
 // Crée un élément. Le texte passe toujours par textContent, jamais par du HTML
@@ -111,7 +113,8 @@ const fond = (etat) => `background:var(--${etat}-f);color:var(--${etat})`;
 
 function afficherEssais() {
   const n = D.questions.length;
-  $("resume").textContent = `${D.essais.length} essai(s), ${n} questions. ` +
+  $("resume").textContent = `${visibles.length} essai(s), ${n} questions. ` +
+    (visibles.length < D.essais.length ? `${D.essais.length - visibles.length} ancien(s) essai(s) non affiché(s), car refaits depuis. ` : "") +
     (D.objectif
       ? `Objectif de la V1 : ${D.objectif.trouvees} questions trouvées, en ${D.objectif.essais} essais au maximum.`
       : "L’objectif de la V1 n’est pas encore écrit.");
@@ -123,7 +126,7 @@ function afficherEssais() {
     ["Trouvées", 1], ["Entre", 1], ["à 500", 1], ["à 2 000", 1], ["Plafond", 1], ["Premier dans", 1],
   ].map(([t, droite]) => el("th", droite ? { class: "n" } : {}, t))));
   const meilleur = Math.max(0, ...compares.map((e) => e.resultats.trouvees[D.budget]));
-  for (const e of D.essais) {
+  for (const e of visibles) {
     const r = e.resultats;
     const ligne = el("tr", e.comparable ? {} : { class: "doux" },
       el("td", { class: "n" }, String(e.numero)),
@@ -144,16 +147,24 @@ function afficherEssais() {
         el("td", { class: "n" }, String(r.trouvees[500])),
         el("td", { class: "n" }, String(r.trouvees[2000])),
         el("td", { class: "n" }, String(r.plafond)),
-        el("td", { class: "n" }, !e.comparable ? "non comparé" : compares.length > 1 ? pourcent(e.part_premier, 1) : "–"));
+        el("td", { class: "n" }, e.part_premier === null ? "repère" : compares.length > 1 ? pourcent(e.part_premier, 1) : "–"));
     }
     $("essais").append(ligne);
   }
-  if (compares.length > 1) {
-    const premier = compares.reduce((a, b) => (b.part_premier > a.part_premier ? b : a));
+  const concurrents = compares.filter((e) => e.part_premier !== null);
+  if (concurrents.length > 1) {
+    const premier = concurrents.reduce((a, b) => (b.part_premier > a.part_premier ? b : a));
+    const [strategie, part] = Object.entries(D.strategies).reduce((a, b) => (b[1] > a[1] ? b : a));
+    const seuil = pourcent(D.seuil, 1);
+    if (Object.keys(D.strategies).length > 1)
+      $("verdict").append(el("strong", {}, part >= D.seuil
+        ? `La meilleure stratégie est « ${strategie} ».`
+        : "On ne peut pas dire quelle stratégie est la meilleure."),
+        ` « ${strategie} » arrive en tête dans ${pourcent(part, 1)} des tirages au sort. Il en faut au moins ${seuil}.`, el("br"));
     $("verdict").append(el("strong", {}, premier.part_premier >= D.seuil
-      ? `Le meilleur est l’essai ${premier.numero} (${premier.nom}).`
+      ? `Le meilleur essai est le ${premier.numero} (${premier.nom}).`
       : "On ne peut pas dire quel essai est le meilleur."),
-      ` Le premier arrive en tête dans ${pourcent(premier.part_premier, 1)} des tirages au sort. Il en faut au moins ${pourcent(D.seuil, 1)}.`);
+      ` Celui qui arrive le plus souvent en tête est l’essai ${premier.numero}, dans ${pourcent(premier.part_premier, 1)} des tirages. Le repère n’est pas compté.`);
   } else if (compares.length) {
     $("verdict").textContent = "Il faut au moins deux essais pour comparer.";
   }
@@ -162,7 +173,7 @@ function afficherEssais() {
 function afficherControles() {
   const table = $("controles");
   table.append(el("tr", {}, el("th", {}, "Essai"), ...Object.values(NOMS_CONTROLES).map((n) => el("th", { class: "n" }, n))));
-  for (const e of D.essais)
+  for (const e of visibles)
     table.append(el("tr", {}, el("td", {}, `${e.numero}. ${e.nom}`), ...Object.keys(NOMS_CONTROLES).map((nom) => {
       const c = e.controles.find((x) => x.nom === nom);
       const rate = c.bloquant && c.defauts;

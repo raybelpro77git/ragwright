@@ -5,14 +5,16 @@ dossier ignoré par Git.
 """
 
 import json
+from collections import Counter
 from importlib.resources import files
 from pathlib import Path
 
 import numpy as np
 
+from ragwright.decoupage.modele import Strategie
 from ragwright.documents.modele import Document
 from ragwright.essais.fichiers import lire_fiches, lire_objectif, lire_questions
-from ragwright.essais.modele import Fiche, FicheQuestion
+from ragwright.essais.modele import NOMS_STRATEGIES, Fiche, FicheQuestion
 from ragwright.mesure.mesurer import BUDGET_PRINCIPAL, Etat
 from ragwright.mesure.tirages import (
     SEUIL,
@@ -29,16 +31,22 @@ def garder_comparables(fiches: list[Fiche]) -> list[Fiche]:
     """Garde les essais qu'on a le droit de comparer.
 
     Un essai est comparable s'il est allé au bout, avec les mêmes documents, les
-    mêmes questions et le même modèle que le dernier essai. Si une configuration
-    a été lancée plusieurs fois, seule la dernière compte.
+    mêmes questions, le même modèle et la même règle de mesure que le dernier
+    essai. Si une configuration a été lancée plusieurs fois, seule la dernière
+    compte.
     """
     finis = [fiche for fiche in fiches if fiche.resultats]
     if not finis:
         return []
 
-    def lire_base(fiche: Fiche) -> tuple[str, str, str]:
+    def lire_base(fiche: Fiche) -> tuple:
         versions = fiche.versions
-        return versions.documents, versions.questions, versions.modele
+        return (
+            versions.documents,
+            versions.questions,
+            versions.modele,
+            versions.mesure,
+        )
 
     base = lire_base(finis[-1])
     derniers = {f.configuration: f for f in finis if lire_base(f) == base}
@@ -103,6 +111,8 @@ def preparer_donnees(
 
     resultats = {}
     colonnes = []
+    # Part des tirages où le premier essai utilise chaque stratégie
+    strategies: Counter[str] = Counter()
     for fiche in comparables:
         lignes = {
             ligne.question: ligne for ligne in lire_questions(dossier, fiche.numero)
@@ -113,19 +123,31 @@ def preparer_donnees(
         colonnes.append([lignes[q.identifiant].etat is Etat.TROUVEE for q in questions])
     if colonnes:
         reussites = np.array(colonnes, dtype=np.int64).T
-        parts = calculer_parts_premier(reussites)
         for i, fiche in enumerate(comparables):
             essais[fiche.numero] |= {
                 "comparable": True,
-                "part_premier": float(parts[i]),
+                "part_premier": None,
                 "intervalle": calculer_intervalle(reussites[:, i]),
             }
+        # Le repère a été écrit pour ces documents : il n'est pas un concurrent
+        concurrents = [
+            i
+            for i, fiche in enumerate(comparables)
+            if fiche.configuration.strategie is not Strategie.REPERE
+        ]
+        if concurrents:
+            parts = calculer_parts_premier(reussites[:, concurrents])
+            for i, part in zip(concurrents, parts, strict=True):
+                configuration = comparables[i].configuration
+                essais[comparables[i].numero]["part_premier"] = float(part)
+                strategies[NOMS_STRATEGIES[configuration.strategie]] += float(part)
 
     objectif = lire_objectif(dossier)
     return {
         "budget": BUDGET_PRINCIPAL,
         "seuil": SEUIL,
         "objectif": objectif.model_dump(mode="json") if objectif else None,
+        "strategies": dict(strategies),
         "essais": list(essais.values()),
         "resultats": resultats,
         "questions": [

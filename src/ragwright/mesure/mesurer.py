@@ -1,14 +1,21 @@
 """Mesure d'un découpage : la preuve est-elle lue avant la limite de tokens ?"""
 
 from bisect import bisect_left
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from ragwright.decoupage.modele import Passage, PassageEcrit
+from ragwright.decoupage.modele import Passage, PassageEcrit, nettoyer_titre
+from ragwright.documents.modele import Document
 from ragwright.questions.modele import Preuve, Question, Zone
 
 BUDGETS = (500, 1000, 2000)
 BUDGET_PRINCIPAL = 1000
+
+# À augmenter dès que la règle change : les anciens essais ne sont plus comparés
+# aux nouveaux.
+#   1 : première version
+#   2 : les marques d'un titre (« ## ») ne font plus partie de la preuve
+VERSION_MESURE = 2
 
 
 class Etat(StrEnum):
@@ -59,6 +66,29 @@ class ResultatQuestion:
     lus: tuple[int, ...]
     meilleur: int
     place_meilleur: int
+
+
+def nettoyer_preuves(question: Question, documents: dict[str, Document]) -> Question:
+    """Retire les marques de titre des preuves d'une question.
+
+    Un passage peut commencer juste après « ## » : il ne lui manque alors aucun
+    mot, et la preuve doit être acceptée.
+
+    Args:
+        question: Question avec ses preuves relues.
+        documents: Documents cités, rangés par identifiant.
+    """
+    preuves = []
+    for preuve in question.preuves:
+        document = documents[preuve.document]
+        preuves.append(
+            Preuve(
+                document=preuve.document,
+                reponse=nettoyer_titre(document, preuve.reponse),
+                contextes=tuple(nettoyer_titre(document, z) for z in preuve.contextes),
+            )
+        )
+    return replace(question, preuves=tuple(preuves))
 
 
 def _trouver_fin(ecrit: PassageEcrit, zone: Zone) -> int | None:

@@ -8,7 +8,12 @@ import pytest
 
 from ragwright.decoupage.modele import Passage, ecrire_passage
 from ragwright.mesure import mesurer
-from ragwright.mesure.mesurer import Etat, PassageIndexe, mesurer_question
+from ragwright.mesure.mesurer import (
+    Etat,
+    PassageIndexe,
+    mesurer_question,
+    nettoyer_preuves,
+)
 from ragwright.questions.modele import Preuve, Question, Zone
 
 
@@ -30,6 +35,8 @@ def mesurer_passages(document, tokeniseur, zone):
         "Quelle dose chez l'enfant ?",
         (Preuve("1", zone("Donner 50 mg par jour."), (zone("### Enfant"),)),),
     )
+
+    question = nettoyer_preuves(question, {"1": document})
 
     def lancer(*passages):
         indexes = []
@@ -109,3 +116,9 @@ def test_reponse_coupee(mesurer_passages, zone, adulte):
 def test_preuve_d_un_autre_document(mesurer_passages, enfant):
     resultat = mesurer_passages(Passage("2", enfant.zones))
     assert resultat.etat is Etat.REPONSE_COUPEE
+
+
+def test_passage_qui_commence_apres_les_marques_du_titre(mesurer_passages, zone):
+    # Il manque seulement « ### » : aucun mot n'est perdu
+    passage = Passage("1", (zone("Enfant\n\nDonner 50 mg par jour."),))
+    assert mesurer_passages(passage).etat is Etat.TROUVEE

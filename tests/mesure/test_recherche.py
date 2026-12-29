@@ -3,7 +3,11 @@ import pytest
 
 from ragwright.mesure.embeddings import vectoriser_avec_cache
 from ragwright.mesure.recherche import classer_passages
-from ragwright.mesure.tirages import calculer_intervalle, calculer_parts_premier
+from ragwright.mesure.tirages import (
+    calculer_intervalle,
+    calculer_parts_premier,
+    comparer_deux,
+)
 
 
 def test_classement_du_plus_proche_au_plus_loin():
@@ -47,3 +51,17 @@ def test_petite_avance_ne_suffit_pas():
 def test_intervalle():
     bas, haut = calculer_intervalle(np.array([1] * 90 + [0] * 10))
     assert 82 <= bas < 90 < haut <= 97
+
+
+def test_comparer_deux_essais():
+    avant = np.array([1] * 10 + [0] * 30)
+    apres = np.array([0] * 2 + [1] * 8 + [1] * 20 + [0] * 10)
+    resultat = comparer_deux(avant, apres)
+    assert (resultat.gagnees, resultat.perdues) == (20, 2)
+    assert resultat.bas < 18 < resultat.haut
+    assert resultat.nette
+
+
+def test_petit_ecart_pas_net():
+    resultat = comparer_deux(np.array([1, 0, 0, 1] * 5), np.array([1, 0, 1, 0] * 5))
+    assert not resultat.nette

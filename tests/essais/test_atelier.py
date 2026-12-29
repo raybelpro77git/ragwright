@@ -12,6 +12,7 @@ from ragwright.essais.atelier import (
     DOSSIER_ESSAIS,
     FICHIER_DOCUMENTS,
     FICHIER_QUESTIONS,
+    FICHIER_REPERE,
     lancer_essai,
     ouvrir_atelier,
 )
@@ -21,7 +22,7 @@ from ragwright.essais.fichiers import (
     lire_fiches,
     lire_questions,
 )
-from ragwright.essais.modele import Configuration, Objectif
+from ragwright.essais.modele import REPERE, Configuration, Objectif
 from ragwright.questions.fichiers import enregistrer_questions
 from ragwright.questions.modele import Preuve, Question, Zone
 
@@ -166,6 +167,33 @@ def test_precedent_avec_un_seul_changement(atelier, objectif):
 def test_seule_la_derniere_fiche_d_une_configuration_compte(atelier):
     fiches = [lancer_essai(atelier, configurer(), "test", None) for _ in range(2)]
     assert [fiche.numero for fiche in garder_comparables(fiches)] == [2]
+
+
+def test_le_repere_n_est_pas_un_concurrent(atelier, objectif):
+    contexte = "MOLECULE – MARQUE > 4.2 Posologie > Enfant"
+    passage = {
+        "code_cis": "1",
+        "numero": "4.2",
+        "contexte": contexte,
+        "texte": "Donner 50 mg par jour.",
+    }
+    chemin = atelier.racine / FICHIER_REPERE
+    chemin.write_text(json.dumps(passage), encoding="utf-8")
+    lancer_essai(atelier, configurer(), "test", None)
+    lancer_essai(atelier, REPERE, "test", None)
+    donnees = preparer_donnees(
+        atelier.racine / DOSSIER_ESSAIS, atelier.documents, atelier.questions
+    )
+    assert [essai["part_premier"] for essai in donnees["essais"]] == [1.0, None]
+    assert donnees["strategies"] == {"Par titres": 1.0}
+
+
+def test_ancienne_mesure_non_comparee(atelier, monkeypatch):
+    monkeypatch.setattr("ragwright.essais.atelier.VERSION_MESURE", 1)
+    ancienne = lancer_essai(atelier, configurer(), "test", None)
+    monkeypatch.undo()
+    nouvelle = lancer_essai(atelier, configurer(), "mesure corrigée", 1)
+    assert garder_comparables([ancienne, nouvelle]) == [nouvelle]
 
 
 def test_carte(atelier, tmp_path):

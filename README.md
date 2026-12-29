@@ -41,6 +41,7 @@ Un découpage n'est déclaré meilleur que s'il arrive premier dans au moins 90 
 | `uv run ragwright essai fixe --raison "..."` | Lancer un essai |
 | `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
 | `uv run ragwright grille` | Lancer les configurations restantes |
+| `uv run ragwright comparer 1 3` | Comparer deux essais, question par question |
 | `uv run ragwright carte` | Voir chaque question, dans chaque essai |
 
 **Limites :** les réponses attendues ont été relues par une IA, sans contrôle humain ni médical. Les textes des RCP ne sont pas dans ce dépôt : il faut les extraire avec [rag-medicaments](https://github.com/raybelpro77git/rag-medicaments).

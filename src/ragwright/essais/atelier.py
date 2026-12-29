@@ -36,9 +36,11 @@ from ragwright.mesure.embeddings import (
 )
 from ragwright.mesure.mesurer import (
     BUDGETS,
+    VERSION_MESURE,
     PassageIndexe,
     ResultatQuestion,
     mesurer_question,
+    nettoyer_preuves,
 )
 from ragwright.mesure.recherche import classer_passages
 from ragwright.questions.fichiers import charger_questions
@@ -101,7 +103,10 @@ def ouvrir_atelier(
     return Atelier(
         racine=racine,
         documents=documents,
-        questions=charger_questions(chemin, documents),
+        questions=[
+            nettoyer_preuves(question, documents)
+            for question in charger_questions(chemin, documents)
+        ],
         # read_text remplace les fins de ligne de Windows : même empreinte partout
         empreinte_questions=_calculer_empreinte([chemin.read_text(encoding="utf-8")]),
         jetons={nom: Jetons(d.texte, tokeniseur) for nom, d in documents.items()},
@@ -142,6 +147,7 @@ def _lire_versions(atelier: Atelier) -> Versions:
         ),
         questions=atelier.empreinte_questions,
         modele=f"{MODELE}@{VERSION_MODELE}",
+        mesure=VERSION_MESURE,
         paquets=paquets,
     )
 

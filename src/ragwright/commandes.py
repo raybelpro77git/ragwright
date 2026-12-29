@@ -6,6 +6,8 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 from ragwright.carte.creer import (
     FICHIER_CARTE,
     creer_carte,
@@ -22,9 +24,15 @@ from ragwright.essais.atelier import (
     lancer_essai,
     ouvrir_atelier,
 )
-from ragwright.essais.fichiers import enregistrer_objectif, lire_fiches
+from ragwright.essais.fichiers import (
+    enregistrer_objectif,
+    lire_fiches,
+    lire_questions,
+)
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
+from ragwright.mesure.mesurer import VERSION_MESURE, Etat
+from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
 
 FICHIER_QUESTIONS_V1 = Path("data/questions/sources/questions.jsonl")
@@ -131,17 +139,50 @@ def _trouver_precedent(configuration: Configuration, fiches: list[Fiche]) -> int
     return min(voisins)[1] if voisins else None
 
 
-def commande_grille(_: argparse.Namespace) -> None:
+def commande_grille(arguments: argparse.Namespace) -> None:
     """Lance toutes les configurations qui n'ont pas encore de résultat."""
     atelier = _ouvrir()
     dossier = atelier.racine / DOSSIER_ESSAIS
     for configuration in lister_grille():
-        fiches = garder_comparables(lire_fiches(dossier))
+        # Un essai fait avec une ancienne règle de mesure est à refaire
+        fiches = [
+            fiche
+            for fiche in garder_comparables(lire_fiches(dossier))
+            if fiche.versions.mesure == VERSION_MESURE
+        ]
         if configuration in {fiche.configuration for fiche in fiches}:
             continue
         precedent = _trouver_precedent(configuration, fiches)
-        fiche = lancer_essai(atelier, configuration, "Grille de la V0", precedent)
+        fiche = lancer_essai(atelier, configuration, arguments.raison, precedent)
         afficher_fiche(fiche)
+
+
+def commande_comparer(arguments: argparse.Namespace) -> None:
+    """Compare deux essais, question par question."""
+    dossier = Path.cwd() / DOSSIER_ESSAIS
+    noms = {fiche.numero: fiche.configuration.nom for fiche in lire_fiches(dossier)}
+    reussites = []
+    for numero in (arguments.avant, arguments.apres):
+        if numero not in noms:
+            raise ValueError(f"L'essai {numero} n'existe pas")
+        lignes = lire_questions(dossier, numero)
+        if not lignes:
+            raise ValueError(f"L'essai {numero} s'est arrêté avant la mesure")
+        reussites.append({r.question: r.etat is Etat.TROUVEE for r in lignes})
+    avant, apres = reussites
+    if avant.keys() != apres.keys():
+        raise ValueError("Ces deux essais n'ont pas les mêmes questions")
+
+    resultat = comparer_deux(
+        np.array(list(avant.values())), np.array([apres[nom] for nom in avant])
+    )
+    print(f"Essai {arguments.avant} : {noms[arguments.avant]}")
+    print(f"Essai {arguments.apres} : {noms[arguments.apres]}")
+    print(f"  Questions gagnées : {resultat.gagnees}")
+    print(f"  Questions perdues : {resultat.perdues}")
+    print(f"  Écart : {resultat.gagnees - resultat.perdues:+d}")
+    print(f"  Intervalle à 95 % : de {resultat.bas:+.0f} à {resultat.haut:+.0f}")
+    print("  Écart net" if resultat.nette else "  Peut venir du hasard")
 
 
 def commande_objectif(arguments: argparse.Namespace) -> None:
@@ -192,7 +233,13 @@ def creer_analyseur() -> argparse.ArgumentParser:
     essai.set_defaults(fonction=commande_essai)
 
     grille = commandes.add_parser("grille", help="lancer les configurations restantes")
+    grille.add_argument("--raison", default="Grille de la V0", help="pourquoi")
     grille.set_defaults(fonction=commande_grille)
+
+    comparer = commandes.add_parser("comparer", help="comparer deux essais")
+    comparer.add_argument("avant", type=int, help="numéro du premier essai")
+    comparer.add_argument("apres", type=int, help="numéro du second essai")
+    comparer.set_defaults(fonction=commande_comparer)
 
     objectif = commandes.add_parser("objectif", help="écrire l'objectif de la V1")
     objectif.add_argument("--trouvees", type=int, required=True)

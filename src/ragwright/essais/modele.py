@@ -63,6 +63,8 @@ class Versions(Modele):
     """Tout ce qu'il faut pour refaire l'essai.
 
     « code_modifie » vaut vrai si du code n'était pas encore dans un commit.
+    « mesure » est la version de la règle qui dit si une question est trouvée ; les
+    premières fiches ne la notaient pas.
     """
 
     commit: str
@@ -70,6 +72,7 @@ class Versions(Modele):
     documents: str
     questions: str
     modele: str
+    mesure: int = 1
     paquets: dict[str, str]
 
 
