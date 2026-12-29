@@ -1,0 +1,97 @@
+{
+  "numero": 11,
+  "date": "2026-12-29T18:13:25.028761+01:00",
+  "precedent": 8,
+  "changement": "contexte : nom → nom_et_titres",
+  "raison": "Grille de la V0",
+  "configuration": {
+    "strategie": "recursif",
+    "taille": 128,
+    "contexte": "nom_et_titres"
+  },
+  "versions": {
+    "commit": "976e2666e5d49576714f6d41f3dcc5387398cedd",
+    "code_modifie": false,
+    "documents": "e319eeaa85446e50",
+    "questions": "dc2a3c65629e3d33",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0"
+    }
+  },
+  "passages": 5067,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 1345888,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 5067,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 5067,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 766,
+      "total": 5329,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 0,
+      "total": 5067,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 1289,
+      "total": 5067,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 46,
+      "total": 5067,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 152,
+    "plafond": 141,
+    "trouvees": {
+      "500": 98,
+      "1000": 113,
+      "2000": 125
+    },
+    "trouvees_sans_titres": {
+      "500": 98,
+      "1000": 114,
+      "2000": 128
+    },
+    "etats": {
+      "trouvee": 113,
+      "titre_perdu": 4,
+      "trop_loin": 28,
+      "reponse_coupee": 7
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 1.7,
+    "embeddings": 48.47,
+    "recherche_et_mesure": 8.28
+  }
+}

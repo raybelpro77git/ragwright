@@ -1,0 +1,96 @@
+{
+  "numero": 13,
+  "date": "2026-12-29T18:15:36.629887+01:00",
+  "precedent": 1,
+  "changement": "taille : 256 → 512",
+  "raison": "Grille de la V0",
+  "configuration": {
+    "strategie": "fixe",
+    "taille": 512,
+    "contexte": "nom"
+  },
+  "versions": {
+    "commit": "976e2666e5d49576714f6d41f3dcc5387398cedd",
+    "code_modifie": false,
+    "documents": "e319eeaa85446e50",
+    "questions": "dc2a3c65629e3d33",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0"
+    }
+  },
+  "passages": 1021,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 1345888,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 1021,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 1021,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 720,
+      "total": 5329,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 913,
+      "total": 1021,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 68,
+      "total": 1021,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 1,
+      "total": 1021,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 152,
+    "plafond": 143,
+    "trouvees": {
+      "500": 84,
+      "1000": 103,
+      "2000": 124
+    },
+    "trouvees_sans_titres": {
+      "500": 84,
+      "1000": 103,
+      "2000": 124
+    },
+    "etats": {
+      "trouvee": 103,
+      "trop_loin": 40,
+      "reponse_coupee": 9
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 0.92,
+    "embeddings": 26.07,
+    "recherche_et_mesure": 1.64
+  }
+}
