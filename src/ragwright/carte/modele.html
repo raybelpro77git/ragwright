@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ragwright – Carte des résultats</title>
+<style>
+:root{--fond:#f7f7f5;--carte:#fff;--texte:#1d2125;--doux:#5d6670;--trait:#dcdfe3;--accent:#1f5fbf;
+--trouvee:#1b7f5c;--trouvee-f:#d5efe4;--trop_loin:#8a5a00;--trop_loin-f:#fcebc4;
+--titre_perdu:#6a3fb0;--titre_perdu-f:#e8def8;--reponse_coupee:#b3261e;--reponse_coupee-f:#fadcd9;
+--marque:#ffe27a;--marque2:#cfe0ff}
+@media(prefers-color-scheme:dark){:root{--fond:#15181b;--carte:#1e2226;--texte:#e8eaed;--doux:#a3abb4;--trait:#363c43;--accent:#8ab4f8;
+--trouvee:#7fdcb4;--trouvee-f:#173d2f;--trop_loin:#f6c969;--trop_loin-f:#453413;
+--titre_perdu:#c9aef5;--titre_perdu-f:#38285a;--reponse_coupee:#f5a29b;--reponse_coupee-f:#542320;
+--marque:#6b5700;--marque2:#27406e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1500px;margin:auto;padding:24px}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 8px}h3{font-size:15px;margin:18px 0 6px}
+p{margin:4px 0}.doux{color:var(--doux)}
+.boite{background:var(--carte);border:1px solid var(--trait);border-radius:8px;overflow:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--trait);vertical-align:middle}
+th{font-weight:600;font-size:13px;color:var(--doux)}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.barre{display:flex;height:18px;min-width:260px;gap:2px}
+.barre span{display:block;border-radius:2px}
+.legende{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0;font-size:13px}
+.legende i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.filtres{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;align-items:center}
+select,input[type=search]{font:inherit;padding:6px 8px;border:1px solid var(--trait);border-radius:6px;background:var(--carte);color:var(--texte)}
+#grille{max-height:75vh}
+#grille th{position:sticky;top:0;background:var(--carte);z-index:2;vertical-align:bottom}
+#grille td:first-child,#grille th:first-child{position:sticky;left:0;background:var(--carte);z-index:1;min-width:300px;max-width:420px}
+#grille th:first-child{z-index:3}
+#grille td{padding:3px 4px}#grille td:first-child{padding:6px 10px}
+.case{width:100%;min-width:74px;border:0;border-radius:5px;padding:5px 4px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.case:hover,.case:focus-visible{outline:2px solid var(--accent)}
+.essai{font-weight:600;color:var(--texte)}
+dialog{width:min(980px,94vw);max-height:92vh;border:1px solid var(--trait);border-radius:10px;background:var(--carte);color:var(--texte);padding:0}
+dialog::backdrop{background:#0008}
+#detail{padding:20px 24px;overflow:auto}
+.tete{display:flex;justify-content:space-between;gap:16px;align-items:start}
+.bouton{font:inherit;border:1px solid var(--trait);background:var(--fond);color:var(--texte);border-radius:6px;padding:6px 12px;cursor:pointer}
+.badge{display:inline-block;border-radius:5px;padding:2px 8px;font-size:13px;font-weight:600}
+.passage{border:1px solid var(--trait);border-radius:8px;margin:8px 0;overflow:hidden}
+.passage summary{padding:8px 12px;cursor:pointer}
+.passage pre{margin:0;padding:10px 14px;white-space:pre-wrap;font:inherit;border-top:1px solid var(--trait)}
+.entete{color:var(--doux);font-weight:600}
+mark{background:var(--marque);color:inherit;border-radius:3px;padding:1px 0}mark.contexte{background:var(--marque2)}
+.explication{border-left:3px solid var(--accent);padding:4px 12px;margin:12px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Carte des résultats</h1>
+<p class="doux" id="resume"></p>
+<h2>Les essais</h2>
+<div class="legende" id="legende"></div>
+<div class="boite"><table id="essais"></table></div>
+<p id="verdict"></p>
+<h2>Les contrôles</h2>
+<p class="doux">Les trois premiers arrêtent l’essai au moindre défaut. Les autres donnent une information.</p>
+<div class="boite"><table id="controles"></table></div>
+<h2>Chaque question, dans chaque essai</h2>
+<p class="doux">Clique sur une case pour voir les passages lus, avec la réponse surlignée.</p>
+<div class="filtres">
+<input type="search" id="mot" placeholder="Chercher une question" aria-label="Chercher une question">
+<select id="f-difficulte" aria-label="Difficulté"></select>
+<select id="f-type" aria-label="Sujet"></select>
+<select id="f-etat" aria-label="État"></select>
+<label><input type="checkbox" id="f-differentes"> Seulement les questions où les essais diffèrent</label>
+<span class="doux" id="compte" aria-live="polite"></span>
+</div>
+<div class="boite" id="grille"></div>
+</main>
+<dialog id="fenetre" aria-label="Détail d’une question"><div id="detail"></div></dialog>
+<script type="application/json" id="donnees">/*DONNEES*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("donnees").textContent);
+const ETATS = {
+  trouvee: ["Trouvée", "✓"],
+  trop_loin: ["Trop loin", "↓"],
+  titre_perdu: ["Titre perdu", "T"],
+  reponse_coupee: ["Réponse coupée", "✂"],
+};
+const NOMS_CONTROLES = {
+  texte_perdu: "Texte perdu", passages_trop_longs: "Passages trop longs",
+  positions_fausses: "Positions fausses", blocs_coupes: "Blocs coupés",
+  sans_titre_proche: "Sans leur titre", finit_par_un_titre: "Finissent par un titre",
+  tres_courts: "Très courts",
+};
+const compares = D.essais.filter((e) => e.comparable);
+// Les anciens essais restent dans leurs fiches, mais ne sont plus affichés
+const visibles = D.essais.filter((e) => e.comparable || !e.resultats);
+const $ = (id) => document.getElementById(id);
+
+// Crée un élément. Le texte passe toujours par textContent, jamais par du HTML
+function el(nom, options = {}, ...enfants) {
+  const e = document.createElement(nom);
+  for (const [cle, valeur] of Object.entries(options)) {
+    if (cle === "style") e.style.cssText = valeur;
+    else if (cle === "clic") e.addEventListener("click", valeur);
+    else if (cle === "ouvert") e.open = valeur;
+    else e.setAttribute(cle, valeur);
+  }
+  e.append(...enfants.filter((x) => x !== null && x !== undefined));
+  return e;
+}
+const pourcent = (a, b) => (b ? ((100 * a) / b).toLocaleString("fr", { maximumFractionDigits: 1 }) + " %" : "–");
+const fond = (etat) => `background:var(--${etat}-f);color:var(--${etat})`;
+
+function afficherEssais() {
+  const n = D.questions.length;
+  $("resume").textContent = `${visibles.length} essai(s), ${n} questions. ` +
+    (visibles.length < D.essais.length ? `${D.essais.length - visibles.length} ancien(s) essai(s) non affiché(s), car refaits depuis. ` : "") +
+    (D.objectif
+      ? `Objectif de la V1 : ${D.objectif.trouvees} questions trouvées, en ${D.objectif.essais} essais au maximum.`
+      : "L’objectif de la V1 n’est pas encore écrit.");
+  for (const [cle, [nom, signe]] of Object.entries(ETATS))
+    $("legende").append(el("span", {}, el("i", { style: `background:var(--${cle})` }), `${signe} ${nom}`));
+
+  $("essais").append(el("tr", {}, ...[
+    ["N°"], ["Essai"], ["Changement"], ["Passages", 1], [`Résultat à ${D.budget.toLocaleString("fr")} tokens`],
+    ["Trouvées", 1], ["Entre", 1], ["à 500", 1], ["à 2 000", 1], ["Plafond", 1], ["Premier dans", 1],
+  ].map(([t, droite]) => el("th", droite ? { class: "n" } : {}, t))));
+  const meilleur = Math.max(0, ...compares.map((e) => e.resultats.trouvees[D.budget]));
+  for (const e of visibles) {
+    const r = e.resultats;
+    const ligne = el("tr", e.comparable ? {} : { class: "doux" },
+      el("td", { class: "n" }, String(e.numero)),
+      el("td", { title: `${e.date} – ${e.raison}` }, el("span", { class: "essai" }, e.nom), e.code_modifie ? " (hors commit)" : ""),
+      el("td", {}, e.changement + (e.precedent ? ` (essai ${e.precedent})` : "")),
+      el("td", { class: "n" }, e.passages.toLocaleString("fr")));
+    if (!r) {
+      ligne.append(el("td", { colspan: 7 }, "Arrêté par un contrôle : " + e.arret));
+    } else {
+      const barre = el("div", { class: "barre", role: "img", "aria-label": Object.entries(r.etats).map(([k, v]) => `${ETATS[k][0]} : ${v}`).join(", ") });
+      for (const cle of Object.keys(ETATS))
+        if (r.etats[cle]) barre.append(el("span", { style: `flex:${r.etats[cle]};background:var(--${cle})`, title: `${ETATS[cle][0]} : ${r.etats[cle]}` }));
+      const t = r.trouvees[D.budget];
+      const texte = `${t} sur ${r.questions}`;
+      ligne.append(el("td", {}, barre),
+        el("td", { class: "n" }, e.comparable && t === meilleur ? el("strong", {}, texte) : texte),
+        el("td", { class: "n" }, e.comparable ? e.intervalle.map(Math.round).join(" et ") : "–"),
+        el("td", { class: "n" }, String(r.trouvees[500])),
+        el("td", { class: "n" }, String(r.trouvees[2000])),
+        el("td", { class: "n" }, String(r.plafond)),
+        el("td", { class: "n" }, e.part_premier === null ? "repère" : compares.length > 1 ? pourcent(e.part_premier, 1) : "–"));
+    }
+    $("essais").append(ligne);
+  }
+  const concurrents = compares.filter((e) => e.part_premier !== null);
+  if (concurrents.length > 1) {
+    const premier = concurrents.reduce((a, b) => (b.part_premier > a.part_premier ? b : a));
+    const [strategie, part] = Object.entries(D.strategies).reduce((a, b) => (b[1] > a[1] ? b : a));
+    const seuil = pourcent(D.seuil, 1);
+    if (Object.keys(D.strategies).length > 1)
+      $("verdict").append(el("strong", {}, part >= D.seuil
+        ? `La meilleure stratégie est « ${strategie} ».`
+        : "On ne peut pas dire quelle stratégie est la meilleure."),
+        ` « ${strategie} » arrive en tête dans ${pourcent(part, 1)} des tirages au sort. Il en faut au moins ${seuil}.`, el("br"));
+    $("verdict").append(el("strong", {}, premier.part_premier >= D.seuil
+      ? `Le meilleur essai est le ${premier.numero} (${premier.nom}).`
+      : "On ne peut pas dire quel essai est le meilleur."),
+      ` Celui qui arrive le plus souvent en tête est l’essai ${premier.numero}, dans ${pourcent(premier.part_premier, 1)} des tirages. Le repère n’est pas compté.`);
+  } else if (compares.length) {
+    $("verdict").textContent = "Il faut au moins deux essais pour comparer.";
+  }
+}
+
+function afficherControles() {
+  const table = $("controles");
+  table.append(el("tr", {}, el("th", {}, "Essai"), ...Object.values(NOMS_CONTROLES).map((n) => el("th", { class: "n" }, n))));
+  for (const e of visibles)
+    table.append(el("tr", {}, el("td", {}, `${e.numero}. ${e.nom}`), ...Object.keys(NOMS_CONTROLES).map((nom) => {
+      const c = e.controles.find((x) => x.nom === nom);
+      const rate = c.bloquant && c.defauts;
+      return el("td", { class: "n", title: `${c.defauts} sur ${c.total}`, style: rate ? fond("reponse_coupee") : "" },
+        c.defauts === 0 ? "0" : nom === "texte_perdu" ? `${c.defauts} signes` : pourcent(c.defauts, c.total));
+    })));
+}
+
+function remplir(select, tous, valeurs) {
+  select.append(el("option", { value: "" }, tous), ...valeurs.map(([v, n]) => el("option", { value: v }, n)));
+  select.addEventListener("change", afficherGrille);
+}
+const uniques = (cle) => [...new Set(D.questions.map((q) => q[cle]).filter(Boolean))].sort().map((v) => [v, v]);
+
+function afficherGrille() {
+  const mot = $("mot").value.toLowerCase();
+  const voulu = $("f-etat").value;
+  const gardees = D.questions.filter((q) => {
+    const etats = compares.map((e) => D.resultats[e.numero][q.id].etat);
+    return (!mot || `${q.id} ${q.texte}`.toLowerCase().includes(mot)) &&
+      (!$("f-difficulte").value || q.difficulte === $("f-difficulte").value) &&
+      (!$("f-type").value || q.type === $("f-type").value) &&
+      (!voulu || etats.includes(voulu)) &&
+      (!$("f-differentes").checked || new Set(etats).size > 1);
+  });
+  const table = el("table", {}, el("tr", {}, el("th", {}, "Question"),
+    ...compares.map((e) => el("th", {}, `${e.numero}. ${e.nom}`))));
+  for (const q of gardees)
+    table.append(el("tr", {}, el("td", {}, el("span", { class: "doux" }, q.id + " "), q.texte),
+      ...compares.map((e) => {
+        const r = D.resultats[e.numero][q.id];
+        const [nom, signe] = ETATS[r.etat];
+        return el("td", {}, el("button", {
+          class: "case", style: fond(r.etat), title: nom,
+          "aria-label": `${q.id}, essai ${e.numero} : ${nom}${r.place ? ", place " + r.place : ""}`,
+          clic: () => ouvrir(q, e),
+        }, `${signe} ${r.place ?? "–"}`));
+      })));
+  $("grille").replaceChildren(compares.length ? table : el("p", { style: "padding:12px" }, "Aucun essai terminé."));
+  $("compte").textContent = `${gardees.length} question(s)`;
+}
+
+// Python compte les caractères un par un ; JavaScript compte certains en double
+const lettres = {};
+const lire = (doc, a, b) => (lettres[doc] ??= Array.from(D.documents[doc].texte)).slice(a, b).join("");
+
+// Écrit une zone en surlignant la réponse et les titres nécessaires
+function surligner(doc, [debut, fin], preuves) {
+  const marques = preuves.filter((p) => p.document === doc)
+    .flatMap((p) => [[...p.reponse, "reponse"], ...p.contextes.map((z) => [...z, "contexte"])])
+    .map(([a, b, c]) => [Math.max(a, debut), Math.min(b, fin), c])
+    .filter(([a, b]) => a < b).sort((x, y) => x[0] - y[0]);
+  const morceaux = [];
+  let i = debut;
+  for (const [a, b, classe] of marques) {
+    if (b <= i) continue;
+    morceaux.push(lire(doc, i, Math.max(a, i)), el("mark", { class: classe }, lire(doc, Math.max(a, i), b)));
+    i = b;
+  }
+  morceaux.push(lire(doc, i, fin));
+  return morceaux;
+}
+
+function afficherPassage([place, score, tokens, doc, zones, contextes], q, ouvert, coupe) {
+  const entete = el("span", { class: "entete" }, D.documents[doc].nom,
+    ...contextes.flatMap((z) => [" > ", ...surligner(doc, z, q.preuves)]));
+  const corps = zones.flatMap((z) => ["\n\n", ...surligner(doc, z, q.preuves)]);
+  return el("details", { class: "passage", ouvert },
+    el("summary", {}, el("strong", {}, `Place ${place}`), ` – ${D.documents[doc].nom} `,
+      el("span", { class: "doux" }, `(${tokens} tokens, ressemblance ${score.toLocaleString("fr")}${coupe ? ", coupé à la limite" : ""})`)),
+    el("pre", {}, entete, ...corps));
+}
+
+function expliquer(r) {
+  const limite = D.budget.toLocaleString("fr");
+  if (r.etat === "trouvee") return `La réponse est à la place ${r.place}. Il a fallu lire ${r.tokens} tokens sur ${limite}.`;
+  if (r.etat === "trop_loin") return `Un bon passage existe, mais il est à la place ${r.place} : il faudrait lire ${r.tokens.toLocaleString("fr")} tokens. Le découpage est bon, c’est la recherche qui l’a mal classé.`;
+  if (r.etat === "titre_perdu") return "La réponse est entière dans un passage, mais il manque un titre sans lequel elle est trompeuse. Le découpage l’a séparée de ce titre.";
+  return "Aucun passage ne contient la réponse entière : le découpage l’a coupée en morceaux.";
+}
+
+function ouvrir(q, essai) {
+  const r = D.resultats[essai.numero][q.id];
+  const i = compares.indexOf(essai);
+  const voisin = (pas) => el("button", { class: "bouton", clic: () => ouvrir(q, compares[i + pas]), ...(compares[i + pas] ? {} : { disabled: "" }) }, pas < 0 ? "← Essai précédent" : "Essai suivant →");
+  let total = 0;
+  const lus = r.lus.map((p) => { total += p[2]; return afficherPassage(p, q, p[0] === r.place, total > D.budget); });
+  const absent = !r.lus.some((p) => p[0] === r.meilleur[0]);
+  const titres = { trop_loin: "Le bon passage, classé trop loin", titre_perdu: "Le passage avec la réponse, sans son titre", reponse_coupee: "Le passage qui contient la plus grande partie de la réponse" };
+  $("detail").replaceChildren(
+    el("div", { class: "tete" }, el("div", {}, el("p", { class: "doux" }, `${q.id} – ${q.type}${q.difficulte ? " – " + q.difficulte : ""}`), el("h2", { style: "margin:0" }, q.texte)),
+      el("button", { class: "bouton", clic: () => $("fenetre").close() }, "Fermer")),
+    el("p", { style: "margin-top:12px" }, `Essai ${essai.numero} : ${essai.nom} `, el("span", { class: "badge", style: fond(r.etat) }, ETATS[r.etat][0])),
+    el("p", {}, voisin(-1), " ", voisin(1)),
+    el("p", { class: "explication" }, expliquer(r)),
+    el("h3", {}, q.preuves.length > 1 ? "Réponses attendues (une seule suffit)" : "Réponse attendue"),
+    ...q.preuves.map((p) => el("p", {}, el("span", { class: "doux" }, D.documents[p.document].nom + " : "),
+      ...p.contextes.flatMap((z) => [el("mark", { class: "contexte" }, lire(p.document, ...z)), " … "]),
+      el("mark", {}, lire(p.document, ...p.reponse)))),
+    ...(absent ? [el("h3", {}, titres[r.etat] ?? "Le bon passage"), afficherPassage(r.meilleur, q, true, false)] : []),
+    el("h3", {}, `Passages lus, dans l’ordre (${r.lus.length})`), ...lus);
+  if (!$("fenetre").open) $("fenetre").showModal();
+  $("detail").scrollTop = 0;
+}
+
+afficherEssais();
+afficherControles();
+remplir($("f-difficulte"), "Toutes les difficultés", uniques("difficulte"));
+remplir($("f-type"), "Tous les sujets", uniques("type"));
+remplir($("f-etat"), "Tous les états", Object.entries(ETATS).map(([k, v]) => [k, v[0]]));
+$("mot").addEventListener("input", afficherGrille);
+$("f-differentes").addEventListener("change", afficherGrille);
+$("fenetre").addEventListener("click", (e) => { if (e.target === $("fenetre")) $("fenetre").close(); });
+afficherGrille();
+</script>
+</body>
+</html>
