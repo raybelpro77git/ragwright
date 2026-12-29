@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ragwright – Contrôle de l'extraction</title>
+<style>
+:root{--fond:#f7f7f5;--carte:#fff;--texte:#1d2125;--doux:#5d6670;--trait:#d3d7dc;--accent:#1f5fbf;--ok:#1b7f5c;--non:#b3261e;--titre:#e9eef7}
+@media(prefers-color-scheme:dark){:root{--fond:#15181b;--carte:#1e2226;--texte:#e8eaed;--doux:#a3abb4;--trait:#3b424a;--accent:#8ab4f8;--ok:#7fdcb4;--non:#f5a29b;--titre:#27303d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--carte);border-bottom:1px solid var(--trait);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+h1{font-size:18px;margin:0}
+button,input{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--trait);border-radius:6px;padding:7px 13px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+button[aria-pressed=true].ok{background:var(--ok);color:var(--carte);font-weight:600}
+button[aria-pressed=true].non{background:var(--non);color:var(--carte);font-weight:600}
+#points{display:flex;gap:4px;flex-wrap:wrap}
+#points button{width:32px;height:32px;padding:0;font-size:13px}
+#points .ok{background:var(--ok);color:var(--carte)}#points .non{background:var(--non);color:var(--carte)}
+#points [aria-current]{outline:3px solid var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px 20px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--carte);border:1px solid var(--trait);border-radius:8px;overflow:auto;height:calc(100vh - 190px);min-height:400px}
+.col h2{position:sticky;top:0;background:var(--carte);font-size:14px;color:var(--doux);margin:0;padding:8px 14px;border-bottom:1px solid var(--trait)}
+#images img{width:100%;display:block;background:#fff}#images .voisine{opacity:.55}#images p{margin:0;padding:6px 14px;font-weight:600}
+#texte{padding:10px 16px}
+#texte .titre{background:var(--titre);font-weight:700;padding:4px 8px;border-radius:4px;margin:12px 0 6px}
+#texte p,#texte pre{margin:8px 0;white-space:pre-wrap}#texte pre{font:13px/1.5 ui-monospace,Consolas,monospace;border-left:3px solid var(--trait);padding-left:10px}
+#texte table{border-collapse:collapse;font-size:13px;margin:6px 0}
+#texte td,#texte th{border:1px solid var(--trait);padding:3px 7px;text-align:left;vertical-align:top}#texte th{background:var(--titre)}
+.note{color:var(--accent);font-size:13px}
+#avis{padding:0 20px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#remarque{flex:1;min-width:260px}
+</style>
+</head>
+<body>
+<header>
+<h1>Contrôle de l'extraction</h1><span id="ou"></span><div id="points"></div>
+<button id="copier">Copier mes réponses</button><span id="etat" aria-live="polite"></span>
+</header>
+<main>
+<section class="col" aria-label="Page du PDF"><h2>La page du PDF</h2><div id="images"></div></section>
+<section class="col" aria-label="Texte extrait"><h2>Ce que ragwright a lu</h2><div id="texte"></div></section>
+</main>
+<div id="avis">
+<button class="ok" data-v="ok">✓ Correct (1)</button>
+<button class="non" data-v="erreur">✗ Erreur (2)</button>
+<input id="remarque" placeholder="Si erreur : qu'est-ce qui ne va pas ?" aria-label="Remarque">
+<button id="avant">← Précédente</button><button id="apres">Suivante →</button>
+</div>
+<script type="application/json" id="donnees">/*DONNEES*/</script>
+<script>
+"use strict";
+const P = JSON.parse(document.getElementById("donnees").textContent);
+const $ = (id) => document.getElementById(id);
+const CLE = "ragwright-controle-extraction-2";
+let R = {};
+try { R = JSON.parse(localStorage.getItem(CLE)) || {}; } catch { /* le navigateur peut refuser */ }
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch { /* idem */ } };
+const cle = (p) => `${p.identifiant} p.${p.page}`;
+let i = 0;
+
+function el(nom, texte, classe) {
+  const e = document.createElement(nom);
+  if (texte !== undefined) e.textContent = texte;
+  if (classe) e.className = classe;
+  return e;
+}
+function tableau(b) {
+  const t = el("table");
+  b.texte.split("\n").forEach((ligne, n) => {
+    const tr = el("tr");
+    ligne.slice(2, -2).split(" | ").forEach((c) => tr.append(el(n < b.entete ? "th" : "td", c)));
+    t.append(tr);
+  });
+  return t;
+}
+function afficher() {
+  const p = P[i];
+  $("ou").textContent = `${i + 1} sur ${P.length} : ${p.document}, page ${p.page}`;
+  $("images").replaceChildren(...p.images.flatMap((im) => {
+    const img = el("img", undefined, im.page === p.page ? "" : "voisine");
+    img.src = im.image;
+    img.alt = `Page ${im.page} de ${p.document}`;
+    const role = im.page < p.page ? "la page d'avant, pour vérifier le début" : im.page > p.page ? "la page d'après, pour vérifier la fin" : "LA PAGE À JUGER";
+    return [el("p", `Page ${im.page} : ${role}`), img];
+  }));
+  $("texte").replaceChildren(...p.blocs.flatMap((b) => {
+    const note = b.debut !== b.fin ? [el("div", `Ce bloc va de la page ${b.debut} à la page ${b.fin}. Les pages voisines sont affichées en plus clair à gauche.`, "note")] : [];
+    if (b.sorte === "tableau") return [...note, tableau(b)];
+    if (b.sorte === "titre") return [el("div", b.texte.replace(/^#+ /, ""), "titre")];
+    return [...note, el(b.sorte === "code" ? "pre" : "p", b.texte)];
+  }));
+  document.querySelectorAll(".col").forEach((c) => (c.scrollTop = 0));
+  const r = R[cle(p)] || {};
+  document.querySelectorAll("#avis [data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === r.avis));
+  $("remarque").value = r.remarque || "";
+  $("points").replaceChildren(...P.map((q, n) => {
+    const a = (R[cle(q)] || {}).avis;
+    const b = el("button", n + 1, a === "ok" ? "ok" : a ? "non" : "");
+    if (n === i) b.setAttribute("aria-current", "true");
+    b.setAttribute("aria-label", `Page ${n + 1}, ${a || "pas encore jugée"}`);
+    b.addEventListener("click", () => aller(n));
+    return b;
+  }));
+}
+const aller = (n) => { i = Math.max(0, Math.min(P.length - 1, n)); afficher(); };
+function juger(avis) {
+  R[cle(P[i])] = { avis, remarque: $("remarque").value.trim() };
+  garder();
+  if (avis === "ok") aller(i + 1); else { afficher(); $("remarque").focus(); }
+}
+document.querySelectorAll("#avis [data-v]").forEach((b) => b.addEventListener("click", () => juger(b.dataset.v)));
+$("remarque").addEventListener("input", () => { const r = R[cle(P[i])]; if (r) { r.remarque = $("remarque").value.trim(); garder(); } });
+$("remarque").addEventListener("keydown", (e) => { if (e.key === "Enter") { if (!R[cle(P[i])]) juger("erreur"); aller(i + 1); } });
+$("avant").addEventListener("click", () => aller(i - 1));
+$("apres").addEventListener("click", () => aller(i + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.target.id === "remarque") return;
+  if (e.key === "1") juger("ok");
+  if (e.key === "2") { e.preventDefault(); juger("erreur"); }
+  if (e.key === "ArrowLeft") aller(i - 1);
+  if (e.key === "ArrowRight") aller(i + 1);
+});
+$("copier").addEventListener("click", async () => {
+  const lignes = P.map((p, n) => { const r = R[cle(p)] || {}; return `${n + 1}. ${cle(p)} : ${r.avis || "pas jugée"}${r.remarque ? " – " + r.remarque : ""}`; });
+  const texte = "Contrôle de l'extraction\n" + lignes.join("\n");
+  try { await navigator.clipboard.writeText(texte); $("etat").textContent = "Copié. Colle-le dans la discussion."; }
+  catch { const z = el("textarea", texte); z.rows = 8; $("etat").replaceChildren(z); z.select(); }
+});
+afficher();
+</script>
+</body>
+</html>

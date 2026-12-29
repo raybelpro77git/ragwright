@@ -16,6 +16,7 @@ class SorteBloc(StrEnum):
     PARAGRAPHE = "paragraphe"
     LISTE = "liste"
     TABLEAU = "tableau"
+    CODE = "code"
 
 
 @dataclass(frozen=True)
@@ -23,14 +24,20 @@ class Bloc:
     """Morceau de texte que l'on préfère ne pas couper.
 
     Attributes:
-        sorte: Titre, paragraphe, liste ou tableau.
+        sorte: Titre, paragraphe, liste, tableau ou code.
         debut: Position du premier caractère.
         fin: Position juste après le dernier caractère.
+        page: Page du fichier d'origine où il commence, à partir de 1, ou None.
+        page_fin: Page où il finit, ou None.
+        lignes_entete: Nombre de lignes d'en-tête, pour un tableau.
     """
 
     sorte: SorteBloc
     debut: int
     fin: int
+    page: int | None = None
+    page_fin: int | None = None
+    lignes_entete: int = 0
 
 
 @dataclass(frozen=True)

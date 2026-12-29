@@ -3,6 +3,7 @@
 import argparse
 import sys
 import webbrowser
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -16,6 +17,14 @@ from ragwright.carte.creer import (
 )
 from ragwright.decoupage.modele import Contexte, Strategie, ecrire_passage
 from ragwright.decoupage.repere import lire_repere
+from ragwright.documents.fichiers import (
+    enregistrer_document,
+    lire_document,
+    lire_sources,
+    verifier_pdf,
+)
+from ragwright.documents.modele import SorteBloc
+from ragwright.documents.pdf import lire_pdf
 from ragwright.essais.atelier import (
     DOSSIER_CACHE,
     DOSSIER_ESSAIS,
@@ -30,12 +39,16 @@ from ragwright.essais.fichiers import (
     lire_questions,
 )
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
+from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import VERSION_MESURE, Etat
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
 
+FICHIER_SOURCES = Path("data/sources_pdf.json")
+DOSSIER_PDF = Path("data/documents/pdf")
+DOSSIER_EXTRAITS = Path("data/documents/extraits")
 FICHIER_QUESTIONS_V1 = Path("data/questions/sources/questions.jsonl")
 
 
@@ -65,6 +78,36 @@ def afficher_fiche(fiche: Fiche) -> None:
         print(f"  Trouvées à {budget:4} tokens : {trouvees} sur {n}")
     etats = ", ".join(f"{etat} {nombre}" for etat, nombre in resultats.etats.items())
     print(f"  États : {etats}")
+
+
+def commande_extraire(_: argparse.Namespace) -> None:
+    """Lit les PDF de travail et enregistre leur texte."""
+    for source in lire_sources(FICHIER_SOURCES, "travail"):
+        sortie = DOSSIER_EXTRAITS / f"{source.identifiant}.json"
+        chemin = DOSSIER_PDF / f"{source.identifiant}.pdf"
+        verifier_pdf(chemin, source)
+        print(f"Lecture de {source.nom}...", flush=True)
+        document, manques = lire_pdf(chemin, source.identifiant, source.nom)
+        enregistrer_document(document, sortie)
+        sortes = Counter(bloc.sorte for bloc in document.blocs)
+        print(
+            f"  {document.blocs[-1].page_fin} pages, {sortes[SorteBloc.TITRE]} titres, "
+            f"{sortes[SorteBloc.TABLEAU]} tableaux"
+        )
+        for titre in manques:
+            print(f"  Titre du sommaire non retrouvé : {titre}")
+
+
+def commande_controler_extraction(_: argparse.Namespace) -> None:
+    """Crée la page qui compare des pages de PDF avec leur texte."""
+    documents = [
+        lire_document(DOSSIER_EXTRAITS / f"{source.identifiant}.json")
+        for source in lire_sources(FICHIER_SOURCES, "travail")
+    ]
+    sortie = Path.cwd() / "cartes/controle-extraction.html"
+    creer_controle(documents, DOSSIER_PDF, sortie)
+    print(f"Page écrite : {sortie}")
+    webbrowser.open(sortie.as_uri())
 
 
 def commande_verifier(_: argparse.Namespace) -> None:
@@ -242,6 +285,14 @@ def creer_analyseur() -> argparse.ArgumentParser:
     """Décrit les commandes et leurs options."""
     analyseur = argparse.ArgumentParser(prog="ragwright")
     commandes = analyseur.add_subparsers(required=True, metavar="commande")
+
+    extraire = commandes.add_parser("extraire", help="lire les PDF de travail")
+    extraire.set_defaults(fonction=commande_extraire)
+
+    controler = commandes.add_parser(
+        "controler-extraction", help="comparer 20 pages avec leur texte"
+    )
+    controler.set_defaults(fonction=commande_controler_extraction)
 
     verifier = commandes.add_parser("verifier", help="refaire le score connu : 36/40")
     verifier.set_defaults(fonction=commande_verifier)
