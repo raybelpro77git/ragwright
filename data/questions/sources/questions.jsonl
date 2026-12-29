@@ -1,0 +1,50 @@
+{"id": "q001", "type": "posologie", "question": "Combien de comprimés de Spifen 400 peut-on prendre au maximum sur 24 heures ?", "attendus": [{"id_section": "66281427-4.2", "extrait": "1200 mg par jour"}]}
+{"id": "q002", "type": "posologie", "question": "Quelle dose de pristinamycine par kilo pour un enfant ?", "attendus": [{"id_section": "63728481-4.2", "extrait": "50 mg/kg/jour"}]}
+{"id": "q003", "type": "posologie", "question": "Peut-on prescrire du périndopril à un adolescent de 15 ans ?", "attendus": [{"id_section": "68159048-4.2", "extrait": "moins de 18 ans"}]}
+{"id": "q004", "type": "posologie", "question": "Pendant combien de temps faut-il appliquer la crème à l'éconazole ?", "attendus": [{"id_section": "61820358-4.2", "extrait": "2 à 4 semaines"}]}
+{"id": "q005", "type": "posologie", "question": "À quelle dose débuter la rosuvastatine chez une patiente de 75 ans ?", "attendus": [{"id_section": "61458546-4.2", "extrait": "> 70 ans"}]}
+{"id": "q006", "type": "posologie", "question": "Quelle dose de lansoprazole pour éviter une rechute d'œsophagite ?", "attendus": [{"id_section": "60622537-4.2", "extrait": "augmentée jusqu'à 30 mg par jour si nécessaire"}]}
+{"id": "q007", "type": "posologie", "question": "Doliprane 1 g avec une clairance à 5 mL/min : combien d'heures entre deux prises ?", "attendus": [{"id_section": "60234100-4.2", "extrait": "8 heures minimum"}]}
+{"id": "q008", "type": "posologie", "question": "Amoxicilline-acide clavulanique pour une sinusite peu sévère chez l'adulte : combien de prises par jour ?", "attendus": [{"id_section": "65541548-4.2", "extrait": "sinusites non sévères"}]}
+{"id": "q009", "type": "contre-indication", "question": "Un patient qui fait des apnées du sommeil peut-il recevoir du lorazépam ?", "attendus": [{"id_section": "62505828-4.3", "extrait": "apnée du sommeil"}]}
+{"id": "q010", "type": "contre-indication", "question": "En dessous de quel débit de filtration glomérulaire faut-il arrêter la metformine ?", "attendus": [{"id_section": "61232102-4.3", "extrait": "DFG < 30"}, {"id_section": "61232102-4.2", "extrait": "La metformine est contre-indiquée"}]}
+{"id": "q011", "type": "contre-indication", "question": "Cacit vitamine D3 chez un patient qui a des calculs rénaux de calcium, c'est possible ?", "attendus": [{"id_section": "69814072-4.3", "extrait": "lithiase calcique"}]}
+{"id": "q012", "type": "contre-indication", "question": "Quel antirétroviral ne faut-il pas donner avec l'ésoméprazole ?", "attendus": [{"id_section": "60454662-4.3", "extrait": "nelfinavir"}, {"id_section": "60454662-4.5", "extrait": "nelfinavir"}]}
+{"id": "q013", "type": "contre-indication", "question": "Tramadol-paracétamol chez un épileptique mal équilibré ?", "attendus": [{"id_section": "67698690-4.3", "extrait": "Epilepsie non contrôlée"}]}
+{"id": "q014", "type": "contre-indication", "question": "Mon patient est sous amiodarone, puis-je ajouter de la miansérine ?", "attendus": [{"id_section": "61179297-4.3", "extrait": "amiodarone"}]}
+{"id": "q015", "type": "contre-indication", "question": "Lovenox chez un malade qui a fait une thrombopénie sous héparine il y a deux mois ?", "attendus": [{"id_section": "60782303-4.3", "extrait": "100 derniers jours"}]}
+{"id": "q016", "type": "contre-indication", "question": "Trimébutine pour un enfant de 18 mois ?", "attendus": [{"id_section": "66670503-4.3", "extrait": "moins de 2 ans"}]}
+{"id": "q017", "type": "interaction", "question": "Une patiente stabilise sa dose de lamotrigine : peut-elle commencer la pilule Optilova maintenant ?", "attendus": [{"id_section": "61400411-4.5", "extrait": "période d'ajustement posologique"}]}
+{"id": "q018", "type": "interaction", "question": "Faut-il revoir la dose de répaglinide chez un diabétique sous irbésartan ?", "attendus": [{"id_section": "61606055-4.5", "extrait": "répaglinide"}]}
+{"id": "q019", "type": "interaction", "question": "Que faire avant un scanner avec injection d'iode chez un patient sous furosémide ?", "attendus": [{"id_section": "61337509-4.5", "extrait": "Réhydratation avant administration"}]}
+{"id": "q020", "type": "interaction", "question": "La biotine peut-elle fausser la TSH d'un patient sous Levothyrox ?", "attendus": [{"id_section": "62080626-4.5", "extrait": "biotine"}]}
+{"id": "q021", "type": "interaction", "question": "Quels inhibiteurs de la pompe à protons faut-il éviter avec le clopidogrel ?", "attendus": [{"id_section": "68045849-4.5", "extrait": "oméprazole et ésoméprazole"}, {"id_section": "68045849-4.5", "extrait": "80 mg d'oméprazole"}]}
+{"id": "q022", "type": "interaction", "question": "Bactrim et méthotrexate : quel est le danger ?", "attendus": [{"id_section": "65787731-4.5", "extrait": "triméthoprime-sulfaméthoxazole"}]}
+{"id": "q023", "type": "interaction", "question": "Spironolactone et Diffu-K ensemble, est-ce autorisé ?", "attendus": [{"id_section": "60875266-4.5", "extrait": "spironolactone"}, {"id_section": "60875266-4.3", "extrait": "épargneur de potassium"}]}
+{"id": "q024", "type": "interaction", "question": "Quel risque si on associe zopiclone et oxybate de sodium ?", "attendus": [{"id_section": "62048087-4.5", "extrait": "oxybate"}]}
+{"id": "q025", "type": "grossesse", "question": "Lercanidipine chez une femme jeune sans contraception ?", "attendus": [{"id_section": "64528829-4.6", "extrait": "en âge de procréer"}]}
+{"id": "q026", "type": "grossesse", "question": "L'association irbésartan-hydrochlorothiazide peut-elle couper la montée de lait ?", "attendus": [{"id_section": "62786389-4.6", "extrait": "production de lait"}]}
+{"id": "q027", "type": "grossesse", "question": "Un homme sous escitalopram veut un enfant : effet sur les spermatozoïdes ?", "attendus": [{"id_section": "60068002-4.6", "extrait": "qualité du sperme"}]}
+{"id": "q028", "type": "grossesse", "question": "Le kétoprofène augmente-t-il le risque de fausse couche en début de grossesse ?", "attendus": [{"id_section": "60870244-4.6", "extrait": "fausse-couche"}]}
+{"id": "q029", "type": "grossesse", "question": "Une mère qui allaite peut-elle prendre du lormétazépam ?", "attendus": [{"id_section": "60186584-4.6", "extrait": "l'accouchement ou l'allaitement"}, {"id_section": "60186584-4.6", "extrait": "> Allaitement"}]}
+{"id": "q030", "type": "grossesse", "question": "Dafalgan codéine et allaitement ?", "attendus": [{"id_section": "61109911-4.6", "extrait": "contre-indiqué pendant l'allaitement"}, {"id_section": "61109911-4.3", "extrait": "Au cours de l'allaitement"}]}
+{"id": "q031", "type": "grossesse", "question": "Un homme traité par méthotrexate doit-il utiliser une contraception ?", "attendus": [{"id_section": "65787731-4.6", "extrait": "Contraception chez les patients de sexe masculin"}]}
+{"id": "q032", "type": "grossesse", "question": "La pilule Optimizette diminue-t-elle la quantité de lait maternel ?", "attendus": [{"id_section": "67203730-4.6", "extrait": "la production ou la quantité"}]}
+{"id": "q033", "type": "effet indésirable", "question": "L'alfuzosine peut-elle faire chuter la tension quand on se lève ?", "attendus": [{"id_section": "61609749-4.8", "extrait": "hypotension orthostatique"}]}
+{"id": "q034", "type": "effet indésirable", "question": "Quels sont les effets secondaires les plus courants du tramadol ?", "attendus": [{"id_section": "69521824-4.8", "extrait": "des nausées et des vertiges"}]}
+{"id": "q035", "type": "effet indésirable", "question": "Le collyre Monoprost peut-il changer la couleur des yeux ?", "attendus": [{"id_section": "67303969-4.8", "extrait": "Hyperpigmentation de l'iris"}]}
+{"id": "q036", "type": "effet indésirable", "question": "Chevilles gonflées sous amlodipine : est-ce un effet connu ?", "attendus": [{"id_section": "65254879-4.8", "extrait": "dèmes des chevilles"}, {"id_section": "65254879-4.8", "extrait": "dème des chevilles"}]}
+{"id": "q037", "type": "effet indésirable", "question": "La Ventoline fait-elle trembler ?", "attendus": [{"id_section": "64720167-4.8", "extrait": "tremblements"}]}
+{"id": "q038", "type": "effet indésirable", "question": "Eliquis peut-il donner du sang dans les urines ?", "attendus": [{"id_section": "61902218-4.8", "extrait": "Hématurie"}]}
+{"id": "q039", "type": "effet indésirable", "question": "Mirtazapine : mon patient va-t-il grossir ?", "attendus": [{"id_section": "66964138-4.8", "extrait": "une prise de poids"}, {"id_section": "66964138-4.8", "extrait": "Prise de poids"}]}
+{"id": "q040", "type": "effet indésirable", "question": "Forxiga expose-t-il à des mycoses génitales ?", "attendus": [{"id_section": "67456363-4.8", "extrait": "infections génitales"}, {"id_section": "67456363-4.8", "extrait": "infection génitale"}]}
+{"id": "q041", "type": "médicament absent", "question": "Quelle quantité d'Efferalgan un adulte peut-il prendre par jour ?", "attendus": []}
+{"id": "q042", "type": "médicament absent", "question": "À quelle dose commencer l'Ozempic ?", "attendus": []}
+{"id": "q043", "type": "médicament absent", "question": "La Coumadine est-elle contre-indiquée pendant la grossesse ?", "attendus": []}
+{"id": "q044", "type": "médicament absent", "question": "Quels sont les effets indésirables du lévétiracétam ?", "attendus": []}
+{"id": "q045", "type": "médicament absent", "question": "Peut-on associer le lithium et le Plaquenil ?", "attendus": []}
+{"id": "q046", "type": "information absente", "question": "Comment conserver un stylo de Toujeo après la première utilisation ?", "attendus": []}
+{"id": "q047", "type": "information absente", "question": "Quelle est la demi-vie du bisoprolol ?", "attendus": []}
+{"id": "q048", "type": "information absente", "question": "Quel est l'antidote en cas de surdosage de Doliprane ?", "attendus": []}
+{"id": "q049", "type": "information absente", "question": "Combien coûte une boîte de Kardegic 75 mg ?", "attendus": []}
+{"id": "q050", "type": "information absente", "question": "Les comprimés de cétirizine Biogaran contiennent-ils du lactose ?", "attendus": []}
