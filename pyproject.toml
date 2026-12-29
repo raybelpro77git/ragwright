@@ -1,0 +1,38 @@
+[project]
+name = "ragwright"
+version = "0.1.0"
+description = "Aide un ingénieur IA à construire un RAG, étape par étape, avec des choix mesurés"
+readme = "README.md"
+authors = [
+    { name = "raybelpro77git", email = "raybelpro77@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+# E, F : erreurs et style de base ; I : ordre des imports ; B : pièges fréquents ;
+# UP : syntaxe Python récente ; D : docstrings
+select = ["E", "F", "I", "B", "UP", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Le nom d'un test suffit souvent à dire ce qu'il vérifie
+"tests/**" = ["D"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

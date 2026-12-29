@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- ragwright ---
+# Textes complets des documents : jamais envoyés sur GitHub
+/data/documents/
+
+# Vecteurs et base Qdrant : recréés par le code
+/data/cache/
+
+# Cartes des résultats : elles contiennent des extraits des documents
+/cartes/
