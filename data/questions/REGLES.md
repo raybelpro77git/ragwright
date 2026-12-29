@@ -4,8 +4,8 @@ Une **preuve** est l'endroit d'un document qui suffit pour répondre à une ques
 
 ## Qui a fait quoi
 
-1. Le code a proposé 254 preuves pour 176 questions (`src/ragwright/questions/proposer.py`).
-2. Claude, une IA, a relu toutes les questions avec les règles ci-dessous, et a gardé ou corrigé chaque preuve. Il en reste 229.
+1. Le code a proposé des preuves pour chaque question (`src/ragwright/questions/proposer.py`).
+2. Claude, une IA, a relu toutes les questions avec les règles ci-dessous, et a gardé ou corrigé chaque preuve : 229 preuves pour les 176 questions de `travail.jsonl` et `autre_marque.jsonl`, et 126 pour les 119 questions cachées.
 3. Rayan a validé cette organisation, mais n'a pas contrôlé les preuves.
 
 **Limite :** aucune personne, et aucun professionnel de santé, n'a vérifié ces preuves. Elles servent à comparer des découpages, pas à donner un conseil médical.
@@ -22,6 +22,17 @@ Elles ont été fixées le 29 décembre 2026, avant le premier découpage.
 6. **Le conseil final passe avant les données.** Si des études sont rassurantes mais que le document conseille d'éviter, la réponse est le conseil.
 7. **Toutes les bonnes réponses repérées sont acceptées**, même dans une autre section ou un autre document.
 
+## Les questions cachées
+
+Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.
+
+- L'agent ne doit jamais lire ce dossier.
+- Aucun réglage ne doit être fait à partir de ses questions ou de ses résultats.
+- Ses documents sont 190 autres RCP, sans aucun médicament commun avec le jeu de travail.
+- Les règles ont été appliquées telles quelles, sans être modifiées après lecture de ces questions.
+
+**Limite :** Claude a lu ces questions pour placer leurs preuves, et il aide aussi à écrire le projet. Elles sont cachées à l'agent, pas à ceux qui l'ont construit.
+
 ## Les fichiers
 
 | Fichier | Contenu |
@@ -29,5 +40,7 @@ Elles ont été fixées le 29 décembre 2026, avant le premier découpage.
 | `sources/` | Questions du projet rag-medicaments, avec leurs extraits d'origine |
 | `travail.jsonl` | 152 questions pour comparer les découpages |
 | `autre_marque.jsonl` | 24 questions qui citent une autre marque que celle du document : leur échec ne vient pas du découpage |
+| `cachees/source.jsonl` | Questions de lecture du projet rag-medicaments, avec leurs extraits d'origine |
+| `cachees/questions.jsonl` | Les 119 questions cachées, avec leurs preuves |
 
 Chaque preuve garde l'empreinte de son document. Si le texte change, le chargement est refusé.
