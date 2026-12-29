@@ -100,6 +100,13 @@ def test_en_tete_repete_retire():
     assert avant.rangees == [["Pin", "Name"], ["1", "GND"], ["2", "VCC"]]
 
 
+def test_en_tete_repete_avec_moins_de_lignes():
+    avant = creer_tableau([["Offset", "Cycles"], ["", "average"], ["1", "9"]], 2)
+    apres = creer_tableau([["Offset", "Cycles"], ["2", "8"]], entete=1)
+    assert _continuer_tableau(avant, apres)
+    assert avant.rangees[2:] == [["1", "9"], ["2", "8"]]
+
+
 def test_ligne_coupee_par_la_page():
     avant = creer_tableau([["Pin", "Name"], ["1", "Ground of the"]], entete=1)
     assert _continuer_tableau(avant, creer_tableau([["", "board"], ["2", "VCC"]]))

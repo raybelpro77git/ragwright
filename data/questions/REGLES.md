@@ -22,6 +22,16 @@ Elles ont été fixées le 29 décembre 2026, avant le premier découpage.
 6. **Le conseil final passe avant les données.** Si des études sont rassurantes mais que le document conseille d'éviter, la réponse est le conseil.
 7. **Toutes les bonnes réponses repérées sont acceptées**, même dans une autre section ou un autre document.
 
+## Les questions sur les PDF (V1)
+
+Le fichier `pdf/propositions.jsonl` contient les questions écrites par Claude à partir des PDF. Elles sont en anglais, comme les documents, avec leur traduction et la réponse attendue. Rayan accepte, corrige ou refuse chaque question avec `uv run ragwright valider-questions` : aucune ne sert à mesurer un découpage avant sa validation. Une question acceptée porte `"avis": "acceptée"` ; une question corrigée repasse devant lui.
+
+Les règles 1 à 7 restent valables, et trois règles s'ajoutent. Elles ont été fixées le 29 décembre 2026, avant le premier découpage de ces PDF.
+
+8. **L'en-tête d'un tableau est nécessaire** si, sans lui, on ne sait pas ce que veut dire la valeur demandée. « | 3 | 10 | μs | » ne dit pas que 10 est le maximum. « Raspberry Pi Pico WH … US$7.00 » se comprend seul.
+9. **La question nomme toujours la carte ou la puce**, car plusieurs documents se ressemblent.
+10. **Aucune question ne porte sur un schéma, une image ou une formule**, car l'extraction ne les lit pas ou les abîme.
+
 ## Les questions cachées
 
 Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.

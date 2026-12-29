@@ -36,6 +36,8 @@ def dessiner_tableau(lignes, y, entete):
     ]
     if entete:
         style.append(("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8))
+        # Un nom en gras ne fait pas de sa ligne un en-tête
+        style.append(("FONT", (0, 1), (0, 1), "Helvetica-Bold", 8))
     tableau.setStyle(TableStyle(style))
     tableau.wrapOn(page, 400, 400)
     tableau.drawOn(page, 71, HAUTEUR - y)
