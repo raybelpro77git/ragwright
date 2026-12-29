@@ -1,0 +1,179 @@
+import json
+
+import numpy as np
+import pytest
+from pydantic import ValidationError
+
+from ragwright.carte.creer import creer_carte, garder_comparables, preparer_donnees
+from ragwright.commandes import _trouver_precedent, lister_grille
+from ragwright.decoupage.modele import Contexte, Strategie
+from ragwright.documents.rcp import lire_rcp
+from ragwright.essais.atelier import (
+    DOSSIER_ESSAIS,
+    FICHIER_DOCUMENTS,
+    FICHIER_QUESTIONS,
+    lancer_essai,
+    ouvrir_atelier,
+)
+from ragwright.essais.fichiers import (
+    enregistrer_essai,
+    enregistrer_objectif,
+    lire_fiches,
+    lire_questions,
+)
+from ragwright.essais.modele import Configuration, Objectif
+from ragwright.questions.fichiers import enregistrer_questions
+from ragwright.questions.modele import Preuve, Question, Zone
+
+
+def vectoriser_mots(textes, consigne):
+    """Faux modèle : deux textes se ressemblent s'ils ont des mots en commun."""
+    vecteurs = np.full((len(textes), 64), 0.01, dtype=np.float32)
+    for ligne, texte in zip(vecteurs, textes, strict=True):
+        for mot in texte.lower().split():
+            ligne[sum(map(ord, mot)) % 64] += 1
+    return vecteurs / np.linalg.norm(vecteurs, axis=1, keepdims=True)
+
+
+def configurer(strategie=Strategie.TITRES, taille=256, contexte=Contexte.NOM):
+    return Configuration(strategie=strategie, taille=taille, contexte=contexte)
+
+
+@pytest.fixture
+def atelier(tmp_path, tokeniseur):
+    sections = [
+        {
+            "code_cis": "1",
+            "molecule": "MOLECULE",
+            "denomination": "MARQUE",
+            "numero": "4.2",
+            "titre": "Posologie",
+            "texte": "### Enfant\n\nDonner 50 mg par jour.\n\n"
+            "### Adulte\n\nDonner 200 mg par jour.",
+        }
+    ]
+    chemin = tmp_path / FICHIER_DOCUMENTS
+    chemin.parent.mkdir(parents=True)
+    chemin.write_text("\n".join(map(json.dumps, sections)), encoding="utf-8")
+
+    (document,) = lire_rcp(chemin)
+    debut = document.texte.index("Donner 50 mg")
+    titre = document.texte.index("### Enfant")
+    preuve = Preuve("1", Zone(debut, debut + 22), (Zone(titre, titre + 10),))
+    question = Question("q1", "posologie", None, "Enfant : donner 50 mg", (preuve,))
+    enregistrer_questions([question], {"1": document}, tmp_path / FICHIER_QUESTIONS)
+    return ouvrir_atelier(tmp_path, tokeniseur, vectoriser_mots)
+
+
+@pytest.fixture
+def objectif(atelier):
+    enregistrer_objectif(
+        Objectif(
+            trouvees=1,
+            essais=5,
+            raison="test",
+            date="2026-12-29T12:00:00+01:00",
+            essais_connus=[1],
+        ),
+        atelier.racine / DOSSIER_ESSAIS,
+    )
+
+
+def test_essai_complet(atelier):
+    fiche = lancer_essai(atelier, configurer(), "premier test", None)
+    dossier = atelier.racine / DOSSIER_ESSAIS
+    assert lire_fiches(dossier) == [fiche]
+    assert fiche.numero == 1
+    assert fiche.changement == "pas d'essai précédent"
+    assert fiche.resultats.trouvees == {500: 1, 1000: 1, 2000: 1}
+    (resultat,) = lire_questions(dossier, 1)
+    assert (resultat.etat, resultat.place) == ("trouvee", 1)
+
+
+def test_la_fiche_ne_contient_pas_le_texte(atelier):
+    lancer_essai(atelier, configurer(), "test", None)
+    for chemin in (atelier.racine / DOSSIER_ESSAIS).rglob("*.json*"):
+        assert "Donner" not in chemin.read_text(encoding="utf-8")
+
+
+def test_objectif_demande_avant_le_deuxieme_resultat(atelier):
+    lancer_essai(atelier, configurer(), "test", None)
+    # Refaire le même essai n'apprend rien de nouveau : c'est permis
+    lancer_essai(atelier, configurer(), "refaire", 1)
+    with pytest.raises(ValueError, match="objectif"):
+        lancer_essai(atelier, configurer(taille=512), "test", 1)
+
+
+def test_changement_ecrit_par_le_code(atelier, objectif):
+    lancer_essai(atelier, configurer(), "test", None)
+    fiche = lancer_essai(atelier, configurer(taille=512), "test", 1)
+    assert fiche.changement == "taille : 256 → 512"
+    with pytest.raises(ValueError, match="n'existe pas"):
+        lancer_essai(atelier, configurer(), "test", 9)
+
+
+def test_objectif_ecrit_une_seule_fois(atelier, objectif):
+    fiches = atelier.racine / DOSSIER_ESSAIS
+    nouveau = Objectif(
+        trouvees=1,
+        essais=1,
+        raison="plus facile",
+        date="2026-12-30T12:00:00+01:00",
+        essais_connus=[],
+    )
+    with pytest.raises(FileExistsError):
+        enregistrer_objectif(nouveau, fiches)
+
+
+def test_une_fiche_n_est_jamais_remplacee(atelier):
+    fiche = lancer_essai(atelier, configurer(), "test", None)
+    with pytest.raises(FileExistsError):
+        enregistrer_essai(fiche, [], atelier.racine / DOSSIER_ESSAIS)
+
+
+def test_essai_arrete_par_un_controle(atelier, monkeypatch):
+    monkeypatch.setattr("ragwright.controles.controler.LIMITE_MODELE", 2)
+    fiche = lancer_essai(atelier, configurer(), "test", None)
+    assert fiche.arret == "passages_trop_longs"
+    assert fiche.resultats is None
+    assert garder_comparables([fiche]) == []
+
+
+def test_configurations_refusees():
+    with pytest.raises(ValidationError):
+        configurer(taille=300)
+    with pytest.raises(ValidationError):
+        configurer(taille=None)
+    with pytest.raises(ValidationError):
+        configurer(strategie=Strategie.REPERE)
+
+
+def test_grille_du_plan():
+    grille = lister_grille()
+    assert len(grille) == len(set(grille)) == 19
+    assert grille[0] == configurer(strategie=Strategie.FIXE)
+
+
+def test_precedent_avec_un_seul_changement(atelier, objectif):
+    fiches = [
+        lancer_essai(atelier, configurer(), "test", None),
+        lancer_essai(atelier, configurer(taille=512), "test", 1),
+    ]
+    voisin = configurer(taille=512, contexte=Contexte.NOM_ET_TITRES)
+    assert _trouver_precedent(voisin, fiches) == 2
+
+
+def test_seule_la_derniere_fiche_d_une_configuration_compte(atelier):
+    fiches = [lancer_essai(atelier, configurer(), "test", None) for _ in range(2)]
+    assert [fiche.numero for fiche in garder_comparables(fiches)] == [2]
+
+
+def test_carte(atelier, tmp_path):
+    lancer_essai(atelier, configurer(), "test </script>", None)
+    donnees = preparer_donnees(
+        atelier.racine / DOSSIER_ESSAIS, atelier.documents, atelier.questions
+    )
+    creer_carte(donnees, tmp_path / "carte.html")
+    page = (tmp_path / "carte.html").read_text(encoding="utf-8")
+    assert "test </script>" not in page
+    assert page.count("</script>") == 2
