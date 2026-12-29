@@ -1,0 +1,46 @@
+# Règles de relecture des preuves
+
+Une **preuve** est l'endroit d'un document qui suffit pour répondre à une question : une réponse, et les contextes sans lesquels elle serait trompeuse. Une seule preuve suffit pour répondre.
+
+## Qui a fait quoi
+
+1. Le code a proposé des preuves pour chaque question (`src/ragwright/questions/proposer.py`).
+2. Claude, une IA, a relu toutes les questions avec les règles ci-dessous, et a gardé ou corrigé chaque preuve : 229 preuves pour les 176 questions de `travail.jsonl` et `autre_marque.jsonl`, et 126 pour les 119 questions cachées.
+3. Rayan a validé cette organisation, mais n'a pas contrôlé les preuves.
+
+**Limite :** aucune personne, et aucun professionnel de santé, n'a vérifié ces preuves. Elles servent à comparer des découpages, pas à donner un conseil médical.
+
+## Les règles
+
+Elles ont été fixées le 29 décembre 2026, avant le premier découpage.
+
+1. **La réponse répond à la question.** Citer le bon médicament ne suffit pas. Si la recommandation est dans la phrase suivante, c'est elle que l'on garde.
+2. **Un contexte est nécessaire** si, sans lui, on ne sait plus de quoi ou de qui parle la réponse. Le nom du document est toujours connu.
+3. **Un titre que la question ne demande pas n'est pas nécessaire.** « Combien de comprimés au maximum ? » ne précise pas de maladie : le titre de la maladie n'est pas exigé.
+4. **Deux avis qui se nuancent vont ensemble.** Si le document dit « pas d'effet », puis « cependant, des cas ont été signalés », il faut les deux.
+5. **Une liste a besoin de son annonce.** « - lithiase calcique » exige « contre-indiqué dans les cas suivants : » ou, s'il n'y a pas d'annonce, le titre « 4.3 Contre-indications ».
+6. **Le conseil final passe avant les données.** Si des études sont rassurantes mais que le document conseille d'éviter, la réponse est le conseil.
+7. **Toutes les bonnes réponses repérées sont acceptées**, même dans une autre section ou un autre document.
+
+## Les questions cachées
+
+Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.
+
+- L'agent ne doit jamais lire ce dossier.
+- Aucun réglage ne doit être fait à partir de ses questions ou de ses résultats.
+- Ses documents sont 190 autres RCP, sans aucun médicament commun avec le jeu de travail.
+- Les règles ont été appliquées telles quelles, sans être modifiées après lecture de ces questions.
+
+**Limite :** Claude a lu ces questions pour placer leurs preuves, et il aide aussi à écrire le projet. Elles sont cachées à l'agent, pas à ceux qui l'ont construit.
+
+## Les fichiers
+
+| Fichier | Contenu |
+|---|---|
+| `sources/` | Questions du projet rag-medicaments, avec leurs extraits d'origine |
+| `travail.jsonl` | 152 questions pour comparer les découpages |
+| `autre_marque.jsonl` | 24 questions qui citent une autre marque que celle du document : leur échec ne vient pas du découpage |
+| `cachees/source.jsonl` | Questions de lecture du projet rag-medicaments, avec leurs extraits d'origine |
+| `cachees/questions.jsonl` | Les 119 questions cachées, avec leurs preuves |
+
+Chaque preuve garde l'empreinte de son document. Si le texte change, le chargement est refusé.
