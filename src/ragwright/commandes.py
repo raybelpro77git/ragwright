@@ -32,6 +32,7 @@ from ragwright.essais.fichiers import (
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import VERSION_MESURE, Etat
+from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
 
@@ -103,6 +104,29 @@ def commande_essai(arguments: argparse.Namespace) -> None:
     afficher_fiche(
         lancer_essai(_ouvrir(), configuration, arguments.raison, arguments.precedent)
     )
+
+
+def commande_recalculer(_: argparse.Namespace) -> None:
+    """Refait les résultats d'une autre façon et montre les désaccords."""
+    atelier = _ouvrir()
+    dossier = atelier.racine / DOSSIER_ESSAIS
+    questions = {question.identifiant: question for question in atelier.questions}
+    total = 0
+    desaccords = []
+    for fiche in garder_comparables(lire_fiches(dossier)):
+        for ligne in lire_questions(dossier, fiche.numero):
+            total += 1
+            trouvee = retrouver_reponse(
+                questions[ligne.question],
+                ligne,
+                atelier.documents,
+                atelier.tokeniseur,
+            )
+            if trouvee != (ligne.etat is Etat.TROUVEE):
+                desaccords.append(f"essai {fiche.numero}, {ligne.question}")
+    print(f"\n{total - len(desaccords)} résultats identiques sur {total}")
+    for desaccord in desaccords:
+        print(f"  À regarder : {desaccord}")
 
 
 def lister_grille() -> list[Configuration]:
@@ -221,6 +245,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
 
     verifier = commandes.add_parser("verifier", help="refaire le score connu : 36/40")
     verifier.set_defaults(fonction=commande_verifier)
+
+    recalculer = commandes.add_parser(
+        "recalculer", help="refaire les résultats d'une autre façon"
+    )
+    recalculer.set_defaults(fonction=commande_recalculer)
 
     essai = commandes.add_parser("essai", help="lancer un essai")
     essai.add_argument("strategie", type=Strategie, choices=list(Strategie))

@@ -2,7 +2,20 @@
 
 Aide un ingénieur IA à construire un RAG (un système qui cherche dans des documents avant de répondre), étape par étape, avec des choix mesurés.
 
-> **Projet en construction.** Il n'y a encore aucun résultat à montrer. Le code de la première version (V0) est écrit, et les essais vont commencer.
+> **La V0 est terminée.** Elle compare des découpages et explique chaque échec. Il n'y a pas encore d'agent.
+
+## Premier résultat
+
+Sur 100 notices de médicaments et 152 questions, **couper par titres trouve 129 réponses, contre 97 pour un découpage à taille fixe.**
+
+| Stratégie | Meilleur score sur 152 | Réponses abîmées par le découpage |
+|---|---|---|
+| Taille fixe, 256 tokens (point de départ) | 97 | 24 |
+| Taille fixe, meilleur réglage | 103 | 9 |
+| Récursif, meilleur réglage | 114 | 6 |
+| **Par titres, 512 tokens** | **129** | **0** |
+
+Le [rapport de la V0](docs/rapport-v0.md) donne les 19 essais, les limites et une erreur de mesure trouvée puis corrigée.
 
 ## Premier bloc : le chunking
 
@@ -17,11 +30,13 @@ ragwright doit aider à choisir ce découpage :
 
 ## Versions prévues
 
-- [ ] **V0 :** lire, découper, contrôler et mesurer, sans agent
-- [ ] **V1 :** un agent qui diagnostique les échecs et propose les essais
-- [ ] **V2 :** une interface pour suivre les résultats
-- [ ] **V3 :** les PDF techniques avec des tableaux
+- [x] **V0 :** lire, découper, contrôler et mesurer, sans agent
+- [ ] **V1 :** les PDF techniques avec des tableaux
+- [ ] **V2 :** un agent qui diagnostique les échecs et propose les essais
+- [ ] **V3 :** une interface pour suivre les résultats
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
+
+L'agent devait venir en V1. La V0 a montré que les RCP sont trop faciles pour prouver son utilité : 8 essais au hasard suffiraient presque toujours à atteindre l'objectif fixé.
 
 ## Comment un essai est mesuré
 
@@ -38,10 +53,11 @@ Un découpage n'est déclaré meilleur que s'il arrive premier dans au moins 90 
 | Commande | Rôle |
 |---|---|
 | `uv run ragwright verifier` | Refaire un score connu, 36 sur 40, pour vérifier la mesure |
+| `uv run ragwright recalculer` | Refaire les résultats d'une autre façon et montrer les désaccords |
 | `uv run ragwright essai fixe --raison "..."` | Lancer un essai |
 | `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
 | `uv run ragwright grille` | Lancer les configurations restantes |
-| `uv run ragwright comparer 1 3` | Comparer deux essais, question par question |
+| `uv run ragwright comparer 20 22` | Comparer deux essais, question par question |
 | `uv run ragwright carte` | Voir chaque question, dans chaque essai |
 
 **Limites :** les réponses attendues ont été relues par une IA, sans contrôle humain ni médical. Les textes des RCP ne sont pas dans ce dépôt : il faut les extraire avec [rag-medicaments](https://github.com/raybelpro77git/rag-medicaments).

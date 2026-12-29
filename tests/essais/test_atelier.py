@@ -23,6 +23,7 @@ from ragwright.essais.fichiers import (
     lire_questions,
 )
 from ragwright.essais.modele import REPERE, Configuration, Objectif
+from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.questions.fichiers import enregistrer_questions
 from ragwright.questions.modele import Preuve, Question, Zone
 
@@ -194,6 +195,17 @@ def test_ancienne_mesure_non_comparee(atelier, monkeypatch):
     monkeypatch.undo()
     nouvelle = lancer_essai(atelier, configurer(), "mesure corrigée", 1)
     assert garder_comparables([ancienne, nouvelle]) == [nouvelle]
+
+
+def test_second_calcul(atelier):
+    lancer_essai(atelier, configurer(), "test", None)
+    (fiche,) = lire_questions(atelier.racine / DOSSIER_ESSAIS, 1)
+    (question,) = atelier.questions
+    arguments = (atelier.documents, atelier.tokeniseur)
+    assert retrouver_reponse(question, fiche, *arguments)
+    # Sans aucun passage lu, la réponse ne peut pas être trouvée
+    vide = fiche.model_copy(update={"lus": []})
+    assert not retrouver_reponse(question, vide, *arguments)
 
 
 def test_carte(atelier, tmp_path):

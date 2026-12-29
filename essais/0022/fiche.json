@@ -1,0 +1,98 @@
+{
+  "numero": 22,
+  "date": "2026-12-29T18:48:08.302072+01:00",
+  "precedent": 20,
+  "changement": "strategie : fixe → titres",
+  "raison": "Mesure corrigée",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 256,
+    "contexte": "nom"
+  },
+  "versions": {
+    "commit": "3eb9a1998425e5a3e8acc868ddc0ebedf8f6974f",
+    "code_modifie": false,
+    "documents": "e319eeaa85446e50",
+    "questions": "dc2a3c65629e3d33",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0"
+    }
+  },
+  "passages": 3687,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 1345888,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 3687,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 3687,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 189,
+      "total": 5329,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 1208,
+      "total": 3687,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 32,
+      "total": 3687,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 68,
+      "total": 3687,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 152,
+    "plafond": 149,
+    "trouvees": {
+      "500": 111,
+      "1000": 127,
+      "2000": 137
+    },
+    "trouvees_sans_titres": {
+      "500": 112,
+      "1000": 128,
+      "2000": 139
+    },
+    "etats": {
+      "trouvee": 127,
+      "trop_loin": 22,
+      "reponse_coupee": 1,
+      "titre_perdu": 2
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 1.13,
+    "embeddings": 0.01,
+    "recherche_et_mesure": 6.13
+  }
+}
