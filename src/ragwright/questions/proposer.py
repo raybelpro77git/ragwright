@@ -1,7 +1,8 @@
 """Propose les preuves d'une question à partir de ses extraits (pré-annotation).
 
-Le code propose, une personne valide : une proposition n'est jamais utilisée
-telle quelle pour mesurer un découpage.
+Le code propose, une relecture corrige : une proposition n'est jamais utilisée
+telle quelle pour mesurer un découpage. Les règles de relecture sont écrites dans
+data/questions/REGLES.md.
 """
 
 import re
@@ -18,7 +19,7 @@ NIVEAU_SECTION = 1
 
 @dataclass(frozen=True)
 class Proposition:
-    """Preuve proposée par le code, à valider.
+    """Preuve proposée par le code, à relire.
 
     Attributes:
         preuve: Preuve proposée.
