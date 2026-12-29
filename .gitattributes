@@ -1,0 +1,2 @@
+# Git ne doit jamais changer les fins de ligne d'un PDF : cela abîme le fichier
+*.pdf binary

@@ -1,0 +1,86 @@
+[
+  {
+    "identifiant": "pico-datasheet",
+    "nom": "Raspberry Pi Pico",
+    "url": "https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf",
+    "empreinte": "bc6c12c43cba947c61e76331fc6c0a9f979545ff50699b8934adcbc39d4410eb",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "pico-w-datasheet",
+    "nom": "Raspberry Pi Pico W",
+    "url": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+    "empreinte": "ea1b76c6413f1afda7ea6fe5b3d3ba14fceafe92aa935590c5181220253bcd29",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "rp2040-datasheet",
+    "nom": "RP2040",
+    "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+    "empreinte": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "hardware-design-with-rp2040",
+    "nom": "Hardware design with RP2040",
+    "url": "https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf",
+    "empreinte": "51c4f430153fcdbf3209d9b3b41662c8527ff0150bc25777e3fcd6f5221a1c19",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "cm4-datasheet",
+    "nom": "Compute Module 4",
+    "url": "https://datasheets.raspberrypi.com/cm4/cm4-datasheet.pdf",
+    "empreinte": "d6946f8bb3e0276defa95b99b9d402a01a4805d3de02d53f835e93044ea7af97",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "cm4io-datasheet",
+    "nom": "Compute Module 4 IO Board",
+    "url": "https://datasheets.raspberrypi.com/cm4io/cm4io-datasheet.pdf",
+    "empreinte": "5e89840aba4011f416513ba59f6ca671dae3b342b9e07641bcfe215177f03969",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "rp1-peripherals",
+    "nom": "RP1",
+    "url": "https://datasheets.raspberrypi.com/rp1/rp1-peripherals.pdf",
+    "empreinte": "87fb7b24e8d9add075b849d095a107827610c0409ea194785af624c1ea986c3d",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "pico-2-datasheet",
+    "nom": "Raspberry Pi Pico 2",
+    "url": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf",
+    "empreinte": "cbcfaf881018c686495a2e53c7bd281e7e0a8217d79447d73eda7c8f74b7f675",
+    "lot": "cache"
+  },
+  {
+    "identifiant": "pico-2-w-datasheet",
+    "nom": "Raspberry Pi Pico 2 W",
+    "url": "https://datasheets.raspberrypi.com/picow/pico-2-w-datasheet.pdf",
+    "empreinte": "f6e2108dff57547bc62664f164eaeb317878dc6164aa1e05f8081e6429b233aa",
+    "lot": "cache"
+  },
+  {
+    "identifiant": "rp2350-datasheet",
+    "nom": "RP2350",
+    "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+    "empreinte": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+    "lot": "cache"
+  },
+  {
+    "identifiant": "hardware-design-with-rp2350",
+    "nom": "Hardware design with RP2350",
+    "url": "https://datasheets.raspberrypi.com/rp2350/hardware-design-with-rp2350.pdf",
+    "empreinte": "cef88bc7d87e67b4262ee15f2b94b03566667143f4e8daf6931828bef6408059",
+    "lot": "cache"
+  },
+  {
+    "identifiant": "cm5-datasheet",
+    "nom": "Compute Module 5",
+    "url": "https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf",
+    "empreinte": "9f7fb5f71e7265f3f741d5b483e934cd5a8712e75fd2ec42cc71b18d55c305a4",
+    "lot": "cache"
+  }
+]
