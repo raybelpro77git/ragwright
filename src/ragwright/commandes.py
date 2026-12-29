@@ -23,7 +23,7 @@ from ragwright.documents.fichiers import (
     lire_sources,
     verifier_pdf,
 )
-from ragwright.documents.modele import SorteBloc
+from ragwright.documents.modele import Document, SorteBloc
 from ragwright.documents.pdf import lire_pdf
 from ragwright.essais.atelier import (
     DOSSIER_CACHE,
@@ -45,10 +45,12 @@ from ragwright.mesure.mesurer import VERSION_MESURE, Etat
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
+from ragwright.questions.validation import creer_validation
 
 FICHIER_SOURCES = Path("data/sources_pdf.json")
 DOSSIER_PDF = Path("data/documents/pdf")
 DOSSIER_EXTRAITS = Path("data/documents/extraits")
+FICHIER_PROPOSITIONS = Path("data/questions/pdf/propositions.jsonl")
 FICHIER_QUESTIONS_V1 = Path("data/questions/sources/questions.jsonl")
 
 
@@ -98,12 +100,30 @@ def commande_extraire(_: argparse.Namespace) -> None:
             print(f"  Titre du sommaire non retrouvé : {titre}")
 
 
-def commande_controler_extraction(_: argparse.Namespace) -> None:
-    """Crée la page qui compare des pages de PDF avec leur texte."""
-    documents = [
+def _lire_extraits() -> list[Document]:
+    """Relit les documents de travail déjà extraits des PDF."""
+    return [
         lire_document(DOSSIER_EXTRAITS / f"{source.identifiant}.json")
         for source in lire_sources(FICHIER_SOURCES, "travail")
     ]
+
+
+def commande_valider_questions(_: argparse.Namespace) -> None:
+    """Crée la page où une personne valide les prochaines questions."""
+    print("Préparation des images...")
+    documents = {document.identifiant: document for document in _lire_extraits()}
+    sortie = Path.cwd() / "cartes/validation-questions.html"
+    nombre = creer_validation(FICHIER_PROPOSITIONS, documents, DOSSIER_PDF, sortie)
+    if not nombre:
+        print("Toutes les questions sont validées.")
+        return
+    print(f"{nombre} questions à valider : {sortie}")
+    webbrowser.open(sortie.as_uri())
+
+
+def commande_controler_extraction(_: argparse.Namespace) -> None:
+    """Crée la page qui compare des pages de PDF avec leur texte."""
+    documents = _lire_extraits()
     sortie = Path.cwd() / "cartes/controle-extraction.html"
     creer_controle(documents, DOSSIER_PDF, sortie)
     print(f"Page écrite : {sortie}")
@@ -293,6 +313,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
         "controler-extraction", help="comparer 20 pages avec leur texte"
     )
     controler.set_defaults(fonction=commande_controler_extraction)
+
+    valider = commandes.add_parser(
+        "valider-questions", help="valider les prochaines questions sur les PDF"
+    )
+    valider.set_defaults(fonction=commande_valider_questions)
 
     verifier = commandes.add_parser("verifier", help="refaire le score connu : 36/40")
     verifier.set_defaults(fonction=commande_verifier)

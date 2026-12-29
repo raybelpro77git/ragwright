@@ -32,6 +32,7 @@ BAS_TABLEAU = 700
 HAUT_TABLEAU = 100
 # Écart vertical entre deux paragraphes ; deux lignes voisines sont à 12 points
 ECART_PARAGRAPHE = 14
+ECART_PUCE = 15.5
 # Deux textes à moins de 4 points de hauteur sont sur la même ligne : un indice
 # comme « IL » dans « V IL » reste ainsi avec son symbole
 TOLERANCE = 4
@@ -228,16 +229,24 @@ def _lire_tableau(
 
     entete = 0
     for rangee in tableau.rows:
-        x0, haut, x1, bas = rangee.bbox
-        lettres = [
-            c for c in dedans.chars if haut <= (c["top"] + c["bottom"]) / 2 < bas
+        # La plupart des cellules sont en gras. Un nom de registre l'est parfois
+        # aussi, mais pas les autres cellules de sa ligne
+        cellules = [
+            page.crop(cellule, strict=False).chars
+            for cellule in rangee.cells
+            if cellule
         ]
-        if not _lire_police(lettres, MOTIF_GRAS):
+        remplies = [c for c in cellules if any(not x["text"].isspace() for x in c)]
+        grasses = sum(_lire_police(c, MOTIF_GRAS) for c in remplies)
+        if grasses <= len(remplies) / 2:
             break
         entete += 1
     # Sous un en-tête, une ligne sans nom précise encore les colonnes
     while 0 < entete < len(rangees) - 1 and not rangees[entete][0]:
         entete += 1
+    # Un titre seul au-dessus des colonnes : les noms des colonnes sont dessous
+    if entete == 1 < len(rangees) - 1 and sum(map(bool, rangees[0])) == 1:
+        entete = 2
     if entete == len(rangees) and tableau.bbox[3] < BAS_TABLEAU:
         entete = min(1, entete - 1)  # tout est en gras : rien ne distingue l'en-tête
     return Morceau(
@@ -406,6 +415,7 @@ def _lire_page(
     morceaux: list[Morceau] = []
     titre: Morceau | None = None  # titre écrit sur plusieurs lignes
     bas = 0.0
+    marge = 0.0  # bord gauche de la dernière puce
     for haut, element in _retirer_dessins(sorted(elements, key=lambda e: e[0])):
         if isinstance(element, Morceau):
             morceaux.append(element)
@@ -443,9 +453,13 @@ def _lire_page(
             bas = -100.0
             continue
 
-        proche = haut - bas < ECART_PARAGRAPHE
-        bas = haut
+        # La suite d'une puce est décalée, et parfois un peu plus bas qu'une ligne
+        est_suite = element["x0"] > marge + 4 and haut - bas < ECART_PUCE
         dernier = morceaux[-1] if morceaux else None
+        proche = haut - bas < ECART_PARAGRAPHE or (
+            est_suite and dernier and dernier.sorte is SorteBloc.LISTE
+        )
+        bas = haut
         if _lire_police(lettres, MOTIF_CODE) and not MOTIF_PUCE.match(texte):
             if dernier and dernier.sorte is SorteBloc.CODE and proche:
                 dernier.lignes.append(texte)
@@ -453,6 +467,7 @@ def _lire_page(
                 morceaux.append(Morceau(SorteBloc.CODE, [texte], numero))
         elif MOTIF_PUCE.match(texte) or MOTIF_NUMERO.match(texte):
             puce = MOTIF_PUCE.sub("- ", texte, count=1)
+            marge = element["x0"]
             if texte[0] in "◦▪":
                 puce = "  " + puce
             if dernier and dernier.sorte is SorteBloc.LISTE and haut - bas < 20:
@@ -523,8 +538,14 @@ def _continuer_tableau(avant: Morceau, apres: Morceau) -> bool:
 
     suite = apres.rangees
     n = avant.lignes_entete
-    if n and suite[:n] == avant.rangees[:n]:
-        suite = suite[n:]  # en-tête réécrit sur la nouvelle page
+    # L'en-tête réécrit sur la nouvelle page peut avoir moins de lignes
+    reecrit = 0
+    for ancienne, nouvelle in zip(avant.rangees[: max(1, n)], suite, strict=False):
+        if ancienne != nouvelle:
+            break
+        reecrit += 1
+    if reecrit:
+        suite = suite[reecrit:]
     elif apres.lignes_entete:
         return False  # un autre en-tête : c'est un nouveau tableau
     if n == len(avant.rangees):
