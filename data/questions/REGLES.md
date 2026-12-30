@@ -2,11 +2,10 @@
 
 Une **preuve** est l'endroit d'un document qui suffit pour répondre à une question : une réponse, et les contextes sans lesquels elle serait trompeuse. Une seule preuve suffit pour répondre.
 
-## Qui a fait quoi
+## Qui a fait quoi, pour les questions sur les médicaments
 
 1. Le code a proposé des preuves pour chaque question (`src/ragwright/questions/proposer.py`).
 2. Claude, une IA, a relu toutes les questions avec les règles ci-dessous, et a gardé ou corrigé chaque preuve : 229 preuves pour les 176 questions de `travail.jsonl` et `autre_marque.jsonl`, et 126 pour les 119 questions cachées.
-3. Rayan a validé cette organisation, mais n'a pas contrôlé les preuves.
 
 **Limite :** aucune personne, et aucun professionnel de santé, n'a vérifié ces preuves. Elles servent à comparer des découpages, pas à donner un conseil médical.
 
@@ -24,7 +23,7 @@ Elles ont été fixées le 29 décembre 2026, avant le premier découpage.
 
 ## Les questions sur les PDF (V1)
 
-Le fichier `pdf/propositions.jsonl` contient les questions écrites par Claude à partir des PDF. Elles sont en anglais, comme les documents, avec leur traduction et la réponse attendue. Rayan accepte, corrige ou refuse chaque question avec `uv run ragwright valider-questions` : aucune ne sert à mesurer un découpage avant sa validation. Une question acceptée porte `"avis": "acceptée"` ; une question corrigée repasse devant lui.
+Le fichier `pdf/propositions.jsonl` contient les questions écrites par Claude à partir des PDF. Elles sont en anglais, comme les documents, avec leur traduction et la réponse attendue. L'auteur accepte, corrige ou refuse chaque question avec `uv run ragwright valider-questions` : aucune ne sert à mesurer un découpage avant sa validation. Une question acceptée porte `"avis": "acceptée"` ; une question corrigée repasse devant lui.
 
 Les règles 1 à 7 restent valables, et trois règles s'ajoutent. Elles ont été fixées le 29 décembre 2026, avant le premier découpage de ces PDF.
 
@@ -37,7 +36,7 @@ Les règles 1 à 7 restent valables, et trois règles s'ajoutent. Elles ont ét�
 Le 30 décembre 2026, après les essais 1 à 14 sur les PDF, Claude a trouvé deux preuves oubliées, pour `p048` et `p060` : un passage lu donnait la bonne réponse, mais n'était pas accepté.
 
 - Pour ne pas favoriser un essai, toutes les questions ratées des 14 essais ont été vérifiées, pas seulement celles du meilleur.
-- Rayan a dû accepter de nouveau ces deux questions.
+- L'auteur a dû accepter de nouveau ces deux questions.
 - Les 14 essais ont été refaits avec les nouvelles preuves. Les fiches des anciens essais sont gardées.
 
 ## Les questions cachées
@@ -65,6 +64,6 @@ Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agen
 | `cachees/source.jsonl` | Questions de lecture du projet rag-medicaments, avec leurs extraits d'origine |
 | `cachees/questions.jsonl` | Les 119 questions cachées sur les RCP, avec leurs preuves |
 | `cachees/pdf.jsonl` | Les 40 questions cachées sur les PDF, avec leurs preuves |
-| `pdf/propositions.jsonl` | 80 questions sur les PDF de travail, toutes acceptées par Rayan |
+| `pdf/propositions.jsonl` | 80 questions sur les PDF de travail, toutes acceptées par l'auteur |
 
 Chaque preuve garde l'empreinte de son document. Si le texte change, le chargement est refusé.

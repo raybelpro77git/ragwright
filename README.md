@@ -2,24 +2,30 @@
 
 Aide un ingénieur IA à construire un RAG (un système qui cherche dans des documents avant de répondre), étape par étape, avec des choix mesurés.
 
-> **La V0 est terminée.** Elle compare des découpages et explique chaque échec. Il n'y a pas encore d'agent.
+> **La V1 est terminée.** ragwright compare des découpages et explique chaque échec, sur des notices de médicaments et sur des PDF techniques. Il n'y a pas encore d'agent.
 
-## Premier résultat
+## Résultats
 
-Sur 100 notices de médicaments et 152 questions, **couper par titres trouve 129 réponses, contre 97 pour un découpage à taille fixe.**
+**Sur deux types de documents très différents, couper à chaque titre donne le meilleur résultat.**
 
-| Stratégie | Meilleur score sur 152 | Réponses abîmées par le découpage |
+| Stratégie, meilleur réglage | 100 notices de médicaments (152 questions) | 7 PDF techniques (80 questions) |
 |---|---|---|
-| Taille fixe, 256 tokens (point de départ) | 97 | 24 |
-| Taille fixe, meilleur réglage | 103 | 9 |
-| Récursif, meilleur réglage | 114 | 6 |
-| **Par titres, 512 tokens** | **129** | **0** |
+| Taille fixe | 103 trouvées | 42 trouvées |
+| Récursif | 114 | 56 |
+| **Par titres** | **129** | **72** |
 
-Le [rapport de la V0](docs/rapport-v0.md) donne les 19 essais, les limites et une erreur de mesure trouvée puis corrigée.
+Sur les PDF, la stratégie par titres a eu plus d'essais que les autres. Avec les mêmes réglages, à 512 tokens, elle reste loin devant : 66, contre 52 pour le récursif et 37 pour la taille fixe.
+
+Deux autres leçons :
+
+- **Les tableaux :** recopier leur en-tête quand ils sont coupés garde toutes les réponses compréhensibles, mais le gain de score peut venir du hasard.
+- **La limite du découpage :** avec le réglage retenu, toutes les réponses sont entières. Quand une question échoue encore, c'est à cause de la recherche : elle place d'autres passages avant le bon, qui n'est donc pas lu à temps.
+
+Tous les essais, les limites et les erreurs corrigées sont dans le [rapport de la V0](docs/rapport-v0.md) (notices) et le [rapport de la V1](docs/rapport-v1.md) (PDF).
 
 ## Premier bloc : le chunking
 
-Avant de chercher dans un document, un RAG le découpe en passages : c'est le *chunking*. Un mauvais découpage peut couper une réponse en deux, ou séparer une dose du titre qui dit à quel patient elle s'adresse.
+Avant de chercher dans un document, un RAG le découpe en passages : c'est le *chunking*. Un mauvais découpage peut couper une réponse en deux, ou séparer une valeur de l'en-tête qui dit si c'est un minimum ou un maximum.
 
 ragwright doit aider à choisir ce découpage :
 
@@ -28,39 +34,58 @@ ragwright doit aider à choisir ce découpage :
 3. expliquer pourquoi chaque question réussit ou échoue ;
 4. proposer l'essai suivant, que l'utilisateur accepte ou refuse.
 
+Les trois premiers points fonctionnent. Le quatrième viendra avec l'agent.
+
 ## Versions prévues
 
 - [x] **V0 :** lire, découper, contrôler et mesurer, sans agent
-- [ ] **V1 :** les PDF techniques avec des tableaux
-- [ ] **V2 :** un agent qui diagnostique les échecs et propose les essais
+- [x] **V1 :** les PDF techniques avec des tableaux
+- [ ] **Avant la V2 :** comparer le lecteur de PDF actuel avec [Docling](https://github.com/docling-project/docling), pour lire d'autres mises en page
+- [ ] **V2 :** un agent qui comprend les échecs et propose les essais, puis une aide pour créer les questions d'un nouveau document
 - [ ] **V3 :** une interface pour suivre les résultats
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
-L'agent devait venir en V1. La V0 a montré que les RCP sont trop faciles pour prouver son utilité : 8 essais au hasard suffiraient presque toujours à atteindre l'objectif fixé.
+En V2, trois sources proposeront des découpages, avec le même nombre d'essais :
+
+- des réglages déjà prêts ;
+- une personne, qui décrit avec ses mots comment découper ;
+- l'agent, après avoir analysé le document.
+
+L'agent devra faire mieux que la règle « toujours couper par titres », ou aussi bien en expliquant ses choix. Il ne verra jamais les questions.
+
+**Autre piste :** transformer la question avant de chercher, par exemple avec un dictionnaire, si les résultats montrent que c'est utile.
 
 ## Comment un essai est mesuré
 
-Un essai découpe 100 notices de médicaments (RCP), puis pose 152 questions dont la réponse est repérée à l'avance.
-
 1. **Contrôler :** l'essai s'arrête si du texte est perdu ou si un passage est trop long.
 2. **Chercher :** le modèle `harrier-oss-v1-0.6b` classe tous les passages pour chaque question.
-3. **Mesurer :** une question est trouvée si la réponse, avec les titres nécessaires pour la comprendre, est dans les 1 000 premiers tokens lus.
+3. **Mesurer :** une question est trouvée si la réponse, avec les titres ou l'en-tête nécessaires pour la comprendre, est dans les 1 000 premiers tokens lus.
 4. **Expliquer :** sinon, la réponse a été coupée, a perdu son titre ou est classée trop loin.
 5. **Enregistrer :** réglages, versions et résultats vont dans `essais/`, et une fiche n'est jamais modifiée.
 
-Un découpage n'est déclaré meilleur que s'il arrive premier dans au moins 90 % des tirages au sort des questions (*bootstrap*).
+Une stratégie n'est déclarée meilleure que si elle arrive première dans au moins 90 % des tirages au sort des questions (*bootstrap*).
 
 | Commande | Rôle |
 |---|---|
+| `uv run ragwright extraire` | Lire les PDF : textes, titres et tableaux |
+| `uv run ragwright controler-extraction` | Comparer 20 pages de PDF avec leur texte |
+| `uv run ragwright valider-questions` | Accepter, corriger ou refuser les nouvelles questions sur les PDF |
 | `uv run ragwright verifier` | Refaire un score connu, 36 sur 40, pour vérifier la mesure |
+| `uv run ragwright essai titres --raison "..."` | Lancer un essai |
+| `uv run ragwright grille` | Lancer les essais du plan qui manquent |
 | `uv run ragwright recalculer` | Refaire les résultats d'une autre façon et montrer les désaccords |
-| `uv run ragwright essai fixe --raison "..."` | Lancer un essai |
-| `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
-| `uv run ragwright grille` | Lancer les configurations restantes |
 | `uv run ragwright comparer 20 22` | Comparer deux essais, question par question |
 | `uv run ragwright carte` | Voir chaque question, dans chaque essai |
+| `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
 
-**Limites :** les réponses attendues ont été relues par une IA, sans contrôle humain ni médical. Les textes des RCP ne sont pas dans ce dépôt : il faut les extraire avec [rag-medicaments](https://github.com/raybelpro77git/rag-medicaments).
+Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent les notices de médicaments. Ajoute `--corpus pdf` pour utiliser les PDF.
+
+## Limites
+
+- **Les réponses attendues des notices** ont été relues par une IA, sans contrôle humain ni médical.
+- **Les questions sur les PDF** ont été écrites par une IA, puis relues une par une par une personne.
+- **Le lecteur de PDF** a été réglé pour des fiches techniques Raspberry Pi. Il ne lit ni les schémas ni les images, et abîme les formules.
+- **ragwright ne lit pas encore tes propres documents** sans modifier le code.
 
 ## Projets proches
 
@@ -82,6 +107,11 @@ cd ragwright
 uv sync
 uv run pytest
 ```
+
+Les documents ne sont pas dans ce dépôt. Pour refaire les essais :
+
+- **PDF :** télécharge les 7 fichiers du lot `travail` de [`data/sources_pdf.json`](data/sources_pdf.json) dans `data/documents/pdf/`, puis lance `uv run ragwright extraire`. Un fichier modifié depuis par Raspberry Pi sera refusé, car les réponses ne seraient plus au bon endroit.
+- **Notices :** leurs textes s'extraient avec [rag-medicaments](https://github.com/raybelpro77git/rag-medicaments).
 
 ## Licence
 

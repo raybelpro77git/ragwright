@@ -3,7 +3,7 @@
   "date": "2026-12-30T07:53:30.682405+01:00",
   "precedent": 1,
   "changement": "strategie : fixe → recursif",
-  "raison": "Plan V1. Pronostic de Rayan : par titres, lignes réécrites",
+  "raison": "Plan V1. Pronostic de l'auteur : par titres, lignes réécrites",
   "configuration": {
     "strategie": "recursif",
     "taille": 512,

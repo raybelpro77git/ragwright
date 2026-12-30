@@ -3,7 +3,7 @@
   "date": "2026-12-30T07:59:52.066441+01:00",
   "precedent": 11,
   "changement": "tableaux : lignes_reecrites → entetes_repetes",
-  "raison": "Plan V1. Pronostic de Rayan : par titres, lignes réécrites",
+  "raison": "Plan V1. Pronostic de l'auteur : par titres, lignes réécrites",
   "configuration": {
     "strategie": "titres",
     "taille": 512,

@@ -3,7 +3,7 @@
   "date": "2026-12-30T07:57:50.934386+01:00",
   "precedent": 3,
   "changement": "tableaux : tel_quel → lignes_reecrites",
-  "raison": "Plan V1. Pronostic de Rayan : par titres, lignes réécrites",
+  "raison": "Plan V1. Pronostic de l'auteur : par titres, lignes réécrites",
   "configuration": {
     "strategie": "titres",
     "taille": 512,
