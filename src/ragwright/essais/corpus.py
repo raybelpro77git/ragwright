@@ -7,6 +7,7 @@ code est le même pour tous.
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from ragwright.documents.fichiers import lire_document, lire_sources
@@ -107,4 +108,14 @@ PDF = Corpus(
     carte=Path("cartes/carte-pdf.html"),
     avis_demande=True,
 )
-CORPUS = {corpus.nom: corpus for corpus in (RCP, PDF)}
+FINANCE = Corpus(
+    nom="finance",
+    langue="french",
+    lire_documents=partial(lire_extraits, groupe="finance"),
+    questions=PROPOSITIONS["finance"],
+    essais=DOSSIER_ESSAIS / "finance",
+    carte=Path("cartes/carte-finance.html"),
+    objectif=True,
+    avis_demande=True,
+)
+CORPUS = {corpus.nom: corpus for corpus in (RCP, PDF, FINANCE)}

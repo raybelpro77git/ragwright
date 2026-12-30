@@ -50,6 +50,7 @@ from ragwright.essais.fichiers import (
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.essais.plan import lister_grille, lister_plan
 from ragwright.essais.recherche import (
+    BASES,
     OBJECTIF,
     REFERENCE,
     Methode,
@@ -62,6 +63,7 @@ from ragwright.essais.recherche import (
 from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import Etat
+from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
@@ -213,6 +215,10 @@ def commande_essai(arguments: argparse.Namespace) -> None:
             taille=arguments.taille,
             contexte=arguments.contexte,
             tableaux=arguments.tableaux,
+            recherche=arguments.recherche,
+            racines=arguments.racines,
+            reranker=arguments.reranker,
+            combine=arguments.combine,
         )
     )
     afficher_fiche(
@@ -351,10 +357,7 @@ def commande_recherche(_: argparse.Namespace) -> None:
     """Lance les essais de recherche qui manquent, puis applique la règle."""
     print("Lecture des documents...")
     modeles = (creer_tokeniseur(), creer_vectoriseur())
-    ateliers = {
-        nom: ouvrir_atelier(Path.cwd(), *modeles, corpus)
-        for nom, corpus in CORPUS.items()
-    }
+    ateliers = {nom: ouvrir_atelier(Path.cwd(), *modeles, CORPUS[nom]) for nom in BASES}
     while True:
         resultats = _lire_resultats(ateliers)
         restantes = [m for m in lister_methodes(resultats) if m not in resultats]
@@ -404,8 +407,8 @@ def commande_comparer(arguments: argparse.Namespace) -> None:
 
 
 def commande_objectif(arguments: argparse.Namespace) -> None:
-    """Écrit l'objectif de la V1, une seule fois."""
-    dossier = Path.cwd() / RCP.essais
+    """Écrit l'objectif d'un corpus, une seule fois."""
+    dossier = Path.cwd() / CORPUS[arguments.corpus].essais
     objectif = Objectif(
         trouvees=arguments.trouvees,
         essais=arguments.essais,
@@ -492,6 +495,26 @@ def creer_analyseur() -> argparse.ArgumentParser:
         default=Tableaux.TEL_QUEL,
         help="façon d'écrire les tableaux",
     )
+    essai.add_argument(
+        "--recherche",
+        type=Recherche,
+        choices=list(Recherche),
+        default=Recherche.SENS,
+        help="ce qui classe les passages",
+    )
+    essai.add_argument(
+        "--racines", action="store_true", help="réduire les mots pour BM25"
+    )
+    essai.add_argument(
+        "--reranker",
+        type=Reranker,
+        choices=list(Reranker),
+        default=Reranker.AUCUN,
+        help="modèle qui relit les 50 premiers passages",
+    )
+    essai.add_argument(
+        "--combine", action="store_true", help="fusionner recherche et reranker"
+    )
     _ajouter_corpus(essai)
     essai.add_argument("--precedent", type=int, help="numéro de l'essai à comparer")
     essai.add_argument("--raison", required=True, help="pourquoi cet essai")
@@ -513,7 +536,8 @@ def creer_analyseur() -> argparse.ArgumentParser:
     _ajouter_corpus(comparer)
     comparer.set_defaults(fonction=commande_comparer)
 
-    objectif = commandes.add_parser("objectif", help="écrire l'objectif de la V1")
+    objectif = commandes.add_parser("objectif", help="écrire l'objectif d'un corpus")
+    _ajouter_corpus(objectif)
     objectif.add_argument("--trouvees", type=int, required=True)
     objectif.add_argument("--essais", type=int, required=True)
     objectif.add_argument("--raison", required=True)

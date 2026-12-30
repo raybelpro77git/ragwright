@@ -228,7 +228,7 @@ class FicheQuestion(Modele):
 
 
 class Objectif(Modele):
-    """Objectif de la V1, écrit avant de voir les autres résultats.
+    """Objectif d'un corpus, écrit avant de voir les autres résultats.
 
     Attributes:
         trouvees: Questions à trouver, à 1 000 tokens lus.
