@@ -1,0 +1,262 @@
+{
+  "scores": [
+    {
+      "concurrent": "recette fixe",
+      "essai": 1,
+      "configuration": {
+        "strategie": "titres",
+        "taille": 512,
+        "contexte": "nom",
+        "tableaux": "entetes_repetes",
+        "recherche": "sens",
+        "racines": false,
+        "reranker": "qwen",
+        "combine": false
+      },
+      "trouvees": {
+        "500": 35,
+        "1000": 43,
+        "2000": 48
+      }
+    },
+    {
+      "concurrent": "règles écrites",
+      "essai": 2,
+      "configuration": {
+        "strategie": "titres",
+        "taille": 256,
+        "contexte": "nom",
+        "tableaux": "entetes_repetes",
+        "recherche": "sens",
+        "racines": false,
+        "reranker": "bge",
+        "combine": true
+      },
+      "trouvees": {
+        "500": 42,
+        "1000": 49,
+        "2000": 51
+      }
+    },
+    {
+      "concurrent": "personne",
+      "essai": 3,
+      "configuration": {
+        "strategie": "titres",
+        "taille": 256,
+        "contexte": "nom",
+        "tableaux": "lignes_reecrites",
+        "recherche": "sens",
+        "racines": false,
+        "reranker": "bge",
+        "combine": true
+      },
+      "trouvees": {
+        "500": 48,
+        "1000": 50,
+        "2000": 52
+      }
+    },
+    {
+      "concurrent": "agent 1",
+      "essai": 4,
+      "configuration": {
+        "strategie": "titres",
+        "taille": 256,
+        "contexte": "nom",
+        "tableaux": "entetes_repetes",
+        "recherche": "fusion",
+        "racines": true,
+        "reranker": "qwen",
+        "combine": true
+      },
+      "trouvees": {
+        "500": 45,
+        "1000": 50,
+        "2000": 51
+      }
+    },
+    {
+      "concurrent": "agent 2",
+      "essai": 4,
+      "configuration": {
+        "strategie": "titres",
+        "taille": 256,
+        "contexte": "nom",
+        "tableaux": "entetes_repetes",
+        "recherche": "fusion",
+        "racines": true,
+        "reranker": "qwen",
+        "combine": true
+      },
+      "trouvees": {
+        "500": 45,
+        "1000": 50,
+        "2000": 51
+      }
+    },
+    {
+      "concurrent": "agent 3",
+      "essai": 4,
+      "configuration": {
+        "strategie": "titres",
+        "taille": 256,
+        "contexte": "nom",
+        "tableaux": "entetes_repetes",
+        "recherche": "fusion",
+        "racines": true,
+        "reranker": "qwen",
+        "combine": true
+      },
+      "trouvees": {
+        "500": 45,
+        "1000": 50,
+        "2000": 51
+      }
+    }
+  ],
+  "duels": [
+    {
+      "agent": "agent 1",
+      "contre": "recette fixe",
+      "gagnees": [
+        "fc014",
+        "fc023",
+        "fc025",
+        "fc030",
+        "fc031",
+        "fc035",
+        "fc036",
+        "fc038",
+        "fc046"
+      ],
+      "perdues": [
+        "fc037",
+        "fc039"
+      ],
+      "part": 0.9873
+    },
+    {
+      "agent": "agent 1",
+      "contre": "règles écrites",
+      "gagnees": [
+        "fc016",
+        "fc027",
+        "fc028"
+      ],
+      "perdues": [
+        "fc019",
+        "fc037"
+      ],
+      "part": 0.6637
+    },
+    {
+      "agent": "agent 1",
+      "contre": "personne",
+      "gagnees": [
+        "fc028",
+        "fc054"
+      ],
+      "perdues": [
+        "fc026",
+        "fc039"
+      ],
+      "part": 0.492
+    },
+    {
+      "agent": "agent 2",
+      "contre": "recette fixe",
+      "gagnees": [
+        "fc014",
+        "fc023",
+        "fc025",
+        "fc030",
+        "fc031",
+        "fc035",
+        "fc036",
+        "fc038",
+        "fc046"
+      ],
+      "perdues": [
+        "fc037",
+        "fc039"
+      ],
+      "part": 0.9873
+    },
+    {
+      "agent": "agent 2",
+      "contre": "règles écrites",
+      "gagnees": [
+        "fc016",
+        "fc027",
+        "fc028"
+      ],
+      "perdues": [
+        "fc019",
+        "fc037"
+      ],
+      "part": 0.6637
+    },
+    {
+      "agent": "agent 2",
+      "contre": "personne",
+      "gagnees": [
+        "fc028",
+        "fc054"
+      ],
+      "perdues": [
+        "fc026",
+        "fc039"
+      ],
+      "part": 0.492
+    },
+    {
+      "agent": "agent 3",
+      "contre": "recette fixe",
+      "gagnees": [
+        "fc014",
+        "fc023",
+        "fc025",
+        "fc030",
+        "fc031",
+        "fc035",
+        "fc036",
+        "fc038",
+        "fc046"
+      ],
+      "perdues": [
+        "fc037",
+        "fc039"
+      ],
+      "part": 0.9873
+    },
+    {
+      "agent": "agent 3",
+      "contre": "règles écrites",
+      "gagnees": [
+        "fc016",
+        "fc027",
+        "fc028"
+      ],
+      "perdues": [
+        "fc019",
+        "fc037"
+      ],
+      "part": 0.6637
+    },
+    {
+      "agent": "agent 3",
+      "contre": "personne",
+      "gagnees": [
+        "fc028",
+        "fc054"
+      ],
+      "perdues": [
+        "fc026",
+        "fc039"
+      ],
+      "part": 0.492
+    }
+  ],
+  "verdict": "Pas de gagnant net : l'agent est utile seulement si une personne juge ses explications justes"
+}
