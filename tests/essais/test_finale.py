@@ -3,7 +3,16 @@ import json
 import pytest
 
 from ragwright.essais.corpus import CORPUS, FINANCE
-from ragwright.essais.finale import FINANCE_CACHE, Duel, decider, lire_choix
+from ragwright.essais.finale import (
+    FICHIER_COMPARAISON,
+    FICHIER_CORRIGE,
+    FINANCE_CACHE,
+    Bilan,
+    Duel,
+    decider,
+    enregistrer_bilan,
+    lire_choix,
+)
 from ragwright.essais.regles import RECETTE
 
 
@@ -53,3 +62,13 @@ def test_choix_lus_dans_les_fichiers(tmp_path):
     ecrire("agent/auto-3.json", {"configuration": reglages | {"taille": 1024}})
     choix = lire_choix(tmp_path)
     assert [c.taille for c in choix.values()] == [512, 256, 128, 512, 512, 1024]
+
+
+def test_le_premier_resultat_n_est_jamais_remplace(tmp_path):
+    premier = Bilan(scores=[], duels=[], verdict="premier")
+    enregistrer_bilan(premier, tmp_path)
+    enregistrer_bilan(premier, tmp_path)
+    assert not (tmp_path / FICHIER_CORRIGE).exists()
+    enregistrer_bilan(Bilan(scores=[], duels=[], verdict="corrigé"), tmp_path)
+    assert "premier" in (tmp_path / FICHIER_COMPARAISON).read_text(encoding="utf-8")
+    assert "corrigé" in (tmp_path / FICHIER_CORRIGE).read_text(encoding="utf-8")

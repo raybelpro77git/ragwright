@@ -1,0 +1,114 @@
+{
+  "numero": 8,
+  "date": "2026-12-30T21:04:55.760808+01:00",
+  "precedent": null,
+  "changement": "pas d'essai précédent",
+  "raison": "Comparaison finale : agent 1",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 256,
+    "contexte": "nom",
+    "tableaux": "entetes_repetes",
+    "recherche": "fusion",
+    "racines": true,
+    "reranker": "qwen",
+    "combine": true
+  },
+  "versions": {
+    "commit": "483d10094bf9ab03d69aa55fdb7085964b0a54e0",
+    "code_modifie": true,
+    "documents": "bd5147d964095cb1",
+    "questions": "fc76428e65193f6a",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "reranker": "Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0",
+      "bm25s": "0.3.18",
+      "PyStemmer": "3.2.1"
+    }
+  },
+  "passages": 1528,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 571407,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 1528,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 1528,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 202,
+      "total": 2166,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 1,
+      "total": 3282,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 970,
+      "total": 1528,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 48,
+      "total": 1528,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 29,
+      "total": 1528,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 60,
+    "plafond": 58,
+    "trouvees": {
+      "500": 45,
+      "1000": 50,
+      "2000": 52
+    },
+    "trouvees_sans_titres": {
+      "500": 46,
+      "1000": 51,
+      "2000": 53
+    },
+    "etats": {
+      "trop_loin": 8,
+      "trouvee": 50,
+      "titre_perdu": 2
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 0.68,
+    "embeddings": 0.0,
+    "recherche": 1.08,
+    "bm25": 0.14,
+    "reranker": 52.29,
+    "mesure": 0.0
+  }
+}

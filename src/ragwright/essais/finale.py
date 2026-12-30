@@ -28,6 +28,8 @@ FINANCE_CACHE = replace(
     objectif=False,
 )
 FICHIER_COMPARAISON = "comparaison.json"
+# Après la correction d'une preuve. Le premier résultat reste, car il décide
+FICHIER_CORRIGE = "comparaison-corrigee.json"
 AGENT = "agent"
 LANCEMENTS = (1, 2, 3)
 
@@ -158,7 +160,16 @@ def comparer_concurrents(atelier: Atelier) -> Iterator[Fiche | Bilan]:
                 )
             )
     bilan = Bilan(scores=scores, duels=duels, verdict=decider(duels))
-    chemin = atelier.essais / FICHIER_COMPARAISON
+    enregistrer_bilan(bilan, atelier.essais)
+    yield bilan
+
+
+def enregistrer_bilan(bilan: Bilan, dossier: Path) -> None:
+    """Écrit le bilan, sans jamais remplacer le premier par un résultat corrigé."""
+    chemin = dossier / FICHIER_COMPARAISON
+    if chemin.exists():
+        premier = Bilan.model_validate_json(chemin.read_text(encoding="utf-8"))
+        if premier != bilan:
+            chemin = dossier / FICHIER_CORRIGE
     texte = bilan.model_dump_json(indent=2) + "\n"
     chemin.write_text(texte, encoding="utf-8", newline="\n")
-    yield bilan

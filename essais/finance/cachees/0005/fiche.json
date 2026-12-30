@@ -1,0 +1,113 @@
+{
+  "numero": 5,
+  "date": "2026-12-30T21:02:46.638694+01:00",
+  "precedent": null,
+  "changement": "pas d'essai précédent",
+  "raison": "Comparaison finale : recette fixe",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 512,
+    "contexte": "nom",
+    "tableaux": "entetes_repetes",
+    "recherche": "sens",
+    "racines": false,
+    "reranker": "qwen",
+    "combine": false
+  },
+  "versions": {
+    "commit": "483d10094bf9ab03d69aa55fdb7085964b0a54e0",
+    "code_modifie": true,
+    "documents": "bd5147d964095cb1",
+    "questions": "fc76428e65193f6a",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "reranker": "Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0",
+      "bm25s": "0.3.18",
+      "PyStemmer": "3.2.1"
+    }
+  },
+  "passages": 893,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 571407,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 893,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 893,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 82,
+      "total": 2166,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 1,
+      "total": 3282,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 335,
+      "total": 893,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 19,
+      "total": 893,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 16,
+      "total": 893,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 60,
+    "plafond": 59,
+    "trouvees": {
+      "500": 35,
+      "1000": 46,
+      "2000": 51
+    },
+    "trouvees_sans_titres": {
+      "500": 37,
+      "1000": 46,
+      "2000": 53
+    },
+    "etats": {
+      "titre_perdu": 1,
+      "trouvee": 46,
+      "trop_loin": 13
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 0.93,
+    "embeddings": 0.0,
+    "recherche": 0.56,
+    "reranker": 79.16,
+    "mesure": 0.0
+  }
+}

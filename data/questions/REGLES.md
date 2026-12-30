@@ -117,6 +117,10 @@ Endroits remplacés :
 | VINCI | 13 | Phrase déjà utilisée comme preuve d'une question de travail |
 | Fnac Darty | 55 | Phrase type du rapport des commissaires aux comptes |
 
+Correction faite après la mesure finale :
+
+Claude a relu tous les échecs des quatre concurrents. Trois preuves avaient été oubliées : `fc013`, `fc019` et `fc025`. Dans les trois cas, seule la recette fixe avait lu le bon passage. L'auteur a dû accepter de nouveau ces questions. La décision suit le premier résultat, comme prévu dans `docs/plan-comparaison.md`.
+
 **Limites :**
 
 - Les documents sont les mêmes que pour les questions de travail. Le résultat ne dit rien d'autres rapports.
