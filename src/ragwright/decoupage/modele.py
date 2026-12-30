@@ -34,11 +34,14 @@ class Passage:
         zones: Parties du texte, dans l'ordre. Il n'y en a qu'une, sauf pour le
             repère, qui répète parfois une phrase d'annonce.
         contextes: Lignes de titre écrites devant le texte, en plus du nom.
+        entetes: Lignes d'en-tête du tableau où le passage commence, répétées juste
+            avant son texte.
     """
 
     document: str
     zones: tuple[Zone, ...]
     contextes: tuple[Zone, ...] = ()
+    entetes: tuple[Zone, ...] = ()
 
 
 def lire_zone(document: Document, zone: Zone) -> str:
@@ -80,8 +83,13 @@ def ecrire_passage(document: Document, passage: Passage) -> PassageEcrit:
         # La place est celle de la ligne complète, marques comprises
         places.append((zone, len(texte) - (propre.debut - zone.debut)))
         texte += lire_zone(document, propre)
-    for zone in passage.zones:
+    for zone in passage.entetes:
         texte += SEPARATEUR
+        places.append((zone, len(texte)))
+        texte += lire_zone(document, zone)
+    for rang, zone in enumerate(passage.zones):
+        # Le tableau continue juste sous son en-tête répété
+        texte += "\n" if passage.entetes and rang == 0 else SEPARATEUR
         places.append((zone, len(texte)))
         texte += lire_zone(document, zone)
     return PassageEcrit(texte, tuple(places))

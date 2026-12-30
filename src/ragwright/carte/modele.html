@@ -59,6 +59,9 @@ mark{background:var(--marque);color:inherit;border-radius:3px;padding:1px 0}mark
 <div class="legende" id="legende"></div>
 <div class="boite"><table id="essais"></table></div>
 <p id="verdict"></p>
+<h2>Chaque essai, par document</h2>
+<p class="doux">Questions trouvées à la limite principale. Avec peu de questions, un écart peut venir du hasard.</p>
+<div class="boite"><table id="par-document"></table></div>
 <h2>Les contrôles</h2>
 <p class="doux">Les trois premiers arrêtent l’essai au moindre défaut. Les autres donnent une information.</p>
 <div class="boite"><table id="controles"></table></div>
@@ -87,7 +90,7 @@ const ETATS = {
 };
 const NOMS_CONTROLES = {
   texte_perdu: "Texte perdu", passages_trop_longs: "Passages trop longs",
-  positions_fausses: "Positions fausses", blocs_coupes: "Blocs coupés",
+  positions_fausses: "Positions fausses", blocs_coupes: "Blocs coupés", lignes_coupees: "Lignes de tableau coupées",
   sans_titre_proche: "Sans leur titre", finit_par_un_titre: "Finissent par un titre",
   tres_courts: "Très courts",
 };
@@ -117,7 +120,7 @@ function afficherEssais() {
     (visibles.length < D.essais.length ? `${D.essais.length - visibles.length} ancien(s) essai(s) non affiché(s), car refaits depuis. ` : "") +
     (D.objectif
       ? `Objectif de la V1 : ${D.objectif.trouvees} questions trouvées, en ${D.objectif.essais} essais au maximum.`
-      : "L’objectif de la V1 n’est pas encore écrit.");
+      : "");
   for (const [cle, [nom, signe]] of Object.entries(ETATS))
     $("legende").append(el("span", {}, el("i", { style: `background:var(--${cle})` }), `${signe} ${nom}`));
 
@@ -170,12 +173,24 @@ function afficherEssais() {
   }
 }
 
+function afficherParDocument() {
+  const noms = [...new Set(D.questions.map((q) => q.document))];
+  if (noms.length < 2 || noms.length > 12) { $("par-document").closest("div").replaceChildren(el("p", { style: "padding:12px" }, "Trop ou trop peu de documents pour les comparer.")); return; }
+  const listes = noms.map((nom) => D.questions.filter((q) => q.document === nom));
+  $("par-document").append(el("tr", {}, el("th", {}, "Essai"),
+    ...noms.map((nom, i) => el("th", { class: "n" }, `${D.vues.origine.documents[nom].nom} (${listes[i].length})`))));
+  for (const e of compares)
+    $("par-document").append(el("tr", {}, el("td", {}, `${e.numero}. ${e.nom}`),
+      ...listes.map((l) => el("td", { class: "n" }, String(l.filter((q) => D.resultats[e.numero][q.id].etat === "trouvee").length)))));
+}
+
 function afficherControles() {
   const table = $("controles");
   table.append(el("tr", {}, el("th", {}, "Essai"), ...Object.values(NOMS_CONTROLES).map((n) => el("th", { class: "n" }, n))));
   for (const e of visibles)
     table.append(el("tr", {}, el("td", {}, `${e.numero}. ${e.nom}`), ...Object.keys(NOMS_CONTROLES).map((nom) => {
       const c = e.controles.find((x) => x.nom === nom);
+      if (!c) return el("td", { class: "n doux", title: "Contrôle ajouté après cet essai" }, "–");
       const rate = c.bloquant && c.defauts;
       return el("td", { class: "n", title: `${c.defauts} sur ${c.total}`, style: rate ? fond("reponse_coupee") : "" },
         c.defauts === 0 ? "0" : nom === "texte_perdu" ? `${c.defauts} signes` : pourcent(c.defauts, c.total));
@@ -218,7 +233,9 @@ function afficherGrille() {
 
 // Python compte les caractères un par un ; JavaScript compte certains en double
 const lettres = {};
-const lire = (doc, a, b) => (lettres[doc] ??= Array.from(D.documents[doc].texte)).slice(a, b).join("");
+let vue = "origine"; // texte où lire les positions de l’essai affiché
+const nomDe = (doc) => D.vues[vue].documents[doc].nom;
+const lire = (doc, a, b) => (lettres[vue + doc] ??= Array.from(D.vues[vue].documents[doc].texte)).slice(a, b).join("");
 
 // Écrit une zone en surlignant la réponse et les titres nécessaires
 function surligner(doc, [debut, fin], preuves) {
@@ -237,14 +254,15 @@ function surligner(doc, [debut, fin], preuves) {
   return morceaux;
 }
 
-function afficherPassage([place, score, tokens, doc, zones, contextes], q, ouvert, coupe) {
-  const entete = el("span", { class: "entete" }, D.documents[doc].nom,
-    ...contextes.flatMap((z) => [" > ", ...surligner(doc, z, q.preuves)]));
-  const corps = zones.flatMap((z) => ["\n\n", ...surligner(doc, z, q.preuves)]);
+function afficherPassage([place, score, tokens, doc, zones, contextes, entetes], preuves, ouvert, coupe) {
+  const entete = el("span", { class: "entete" }, nomDe(doc),
+    ...contextes.flatMap((z) => [" > ", ...surligner(doc, z, preuves)]));
+  const repetes = entetes.flatMap((z) => ["\n\n", ...surligner(doc, z, preuves)]);
+  const corps = zones.flatMap((z, i) => [entetes.length && !i ? "\n" : "\n\n", ...surligner(doc, z, preuves)]);
   return el("details", { class: "passage", ouvert },
-    el("summary", {}, el("strong", {}, `Place ${place}`), ` – ${D.documents[doc].nom} `,
+    el("summary", {}, el("strong", {}, `Place ${place}`), ` – ${nomDe(doc)} `,
       el("span", { class: "doux" }, `(${tokens} tokens, ressemblance ${score.toLocaleString("fr")}${coupe ? ", coupé à la limite" : ""})`)),
-    el("pre", {}, entete, ...corps));
+    el("pre", {}, entete, ...repetes, ...corps));
 }
 
 function expliquer(r) {
@@ -258,9 +276,11 @@ function expliquer(r) {
 function ouvrir(q, essai) {
   const r = D.resultats[essai.numero][q.id];
   const i = compares.indexOf(essai);
+  vue = essai.vue;
+  const preuves = D.vues[vue].preuves[q.id];
   const voisin = (pas) => el("button", { class: "bouton", clic: () => ouvrir(q, compares[i + pas]), ...(compares[i + pas] ? {} : { disabled: "" }) }, pas < 0 ? "← Essai précédent" : "Essai suivant →");
   let total = 0;
-  const lus = r.lus.map((p) => { total += p[2]; return afficherPassage(p, q, p[0] === r.place, total > D.budget); });
+  const lus = r.lus.map((p) => { total += p[2]; return afficherPassage(p, preuves, p[0] === r.place, total > D.budget); });
   const absent = !r.lus.some((p) => p[0] === r.meilleur[0]);
   const titres = { trop_loin: "Le bon passage, classé trop loin", titre_perdu: "Le passage avec la réponse, sans son titre", reponse_coupee: "Le passage qui contient la plus grande partie de la réponse" };
   $("detail").replaceChildren(
@@ -269,17 +289,18 @@ function ouvrir(q, essai) {
     el("p", { style: "margin-top:12px" }, `Essai ${essai.numero} : ${essai.nom} `, el("span", { class: "badge", style: fond(r.etat) }, ETATS[r.etat][0])),
     el("p", {}, voisin(-1), " ", voisin(1)),
     el("p", { class: "explication" }, expliquer(r)),
-    el("h3", {}, q.preuves.length > 1 ? "Réponses attendues (une seule suffit)" : "Réponse attendue"),
-    ...q.preuves.map((p) => el("p", {}, el("span", { class: "doux" }, D.documents[p.document].nom + " : "),
+    el("h3", {}, preuves.length > 1 ? "Réponses attendues (une seule suffit)" : "Réponse attendue"),
+    ...preuves.map((p) => el("p", {}, el("span", { class: "doux" }, nomDe(p.document) + " : "),
       ...p.contextes.flatMap((z) => [el("mark", { class: "contexte" }, lire(p.document, ...z)), " … "]),
       el("mark", {}, lire(p.document, ...p.reponse)))),
-    ...(absent ? [el("h3", {}, titres[r.etat] ?? "Le bon passage"), afficherPassage(r.meilleur, q, true, false)] : []),
+    ...(absent ? [el("h3", {}, titres[r.etat] ?? "Le bon passage"), afficherPassage(r.meilleur, preuves, true, false)] : []),
     el("h3", {}, `Passages lus, dans l’ordre (${r.lus.length})`), ...lus);
   if (!$("fenetre").open) $("fenetre").showModal();
   $("detail").scrollTop = 0;
 }
 
 afficherEssais();
+afficherParDocument();
 afficherControles();
 remplir($("f-difficulte"), "Toutes les difficultés", uniques("difficulte"));
 remplir($("f-type"), "Tous les sujets", uniques("type"));

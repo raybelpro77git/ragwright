@@ -5,7 +5,7 @@ import subprocess
 import time
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -15,8 +15,9 @@ from ragwright.decoupage.decouper import decouper_document
 from ragwright.decoupage.jetons import Jetons
 from ragwright.decoupage.modele import Passage, Strategie, ecrire_passage
 from ragwright.decoupage.repere import lire_repere
+from ragwright.decoupage.tableaux import Reecriture, Tableaux, deplacer_question
 from ragwright.documents.modele import Document
-from ragwright.documents.rcp import lire_rcp
+from ragwright.essais.corpus import Corpus
 from ragwright.essais.fichiers import enregistrer_essai, lire_fiches, lire_objectif
 from ragwright.essais.modele import (
     Configuration,
@@ -46,13 +47,25 @@ from ragwright.mesure.recherche import classer_passages
 from ragwright.questions.fichiers import charger_questions
 from ragwright.questions.modele import Question
 
-FICHIER_DOCUMENTS = Path("data/documents/rcp_sections.jsonl")
 FICHIER_REPERE = Path("data/documents/repere_passages.jsonl")
-FICHIER_QUESTIONS = Path("data/questions/travail.jsonl")
 DOSSIER_CACHE = Path("data/cache")
-DOSSIER_ESSAIS = Path("essais")
 
 PAQUETS = ("torch", "sentence-transformers", "transformers", "qdrant-client", "numpy")
+
+
+@dataclass(frozen=True)
+class Vue:
+    """Documents et questions tels qu'un essai les voit.
+
+    Attributes:
+        documents: Documents, rangés par identifiant.
+        questions: Questions, avec leurs preuves dans ces documents.
+        jetons: Tokens de chaque document.
+    """
+
+    documents: dict[str, Document]
+    questions: list[Question]
+    jetons: dict[str, Jetons]
 
 
 @dataclass(frozen=True)
@@ -61,21 +74,48 @@ class Atelier:
 
     Attributes:
         racine: Dossier du projet.
+        corpus: Groupe de documents utilisé.
         documents: Documents découpés, rangés par identifiant.
         questions: Questions posées.
         empreinte_questions: Empreinte du fichier des questions.
-        jetons: Tokens de chaque document.
         tokeniseur: Donne le début de chaque token d'un texte.
         vectoriseur: Transforme des textes en vecteurs.
+        vues: Vues déjà préparées, rangées par façon d'écrire les tableaux.
     """
 
     racine: Path
+    corpus: Corpus
     documents: dict[str, Document]
     questions: list[Question]
     empreinte_questions: str
-    jetons: dict[str, Jetons]
     tokeniseur: Callable[[str], list[int]]
     vectoriseur: Vectoriseur
+    vues: dict[bool, Vue] = field(default_factory=dict)
+
+    @property
+    def essais(self) -> Path:
+        """Dossier des fiches de ce corpus."""
+        return self.racine / self.corpus.essais
+
+    def preparer_vue(self, tableaux: Tableaux) -> Vue:
+        """Donne les documents et les questions à utiliser pour un essai.
+
+        Les documents ne changent que si les lignes des tableaux sont réécrites.
+        """
+        reecrit = tableaux == Tableaux.LIGNES
+        if reecrit not in self.vues:
+            documents, questions = self.documents, self.questions
+            if reecrit:
+                reecritures = {nom: Reecriture(d) for nom, d in documents.items()}
+                questions = [
+                    deplacer_question(q, reecritures, documents) for q in questions
+                ]
+                documents = {nom: r.document for nom, r in reecritures.items()}
+            jetons = {
+                nom: Jetons(d.texte, self.tokeniseur) for nom, d in documents.items()
+            }
+            self.vues[reecrit] = Vue(documents, questions, jetons)
+        return self.vues[reecrit]
 
 
 def _calculer_empreinte(textes: list[str]) -> str:
@@ -87,21 +127,28 @@ def ouvrir_atelier(
     racine: Path,
     tokeniseur: Callable[[str], list[int]],
     vectoriseur: Vectoriseur,
+    corpus: Corpus,
 ) -> Atelier:
     """Lit les documents et les questions de travail.
 
-    Le chemin des questions n'est pas réglable : les questions cachées ne peuvent
-    pas être utilisées par erreur.
+    Un corpus ne connaît que ses questions de travail : les questions cachées ne
+    peuvent pas être utilisées par erreur.
 
     Args:
         racine: Dossier du projet.
         tokeniseur: Donne le début de chaque token d'un texte.
         vectoriseur: Transforme des textes en vecteurs.
+        corpus: Groupe de documents à utiliser.
+
+    Raises:
+        ValueError: Si des questions n'ont pas encore été acceptées.
     """
-    documents = {d.identifiant: d for d in lire_rcp(racine / FICHIER_DOCUMENTS)}
-    chemin = racine / FICHIER_QUESTIONS
+    corpus.verifier_questions(racine)
+    documents = {d.identifiant: d for d in corpus.lire_documents(racine)}
+    chemin = racine / corpus.questions
     return Atelier(
         racine=racine,
+        corpus=corpus,
         documents=documents,
         questions=[
             nettoyer_preuves(question, documents)
@@ -109,7 +156,6 @@ def ouvrir_atelier(
         ],
         # read_text remplace les fins de ligne de Windows : même empreinte partout
         empreinte_questions=_calculer_empreinte([chemin.read_text(encoding="utf-8")]),
-        jetons={nom: Jetons(d.texte, tokeniseur) for nom, d in documents.items()},
         tokeniseur=tokeniseur,
         vectoriseur=vectoriseur,
     )
@@ -169,20 +215,27 @@ def decrire_changement(avant: Configuration | None, apres: Configuration) -> str
 
 
 def _decouper_tout(
-    atelier: Atelier, configuration: Configuration
+    atelier: Atelier, vue: Vue, configuration: Configuration
 ) -> dict[str, list[Passage]]:
-    """Découpe tous les documents avec une configuration."""
+    """Découpe tous les documents avec une configuration.
+
+    Raises:
+        ValueError: Si le repère est demandé pour un corpus qui n'en a pas.
+    """
     if configuration.strategie is Strategie.REPERE:
-        return lire_repere(atelier.racine / FICHIER_REPERE, atelier.documents)
+        if not atelier.corpus.repere:
+            raise ValueError(f"Le corpus {atelier.corpus.nom} n'a pas de repère")
+        return lire_repere(atelier.racine / FICHIER_REPERE, vue.documents)
     return {
         nom: decouper_document(
             document,
-            atelier.jetons[nom],
+            vue.jetons[nom],
             configuration.strategie,
             configuration.taille,
             configuration.contexte,
+            configuration.tableaux,
         )
-        for nom, document in atelier.documents.items()
+        for nom, document in vue.documents.items()
     }
 
 
@@ -220,6 +273,7 @@ def _noter_question(
             document=indexe.passage.document,
             zones=[(z.debut, z.fin) for z in indexe.passage.zones],
             contextes=[(z.debut, z.fin) for z in indexe.passage.contextes],
+            entetes=[(z.debut, z.fin) for z in indexe.passage.entetes],
         )
 
     return FicheQuestion(
@@ -254,12 +308,13 @@ def lancer_essai(
         ValueError: Si l'essai précédent n'existe pas, ou si l'objectif n'est pas
             écrit alors qu'un premier résultat est déjà connu.
     """
-    dossier = atelier.racine / DOSSIER_ESSAIS
+    dossier = atelier.essais
     fiches = {fiche.numero: fiche for fiche in lire_fiches(dossier)}
     if precedent is not None and precedent not in fiches:
         raise ValueError(f"L'essai {precedent} n'existe pas")
     autres = {f.configuration for f in fiches.values() if f.resultats}
-    if autres - {configuration} and lire_objectif(dossier) is None:
+    sans_objectif = atelier.corpus.objectif and lire_objectif(dossier) is None
+    if autres - {configuration} and sans_objectif:
         raise ValueError(
             "Écris d'abord l'objectif : ragwright objectif. "
             "Il doit être fixé avant de voir d'autres résultats"
@@ -267,11 +322,12 @@ def lancer_essai(
 
     date = datetime.now().astimezone()
     debut = time.perf_counter()
-    decoupage = _decouper_tout(atelier, configuration)
+    vue = atelier.preparer_vue(configuration.tableaux)
+    decoupage = _decouper_tout(atelier, vue, configuration)
     controles = controler(
-        atelier.documents,
+        vue.documents,
         decoupage,
-        atelier.jetons,
+        vue.jetons,
         lambda texte: len(atelier.tokeniseur(texte)),
         configuration.taille,
     )
@@ -284,7 +340,7 @@ def lancer_essai(
         indexes = []
         for nom, passages in decoupage.items():
             for passage in passages:
-                ecrit = ecrire_passage(atelier.documents[nom], passage)
+                ecrit = ecrire_passage(vue.documents[nom], passage)
                 indexes.append(
                     PassageIndexe(passage, ecrit, atelier.tokeniseur(ecrit.texte))
                 )
@@ -295,7 +351,7 @@ def lancer_essai(
             [i.ecrit.texte for i in indexes], None, atelier.vectoriseur, cache
         )
         vecteurs_questions = vectoriser_avec_cache(
-            [q.texte for q in atelier.questions],
+            [q.texte for q in vue.questions],
             CONSIGNE_QUESTION,
             atelier.vectoriseur,
             cache,
@@ -306,7 +362,7 @@ def lancer_essai(
         classements = classer_passages(vecteurs_passages, vecteurs_questions)
         mesures = [
             mesurer_question(question, indexes, classement)
-            for question, classement in zip(atelier.questions, classements, strict=True)
+            for question, classement in zip(vue.questions, classements, strict=True)
         ]
         durees["recherche_et_mesure"] = time.perf_counter() - debut
         resultats = _resumer(mesures)

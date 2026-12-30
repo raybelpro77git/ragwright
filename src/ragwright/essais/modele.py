@@ -6,6 +6,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ragwright.decoupage.modele import Contexte, Strategie
+from ragwright.decoupage.tableaux import Tableaux
 from ragwright.mesure.mesurer import Etat
 
 NOMS_STRATEGIES = {
@@ -13,6 +14,13 @@ NOMS_STRATEGIES = {
     Strategie.RECURSIF: "Récursif",
     Strategie.TITRES: "Par titres",
     Strategie.REPERE: "Repère",
+}
+
+
+NOMS_TABLEAUX = {
+    Tableaux.TEL_QUEL: "",
+    Tableaux.ENTETES: " · en-têtes répétés",
+    Tableaux.LIGNES: " · lignes réécrites",
 }
 
 
@@ -29,20 +37,27 @@ class Configuration(Modele):
         strategie: Façon de choisir où couper.
         taille: Nombre maximal de tokens par passage, ou None pour le repère.
         contexte: Ce qui est écrit devant chaque passage.
+        tableaux: Façon d'écrire les tableaux. Les fiches de la V0 ne la notaient
+            pas : ils étaient laissés tels quels.
     """
 
     strategie: Strategie
-    taille: Literal[128, 256, 512] | None
+    taille: Literal[128, 256, 512, 1024] | None
     contexte: Contexte
+    tableaux: Tableaux = Tableaux.TEL_QUEL
 
     @model_validator(mode="after")
     def _verifier_repere(self) -> Self:
         """Le repère a déjà sa taille et ses titres : ils ne se règlent pas."""
         if self.strategie is Strategie.REPERE:
-            if self.taille is not None or self.contexte is not Contexte.NOM_ET_TITRES:
+            if (
+                self.taille is not None
+                or self.contexte is not Contexte.NOM_ET_TITRES
+                or self.tableaux is not Tableaux.TEL_QUEL
+            ):
                 raise ValueError("Le repère n'a pas de taille et répète ses titres")
         elif self.taille is None:
-            raise ValueError("Il faut une taille : 128, 256 ou 512")
+            raise ValueError("Il faut une taille : 128, 256, 512 ou 1024")
         return self
 
     @property
@@ -51,7 +66,8 @@ class Configuration(Modele):
         if self.strategie is Strategie.REPERE:
             return NOMS_STRATEGIES[self.strategie]
         contexte = "nom et titres" if self.contexte is Contexte.NOM_ET_TITRES else "nom"
-        return f"{NOMS_STRATEGIES[self.strategie]} · {self.taille} · {contexte}"
+        nom = f"{NOMS_STRATEGIES[self.strategie]} · {self.taille} · {contexte}"
+        return nom + NOMS_TABLEAUX[self.tableaux]
 
 
 REPERE = Configuration(
@@ -131,7 +147,11 @@ class Fiche(Modele):
 
 
 class PassageNote(Modele):
-    """Passage noté par ses positions, avec sa place et ses tokens."""
+    """Passage noté par ses positions, avec sa place et ses tokens.
+
+    Si les lignes des tableaux sont réécrites, les positions sont celles du document
+    réécrit.
+    """
 
     place: int
     score: float
@@ -139,6 +159,7 @@ class PassageNote(Modele):
     document: str
     zones: list[tuple[int, int]]
     contextes: list[tuple[int, int]]
+    entetes: list[tuple[int, int]] = []
 
 
 class FicheQuestion(Modele):

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from ragwright.decoupage.jetons import Jetons
 from ragwright.decoupage.modele import Passage, ecrire_passage
+from ragwright.decoupage.tableaux import lister_lignes
 from ragwright.documents.modele import Document, SorteBloc
 from ragwright.questions.modele import Zone
 
@@ -61,10 +62,12 @@ def compter_caracteres_perdus(document: Document, passages: list[Passage]) -> in
 def compter_positions_fausses(document: Document, passages: list[Passage]) -> int:
     """Compte les passages dont les positions ne peuvent pas être justes.
 
-    Une position est fausse si elle sort du document, si elle recule, ou si un
-    contexte n'est pas un bloc entier du document.
+    Une position est fausse si elle sort du document, si elle recule, si un
+    contexte n'est pas un bloc entier, ou si un en-tête répété n'est pas le début du
+    tableau où le passage commence.
     """
     blocs = {Zone(bloc.debut, bloc.fin) for bloc in document.blocs}
+    fins = {b.debut: b.fin for b in document.blocs if b.sorte is SorteBloc.TABLEAU}
     faux = 0
     precedent = -1
     for passage in passages:
@@ -73,6 +76,10 @@ def compter_positions_fausses(document: Document, passages: list[Passage]) -> in
             any(zone.fin > len(document.texte) for zone in passage.zones)
             or not set(passage.contextes) <= blocs
             or debut <= precedent
+            or any(
+                not entete.fin <= passage.zones[0].debut < fins.get(entete.debut, 0)
+                for entete in passage.entetes
+            )
         )
         precedent = debut
     return faux
@@ -114,7 +121,7 @@ def controler(
             n'est jamais arrêté pour du texte perdu : ses défauts sont connus.
 
     Returns:
-        Trois contrôles bloquants, puis quatre contrôles à titre d'information.
+        Trois contrôles bloquants, puis cinq contrôles à titre d'information.
     """
     tous = [(documents[nom], p) for nom, liste in passages.items() for p in liste]
     tailles = [sum(map(jetons[d.identifiant].compter, p.zones)) for d, p in tous]
@@ -136,6 +143,15 @@ def controler(
     }
     coupes = sum(not _contient(zones.get(nom, ()), bloc) for nom, bloc in blocs)
 
+    lignes = [
+        (nom, ligne)
+        for nom, document in documents.items()
+        for bloc in document.blocs
+        if bloc.sorte is SorteBloc.TABLEAU
+        for ligne in lister_lignes(document, bloc)
+    ]
+    lignes_coupees = sum(not _contient(zones.get(nom, ()), z) for nom, z in lignes)
+
     perdus = sum(
         compter_caracteres_perdus(document, passages.get(nom, []))
         for nom, document in documents.items()
@@ -150,6 +166,7 @@ def controler(
         Controle("passages_trop_longs", trop_longs, n, bloquant=True),
         Controle("positions_fausses", faux, n, bloquant=True),
         Controle("blocs_coupes", coupes, len(blocs), bloquant=False),
+        Controle("lignes_coupees", lignes_coupees, len(lignes), bloquant=False),
         Controle(
             "sans_titre_proche",
             sum(_manque_titre(d, p) for d, p in tous),
