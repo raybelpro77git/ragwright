@@ -38,3 +38,16 @@ Six des 60 questions de travail avaient une preuve oubliée ou trop stricte. Cel
 ## Ce qui est attendu
 
 Avec 60 questions, seul un grand écart peut être prouvé. L'absence de gagnant net est donc le résultat le plus probable. Le score de l'agent pourrait aussi baisser : son réglage a été choisi avec les questions de travail.
+
+## Comment juger une explication
+
+Écrit le 30 décembre 2026, après le résultat final (pas de gagnant net), mais avant de tirer les explications au sort.
+
+La commande `juger` tire 10 explications parmi toutes celles des trois lancements automatiques. Le tirage est enregistré une seule fois dans `essais/finance/agent/jugement.json`. La même question peut sortir plusieurs fois, car les trois lancements se ressemblent.
+
+Une personne voit l'explication, la place de chaque passage à chaque étape et les passages lus. L'explication est **juste** si :
+
+1. L'étape accusée est celle qui a le plus pesé, avec les définitions données à l'agent.
+2. Ce que l'agent dit des passages est vrai. Un petit détail faux ne compte pas s'il ne change pas la cause.
+
+Claude ne donne pas son avis avant celui de la personne.

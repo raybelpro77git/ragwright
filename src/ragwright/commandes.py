@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 
 from ragwright.agent.boucle import creer_boucle, ouvrir_memoire, suivre_boucle
+from ragwright.agent.jugement import MINIMUM_JUSTES, creer_page, lire_jugements
 from ragwright.agent.llm import creer_llm, lire_cles
 from ragwright.agent.modele import Journal, Reglages
 from ragwright.agent.suivi import est_actif, suivre
@@ -54,7 +55,12 @@ from ragwright.essais.fichiers import (
     lire_fiches,
     lire_questions,
 )
-from ragwright.essais.finale import FINANCE_CACHE, Bilan, comparer_concurrents
+from ragwright.essais.finale import (
+    FINANCE_CACHE,
+    LANCEMENTS,
+    Bilan,
+    comparer_concurrents,
+)
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.essais.plan import lister_grille, lister_plan
 from ragwright.essais.recherche import (
@@ -316,6 +322,25 @@ def commande_agent(arguments: argparse.Namespace) -> None:
                 if bilan := changement["tours"][-1:]:
                     _afficher_analyse(bilan[0])
                 _afficher_fin(Journal.model_validate(changement["journal"]))
+
+
+def commande_juger(_: argparse.Namespace) -> None:
+    """Crée la page où une personne juge des explications tirées au sort."""
+    print("Lecture des documents...")
+    # Aucun essai n'est lancé : harrier n'est pas utile ici
+    atelier = ouvrir_atelier(Path.cwd(), creer_tokeniseur(), None, CORPUS["finance"])
+    noms = [f"auto-{numero}" for numero in LANCEMENTS]
+    jugements = lire_jugements(atelier.essais, noms)
+    avis = [jugement.avis for jugement in jugements]
+    if None not in avis:
+        justes = avis.count("juste")
+        utile = "utile" if justes >= MINIMUM_JUSTES else "pas utile"
+        print(f"{justes} explications justes sur {len(avis)} : l'agent est {utile}")
+        return
+    sortie = Path.cwd() / "cartes/jugement-agent.html"
+    creer_page(atelier, jugements, sortie)
+    print(f"{len(jugements)} explications à juger : {sortie}")
+    webbrowser.open(sortie.as_uri())
 
 
 def _afficher_fin(journal: Journal) -> None:
@@ -700,6 +725,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
         "finale", help="comparer les quatre concurrents sur les questions cachées"
     )
     finale.set_defaults(fonction=commande_finale)
+
+    juger = commandes.add_parser(
+        "juger", help="juger des explications de l'agent tirées au sort"
+    )
+    juger.set_defaults(fonction=commande_juger)
 
     grille = commandes.add_parser("grille", help="lancer les configurations restantes")
     _ajouter_corpus(grille)
