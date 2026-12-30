@@ -82,6 +82,15 @@ Le même jour, Claude a relu toutes les questions ratées de ces cinq essais. De
 - La personne avait déjà choisi son réglage, noté dans `essais/finance/choix.json`.
 - Les échecs des autres concurrents seront relus de la même façon.
 
+### Correction faite après les cinq essais des règles
+
+Le même jour, Claude a relu toutes les questions ratées des deux essais ajoutés par les règles. Deux preuves étaient encore trop strictes, `f026` et `f027`.
+
+- Pour `f026`, la preuve demandait une phrase très longue. La partie qui donne la perte de change suffit.
+- Pour `f027`, elle demandait le titre « AiDASH ». La phrase suivante, qui nomme AiDASH, suffit.
+- Seul l'essai avec des passages de 128 tokens change : 50 questions trouvées au lieu de 48. Le choix des règles reste le même.
+- L'auteur a dû accepter de nouveau ces deux questions, et tous les essais ont été refaits.
+
 ## Les questions cachées
 
 Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.
