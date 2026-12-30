@@ -8,5 +8,18 @@
     "raison": "Qwen doit préférer un passage qui donne le chiffre exact à un texte qui parle du sujet, et vérifier la période.",
     "appel": null
   },
-  "agent": null
+  "agent": {
+    "texte": "Given a question about French financial reports, find the passage that states the specific figure or fact asked for, about the same item and period. A table row or a short bullet point giving it counts as much as a full explanation, even without a title or with slightly different wording. A passage that only discusses the same topic, or gives a value for another item or period, does not answer the question.",
+    "traduction": "Pour une question sur des rapports financiers en français, trouve le passage qui donne le chiffre ou le fait précis demandé, sur le même poste et la même période. Une ligne de tableau ou une courte puce qui le donne compte autant qu'une explication complète, même sans titre ou avec des mots un peu différents. Un passage qui parle seulement du même sujet, ou qui donne une valeur pour un autre poste ou une autre période, ne répond pas à la question.",
+    "date": "2026-12-30T21:46:01.476181+01:00",
+    "analyse": "**Ce qui vient de Qwen**\n- f005, f006 et f022 : Qwen note mal le passage qui contient la réponse (10e, 13e et 14e).\n- Il préfère des passages sur le même sujet, mais sans le chiffre demandé. Exemples : un commentaire général sur la marge, un texte sur les Produits, une phrase sur le goodwill.\n- Il classe mal un tableau détaillé ou une courte puce qui donne pourtant la valeur.\n- Il se trompe aussi de période ou de poste : des tableaux au 30 juin 2026, ou sur d'autres actifs.\n\n**Ce qui ne vient pas, ou pas surtout, de Qwen**\n- f013 : le tableau des stocks ne nomme pas Nature & Découvertes. Le lien est dans un autre passage, que Qwen ne voit pas. Il le classe pourtant 6e. C'est surtout un problème de découpage. La note « Retraité du reclassement de Nature et Découvertes » attire aussi beaucoup de tableaux inutiles.\n- f036 : Qwen classe le bon passage 2e. La réunion avec la recherche le fait descendre à la 8e place (BM25 : 156e). La consigne n'y peut presque rien.\n- f042 : Qwen classe le bon passage 1er. D'après ce qui est montré, le chiffre (place 2) et la phrase exigée (place 4) tiennent tous deux dans les 1 000 tokens (environ 938). Cet échec est à vérifier dans le code d'évaluation ou le comptage des tokens.\n\n**La consigne actuelle** parle de documentation technique ou médicale. Ce n'est pas le bon domaine.",
+    "raison": "**Pourquoi elle devrait aider**\n- Elle nomme le bon domaine.\n- Elle demande la réponse précise, et non le même sujet (f005, f006).\n- Elle dit qu'une ligne de tableau ou une puce suffit (f005, f006, f022).\n- Elle demande de vérifier le poste et la période (f022).\n- Elle parle de « figure or fact », pour garder les questions dont la réponse est un texte.\n\n**Ce qu'elle risque de faire perdre**\n- Un passage utile seulement pour comprendre un tableau (titre, en-tête, phrase d'introduction) peut descendre. C'est gênant quand la réponse exige deux passages.\n- Les questions ouvertes (causes, usages, stratégie) peuvent souffrir de l'exigence de précision.\n- Un passage qui ne répète pas la période peut être pénalisé.\n\n**Limites**\n- f022 reste incertain : sans titre, un petit modèle distingue mal deux tableaux d'actifs proches.\n- f013, f036 et f042 ne devraient guère changer.\n\nJe n'ai pas testé cette consigne. Il faut la mesurer sur les 60 questions, et regarder les réussites perdues autant que les échecs corrigés. Pour f013, ajouter le titre ou la phrase d'introduction à chaque tableau lors du découpage serait sans doute plus efficace.",
+    "appel": {
+      "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+      "tokens_lus": 16402,
+      "tokens_ecrits": 3156,
+      "secondes": 27.1,
+      "cout_api": 0.0986984
+    }
+  }
 }

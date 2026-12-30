@@ -44,7 +44,7 @@ Quatre concurrents ont réglé le même RAG sur cinq rapports financiers. Ils on
 
 Une question d'écart avec les règles, c'est trop peu pour conclure. Une personne a aussi jugé 10 explications de l'agent, tirées au sort : les 10 sont justes. Il en fallait 8 pour dire que l'agent est utile.
 
-Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche) et [V2](docs/rapport-v2.md) (agent).
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche) et [V2](docs/rapport-v2.md) (agent). Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
 
 ## Premier bloc : le chunking
 
@@ -109,6 +109,7 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright regles --corpus finance` | Laisser les règles écrites choisir des essais |
 | `uv run ragwright finale` | Comparer les quatre concurrents sur les questions cachées |
 | `uv run ragwright juger` | Juger 10 explications de l'agent, tirées au sort |
+| `uv run ragwright consignes` | Comparer trois consignes pour le reranker Qwen |
 
 Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent les notices de médicaments. Ajoute `--corpus pdf` pour utiliser les PDF techniques, ou `--corpus finance` pour les rapports financiers.
 
