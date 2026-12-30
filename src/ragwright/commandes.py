@@ -38,8 +38,8 @@ from ragwright.essais.corpus import (
     CORPUS,
     DOSSIER_EXTRAITS,
     FICHIER_PROPOSITIONS,
-    FICHIER_SOURCES,
     RCP,
+    SOURCES,
     lire_extraits,
 )
 from ragwright.essais.fichiers import (
@@ -101,14 +101,22 @@ def afficher_fiche(fiche: Fiche) -> None:
     print(f"  États : {etats}")
 
 
-def commande_extraire(_: argparse.Namespace) -> None:
-    """Lit les PDF de travail et enregistre leur texte."""
-    for source in lire_sources(FICHIER_SOURCES, "travail"):
+def commande_extraire(arguments: argparse.Namespace) -> None:
+    """Lit les PDF de travail et enregistre leur texte.
+
+    Notre lecteur est réglé pour les notices. Les rapports financiers sont lus par
+    Docling, qui comprend des mises en page plus variées.
+    """
+    for source in lire_sources(SOURCES[arguments.groupe], "travail"):
         sortie = DOSSIER_EXTRAITS / f"{source.identifiant}.json"
         chemin = DOSSIER_PDF / f"{source.identifiant}.pdf"
         verifier_pdf(chemin, source)
         print(f"Lecture de {source.nom}...", flush=True)
-        document, manques = lire_pdf(chemin, source.identifiant, source.nom)
+        if arguments.groupe == "pdf":
+            document, manques = lire_pdf(chemin, source.identifiant, source.nom)
+        else:
+            document = lire_avec_docling(chemin, source.identifiant, source.nom)
+            manques = []
         enregistrer_document(document, sortie)
         sortes = Counter(bloc.sorte for bloc in document.blocs)
         print(
@@ -160,10 +168,10 @@ def commande_valider_questions(_: argparse.Namespace) -> None:
     webbrowser.open(sortie.as_uri())
 
 
-def commande_controler_extraction(_: argparse.Namespace) -> None:
+def commande_controler_extraction(arguments: argparse.Namespace) -> None:
     """Crée la page qui compare des pages de PDF avec leur texte."""
-    documents = lire_extraits(Path.cwd())
-    sortie = Path.cwd() / "cartes/controle-extraction.html"
+    documents = lire_extraits(Path.cwd(), arguments.groupe)
+    sortie = Path.cwd() / f"cartes/controle-{arguments.groupe}.html"
     creer_controle(documents, DOSSIER_PDF, sortie)
     print(f"Page écrite : {sortie}")
     webbrowser.open(sortie.as_uri())
@@ -426,17 +434,26 @@ def _ajouter_corpus(commande: argparse.ArgumentParser) -> None:
     )
 
 
+def _ajouter_groupe(commande: argparse.ArgumentParser) -> None:
+    """Ajoute l'option qui choisit les PDF à lire."""
+    commande.add_argument(
+        "--groupe", choices=list(SOURCES), default="pdf", help="PDF à lire"
+    )
+
+
 def creer_analyseur() -> argparse.ArgumentParser:
     """Décrit les commandes et leurs options."""
     analyseur = argparse.ArgumentParser(prog="ragwright")
     commandes = analyseur.add_subparsers(required=True, metavar="commande")
 
     extraire = commandes.add_parser("extraire", help="lire les PDF de travail")
+    _ajouter_groupe(extraire)
     extraire.set_defaults(fonction=commande_extraire)
 
     controler = commandes.add_parser(
         "controler-extraction", help="comparer 20 pages avec leur texte"
     )
+    _ajouter_groupe(controler)
     controler.set_defaults(fonction=commande_controler_extraction)
 
     lire = commandes.add_parser("lire", help="lire un PDF quelconque avec Docling")

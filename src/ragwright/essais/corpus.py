@@ -17,7 +17,11 @@ FICHIER_DOCUMENTS = Path("data/documents/rcp_sections.jsonl")
 FICHIER_QUESTIONS = Path("data/questions/travail.jsonl")
 DOSSIER_ESSAIS = Path("essais")
 
-FICHIER_SOURCES = Path("data/sources_pdf.json")
+# Listes des PDF : les notices techniques et les rapports financiers
+SOURCES = {
+    "pdf": Path("data/sources_pdf.json"),
+    "finance": Path("data/sources_finance.json"),
+}
 DOSSIER_EXTRAITS = Path("data/documents/extraits")
 FICHIER_PROPOSITIONS = Path("data/questions/pdf/propositions.jsonl")
 
@@ -67,11 +71,16 @@ def _lire_rcp(racine: Path) -> list[Document]:
     return lire_rcp(racine / FICHIER_DOCUMENTS)
 
 
-def lire_extraits(racine: Path) -> list[Document]:
-    """Relit les PDF de travail déjà extraits."""
+def lire_extraits(racine: Path, groupe: str = "pdf") -> list[Document]:
+    """Relit les PDF de travail déjà extraits.
+
+    Args:
+        racine: Dossier du projet.
+        groupe: Nom d'une liste de SOURCES.
+    """
     return [
         lire_document(racine / DOSSIER_EXTRAITS / f"{source.identifiant}.json")
-        for source in lire_sources(racine / FICHIER_SOURCES, "travail")
+        for source in lire_sources(racine / SOURCES[groupe], "travail")
     ]
 
 

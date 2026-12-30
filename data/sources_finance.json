@@ -1,0 +1,37 @@
+[
+  {
+    "identifiant": "legrand",
+    "nom": "Legrand",
+    "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/BWR/8888/01/FCBWR168934_20260730.pdf",
+    "empreinte": "2981bc3f7f4ae4ef744bd6b29c8c244db88069396b18d7ecfd830ef8fb4e27ad",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "schneider",
+    "nom": "Schneider Electric",
+    "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/298/2026/07/FC298640083_20260730.pdf",
+    "empreinte": "484c5fe14a541a389eac7f21834be088b46af8ef72f2ae415328142b258302bd",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "vinci",
+    "nom": "VINCI",
+    "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/MKW/8888/01/FCMKW135819_20260803.pdf",
+    "empreinte": "f4ecff8ac3188fd2c13ecfbbcaa10e7506fd080ae23e6d70bbdebd20ce7ef437",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "fnac-darty",
+    "nom": "Fnac Darty",
+    "url": "https://www.fnacdarty.com/wp-content/uploads/2026/07/rapport-financier-semestriel-2026-final-1.pdf",
+    "empreinte": "bf51f7aa92622b86dbcffc9eea802b019f39f89c5e90a9c52678efe0d521a010",
+    "lot": "travail"
+  },
+  {
+    "identifiant": "accor",
+    "nom": "Accor",
+    "url": "https://group.accor.com/files/plaquette-semestrielle-30-juin-2026-fr.pdf",
+    "empreinte": "69f73feef8b890b265f48e7285a9e99d60c2f745acb171773bccd58f5c44e55f",
+    "lot": "travail"
+  }
+]

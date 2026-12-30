@@ -47,6 +47,13 @@ MOTIF_NUMERO = re.compile(
     r"|[A-Z](?=[.:] )|[IVX]+(?=\. ))"
     r"[.:)]?\s+\S"
 )
+# « Note 4 » et « 4.1 » donnent une suite, mais « 30 juin » n'est pas un numéro
+MOTIF_SUITE = re.compile(
+    r"^(?:note )?(?P<numero>\d{1,2}(?:\.\d{1,2})+)\b"
+    r"|^note (?P<note>\d{1,2})\b"
+    r"|^(?P<seul>\d{1,2})[.)] ",
+    re.IGNORECASE,
+)
 # « B Data » est une annexe, mais « A new method » est un titre ordinaire : la lettre
 # seule ne compte que si le document contient aussi une annexe « B »
 MOTIF_ANNEXE = re.compile(r"^(?:Appendix |Annexe )?(?P<lettre>[A-Z])\b[.:]? \S")
@@ -191,8 +198,8 @@ def lire_elements(fiche: dict) -> list[Element]:
             texte = brut["text"] or brut.get("orig", "")
             code = brut["label"] == "code"
             lignes = texte.splitlines() if code else [_nettoyer(texte)]
-            if not any(ligne.strip() for ligne in lignes):
-                continue
+            if not any(caractere.isalnum() for ligne in lignes for caractere in ligne):
+                continue  # rien, ou seulement un décor : « . . . . »
             sorte = SORTES.get(brut["label"], SorteBloc.PARAGRAPHE)
             if sorte is SorteBloc.LISTE:
                 marque = brut.get("marker") or "-"
@@ -443,6 +450,49 @@ def _lire_niveau(texte: str, annexes: bool) -> int | None:
     return 1 if (annexes or nommee) and MOTIF_ANNEXE.match(texte) else None
 
 
+def _lire_suite(texte: str) -> tuple[int, ...] | None:
+    """Lit la place d'un titre dans une suite : « Note 4 » donne (4,)."""
+    trouve = MOTIF_SUITE.match(texte)
+    if not trouve:
+        return None
+    return tuple(int(n) for n in next(filter(None, trouve.groups())).split("."))
+
+
+def _continue(avant: tuple[int, ...], apres: tuple[int, ...]) -> bool:
+    """Dit si un numéro continue la suite : après 4.2 viennent 4.2.1, 4.3 ou 5."""
+    return apres > avant and (apres[0] == avant[0] or apres == (avant[0] + 1,))
+
+
+def ranger_titres(morceaux: list[Morceau]) -> None:
+    """Corrige les niveaux de Docling avec les numéros des titres.
+
+    Docling devine les niveaux avec la taille du texte. Deux erreurs se voient grâce
+    aux numéros : « 3.1.2 » doit être sous « 3.1 », et un titre sans numéro placé
+    entre 3.1 et 3.2 est sous 3.1.
+
+    Args:
+        morceaux: Titres du document, dans l'ordre. Leur niveau est modifié.
+    """
+    niveaux: dict[tuple[int, ...], int] = {}
+    dernier: tuple[int, ...] | None = None
+    attente: list[Morceau] = []
+    for morceau in morceaux:
+        numero = _lire_suite(morceau.lignes[0])
+        if numero is None:
+            attente.append(morceau)
+            continue
+        if dernier and _continue(dernier, numero):
+            for titre in attente:
+                niveau = max(titre.niveau, niveaux[dernier] + 1)
+                titre.niveau = min(niveau, NIVEAU_INCONNU)
+        else:
+            niveaux = {}  # une nouvelle suite commence
+        parent = niveaux.get(numero[:-1], 0)
+        morceau.niveau = min(max(morceau.niveau, parent + 1), NIVEAU_INCONNU)
+        niveaux[numero] = morceau.niveau
+        dernier, attente = numero, []
+
+
 def placer_titres(elements: list[Element], sommaire: list[TitreAttendu]) -> None:
     """Donne son niveau à chaque titre, et retire ceux qui n'en sont pas.
 
@@ -490,6 +540,8 @@ def placer_titres(elements: list[Element], sommaire: list[TitreAttendu]) -> None
             niveau = min(dernier + 1, NIVEAU_INCONNU)
         element.morceau.sorte = SorteBloc.TITRE
         element.morceau.niveau = min(niveau, NIVEAU_INCONNU)
+    if docling:
+        ranger_titres([e.morceau for e in titres if e.morceau.sorte is SorteBloc.TITRE])
 
 
 def _reunir_listes(elements: list[Element]) -> list[Morceau]:
