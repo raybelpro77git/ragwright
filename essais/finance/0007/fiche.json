@@ -1,0 +1,113 @@
+{
+  "numero": 7,
+  "date": "2026-12-30T17:49:45.375537+01:00",
+  "precedent": 5,
+  "changement": "tableaux : entetes_repetes → lignes_reecrites",
+  "raison": "Personne, essai 5 sur 5. Remarque : les lignes réécrites ont donné le meilleur score (essai 3 de ragwright, 52), mais 3 titres étaient perdus avec 256 tokens. Idée : garder les lignes réécrites avec 512 tokens. Attente : récupérer les titres perdus et retrouver ces questions",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 512,
+    "contexte": "nom",
+    "tableaux": "lignes_reecrites",
+    "recherche": "sens",
+    "racines": false,
+    "reranker": "bge",
+    "combine": true
+  },
+  "versions": {
+    "commit": "b3e8dfee0fd98fc94639c510eb52717c8e9cbaef",
+    "code_modifie": false,
+    "documents": "bd5147d964095cb1",
+    "questions": "36a19c35f048ca7b",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0",
+      "bm25s": "0.3.18",
+      "PyStemmer": "3.2.1"
+    }
+  },
+  "passages": 1143,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 799650,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 1143,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 1143,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 138,
+      "total": 2166,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 1,
+      "total": 2941,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 585,
+      "total": 1143,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 19,
+      "total": 1143,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 13,
+      "total": 1143,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 60,
+    "plafond": 57,
+    "trouvees": {
+      "500": 36,
+      "1000": 48,
+      "2000": 52
+    },
+    "trouvees_sans_titres": {
+      "500": 38,
+      "1000": 50,
+      "2000": 55
+    },
+    "etats": {
+      "trouvee": 48,
+      "trop_loin": 9,
+      "titre_perdu": 3
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 1.33,
+    "embeddings": 28.75,
+    "recherche": 0.79,
+    "reranker": 22.39,
+    "mesure": 0.0
+  }
+}

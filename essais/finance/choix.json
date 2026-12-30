@@ -1,0 +1,25 @@
+{
+  "personne": {
+    "choisi_le": "2026-12-30T17:58:00+01:00",
+    "essais": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "essai_choisi": 3,
+    "configuration": {
+      "strategie": "titres",
+      "taille": 256,
+      "contexte": "nom",
+      "tableaux": "lignes_reecrites",
+      "recherche": "sens",
+      "racines": false,
+      "reranker": "bge",
+      "combine": true
+    },
+    "raison": "Des passages courts isolent mieux le sens des phrases, donc les modèles devraient mieux le comprendre, même si toutes les informations ne sont pas réunies dans chaque passage. Entre les deux essais à 256 tokens, à égalité à 52, la personne garde les lignes réécrites.",
+    "connu_au_moment_du_choix": "Les scores des cinq essais sur les 60 questions de travail. Aucune question cachée n'était écrite."
+  }
+}

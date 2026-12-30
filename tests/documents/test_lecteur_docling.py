@@ -243,3 +243,36 @@ def test_table_des_matieres_ignoree():
         .lire()
     )
     assert document.texte == "Le bilan."
+
+
+def _donner_niveaux(fiche, niveaux):
+    for texte, niveau in zip(fiche.fiche["texts"], niveaux, strict=True):
+        texte["level"] = niveau
+    return lister_titres(fiche.lire())
+
+
+def test_numero_sous_son_parent():
+    # Docling a vu « 3.1.2 » trop haut : son numéro le remet sous 3.1
+    fiche = Fiche().titre("Note 3. Groupe").titre("3.1 Cessions").titre("3.1.2 Ventes")
+    niveaux = [niveau for niveau, _ in _donner_niveaux(fiche, [1, 2, 1])]
+    assert niveaux == [1, 2, 3]
+
+
+def test_titre_entre_deux_numeros():
+    # « Europe » est entre 1.1 et 1.2 : il est sous 1.1. « Contacts » est après la fin
+    fiche = Fiche().titre("1.1 Ventes").titre("Europe").titre("1.2 Dette")
+    fiche.titre("Contacts")
+    niveaux = [niveau for niveau, _ in _donner_niveaux(fiche, [2, 1, 2, 1])]
+    assert niveaux == [2, 3, 2, 1]
+
+
+def test_date_et_nouvelle_suite():
+    # « 30 juin » n'est pas un numéro. Après 2.1, « 1.1 » commence une autre partie
+    fiche = Fiche().titre("2.1 Ventes").titre("30 juin 2026").titre("1.1 Notes")
+    niveaux = [niveau for niveau, _ in _donner_niveaux(fiche, [2, 1, 2])]
+    assert niveaux == [2, 1, 2]
+
+
+def test_decor_supprime():
+    fiche = Fiche().texte(". . . . .").texte("Le capital est de 4 euros.")
+    assert fiche.lire().texte == "Le capital est de 4 euros."

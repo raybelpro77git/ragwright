@@ -4,7 +4,7 @@ import hashlib
 import subprocess
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
@@ -518,3 +518,36 @@ def lancer_essai(
     )
     enregistrer_essai(fiche, questions, dossier)
     return fiche
+
+
+def refaire_essais(atelier: Atelier) -> Iterator[Fiche]:
+    """Refait les essais dont les données ont changé, avec les mêmes réglages.
+
+    Une preuve corrigée rend les anciens résultats impossibles à comparer. Chaque
+    configuration est refaite une fois, dans l'ordre des essais. Les anciennes fiches
+    sont gardées.
+
+    Args:
+        atelier: Documents, questions et modèle d'aujourd'hui.
+
+    Yields:
+        Chaque nouvelle fiche, déjà enregistrée.
+    """
+    fiches = [fiche for fiche in lire_fiches(atelier.essais) if fiche.resultats]
+    configurations = {fiche.numero: fiche.configuration for fiche in fiches}
+    # La dernière fiche d'une configuration remplace les précédentes
+    derniers = {fiche.configuration: fiche for fiche in fiches}
+    numeros = {
+        fiche.configuration: fiche.numero for fiche in garder_a_jour(atelier, fiches)
+    }
+    for ancienne in sorted(derniers.values(), key=lambda fiche: fiche.numero):
+        if ancienne.configuration in numeros:
+            continue
+        # L'essai précédent a aussi un nouveau numéro
+        precedent = numeros.get(configurations.get(ancienne.precedent))
+        raison = f"Refait après une correction (essai {ancienne.numero}). "
+        nouvelle = lancer_essai(
+            atelier, ancienne.configuration, raison + ancienne.raison, precedent
+        )
+        numeros[nouvelle.configuration] = nouvelle.numero
+        yield nouvelle

@@ -39,6 +39,58 @@ Le 30 décembre 2026, après les essais 1 à 14 sur les PDF, Claude a trouvé de
 - L'auteur a dû accepter de nouveau ces deux questions.
 - Les 14 essais ont été refaits avec les nouvelles preuves. Les fiches des anciens essais sont gardées.
 
+## Les questions sur les rapports financiers (V2)
+
+Le fichier `finance/propositions.jsonl` contient les questions de travail sur cinq rapports semestriels de 2026. Elles sont en français, comme les documents. Claude les écrit, et l'auteur les accepte, les corrige ou les refuse avec `uv run ragwright valider-questions --groupe finance`.
+
+**Le hasard choisit l'endroit, puis Claude écrit la question** (échantillonnage stratifié) :
+
+- Le code tire des tableaux et des textes dans chaque rapport (`src/ragwright/questions/tirer.py`, graine 2026). Sans tirage, on choisirait surtout des passages faciles.
+- Chaque rapport donne autant de questions de travail que de questions cachées, avec autant de tableaux que de textes. Un même bloc ne sert pas aux deux lots.
+- Si un endroit ne permet aucune question utile, le suivant le remplace. Il est noté ci-dessous.
+- **Les 60 questions cachées seront écrites à la fin**, quand les quatre concurrents auront choisi leur réglage. Claude code aussi les règles et l'agent : s'il connaissait déjà ces questions, il pourrait les avantager sans le vouloir. Le tirage de leurs endroits, lui, ne changera pas.
+
+Les règles 1 à 8 et 10 restent valables, et deux règles s'ajoutent. Elles ont été fixées le 30 décembre 2026, avant le premier découpage de ces rapports.
+
+11. **La question nomme toujours l'entreprise et, si la réponse en dépend, la période.** Les cinq rapports ont les mêmes tableaux.
+12. **Une réponse arrondie est acceptée si elle répond à la question.** « +11 % » et « +11,0 % » sont la même réponse.
+
+Endroits remplacés :
+
+| Rapport | Page | Raison |
+|---|---|---|
+| Legrand | 8 | Phrase qui annonce seulement un tableau |
+| VINCI | 76 | Phrase type du rapport des commissaires aux comptes |
+| Fnac Darty | 22 | Phrase type sur de nouvelles normes sans effet |
+
+### Correction faite après le premier essai
+
+Le 30 décembre 2026, après l'essai 1 sur ces rapports, Claude a relu les passages lus pour les 14 questions ratées. Deux d'entre elles avaient des preuves oubliées, `f026` et `f035` : un passage lu donnait déjà une bonne réponse.
+
+- Trois preuves ont été ajoutées. Les questions n'ont pas changé.
+- L'auteur a dû accepter de nouveau ces deux questions.
+- L'essai a été refait avec les nouvelles preuves. La fiche de l'essai 1 est gardée.
+- Cette correction a été faite avant d'écrire l'objectif et avant tout autre réglage.
+
+### Correction faite après les cinq essais de la personne
+
+Le même jour, Claude a relu toutes les questions ratées de ces cinq essais. Deux preuves étaient trop strictes, `f049` et `f057` : elles exigeaient le titre de la section, alors qu'une autre ligne du même tableau dit de quoi il s'agit.
+
+- Pour `f057`, la ligne de total « Excédent Brut d'Exploitation Courant » suffit. Pour `f049`, la ligne « Goodwill constatés au cours de la période » suffit.
+- L'auteur a dû accepter de nouveau ces deux questions.
+- Tous les essais ont été refaits avec `uv run ragwright refaire --corpus finance`. Les anciennes fiches sont gardées.
+- La personne avait déjà choisi son réglage, noté dans `essais/finance/choix.json`.
+- Les échecs des autres concurrents seront relus de la même façon.
+
+### Correction faite après les cinq essais des règles
+
+Le même jour, Claude a relu toutes les questions ratées des deux essais ajoutés par les règles. Deux preuves étaient encore trop strictes, `f026` et `f027`.
+
+- Pour `f026`, la preuve demandait une phrase très longue. La partie qui donne la perte de change suffit.
+- Pour `f027`, elle demandait le titre « AiDASH ». La phrase suivante, qui nomme AiDASH, suffit.
+- Seul l'essai avec des passages de 128 tokens change : 50 questions trouvées au lieu de 48. Le choix des règles reste le même.
+- L'auteur a dû accepter de nouveau ces deux questions, et tous les essais ont été refaits.
+
 ## Les questions cachées
 
 Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.
@@ -65,5 +117,6 @@ Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agen
 | `cachees/questions.jsonl` | Les 119 questions cachées sur les RCP, avec leurs preuves |
 | `cachees/pdf.jsonl` | Les 40 questions cachées sur les PDF, avec leurs preuves |
 | `pdf/propositions.jsonl` | 80 questions sur les PDF de travail, toutes acceptées par l'auteur |
+| `finance/propositions.jsonl` | 60 questions de travail sur les rapports financiers, toutes acceptées par l'auteur |
 
 Chaque preuve garde l'empreinte de son document. Si le texte change, le chargement est refusé.

@@ -19,7 +19,7 @@ NOMBRE_PAGES = 20
 # Les tirages 0 et 1 ont servi à corriger le lecteur : le juger dessus serait trop
 # favorable
 GRAINE = 2
-RESOLUTION = 110
+RESOLUTION = 160
 
 
 def choisir_pages(documents: list[Document]) -> list[tuple[str, int]]:

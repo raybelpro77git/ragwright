@@ -33,13 +33,14 @@ from ragwright.essais.atelier import (
     garder_a_jour,
     lancer_essai,
     ouvrir_atelier,
+    refaire_essais,
 )
 from ragwright.essais.corpus import (
     CORPUS,
     DOSSIER_EXTRAITS,
-    FICHIER_PROPOSITIONS,
-    FICHIER_SOURCES,
+    PROPOSITIONS,
     RCP,
+    SOURCES,
     lire_extraits,
 )
 from ragwright.essais.fichiers import (
@@ -50,6 +51,7 @@ from ragwright.essais.fichiers import (
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.essais.plan import lister_grille, lister_plan
 from ragwright.essais.recherche import (
+    BASES,
     OBJECTIF,
     REFERENCE,
     Methode,
@@ -59,9 +61,11 @@ from ragwright.essais.recherche import (
     est_retenue,
     lister_methodes,
 )
+from ragwright.essais.regles import Parcours, suivre_regles
 from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import Etat
+from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
@@ -101,14 +105,22 @@ def afficher_fiche(fiche: Fiche) -> None:
     print(f"  États : {etats}")
 
 
-def commande_extraire(_: argparse.Namespace) -> None:
-    """Lit les PDF de travail et enregistre leur texte."""
-    for source in lire_sources(FICHIER_SOURCES, "travail"):
+def commande_extraire(arguments: argparse.Namespace) -> None:
+    """Lit les PDF de travail et enregistre leur texte.
+
+    Notre lecteur est réglé pour les notices. Les rapports financiers sont lus par
+    Docling, qui comprend des mises en page plus variées.
+    """
+    for source in lire_sources(SOURCES[arguments.groupe], "travail"):
         sortie = DOSSIER_EXTRAITS / f"{source.identifiant}.json"
         chemin = DOSSIER_PDF / f"{source.identifiant}.pdf"
         verifier_pdf(chemin, source)
         print(f"Lecture de {source.nom}...", flush=True)
-        document, manques = lire_pdf(chemin, source.identifiant, source.nom)
+        if arguments.groupe == "pdf":
+            document, manques = lire_pdf(chemin, source.identifiant, source.nom)
+        else:
+            document = lire_avec_docling(chemin, source.identifiant, source.nom)
+            manques = []
         enregistrer_document(document, sortie)
         sortes = Counter(bloc.sorte for bloc in document.blocs)
         print(
@@ -145,14 +157,17 @@ def commande_lire(arguments: argparse.Namespace) -> None:
     webbrowser.open(sortie.as_uri())
 
 
-def commande_valider_questions(_: argparse.Namespace) -> None:
+def commande_valider_questions(arguments: argparse.Namespace) -> None:
     """Crée la page où une personne valide les prochaines questions."""
     print("Préparation des images...")
     documents = {
-        document.identifiant: document for document in lire_extraits(Path.cwd())
+        document.identifiant: document
+        for document in lire_extraits(Path.cwd(), arguments.groupe)
     }
     sortie = Path.cwd() / "cartes/validation-questions.html"
-    nombre = creer_validation(FICHIER_PROPOSITIONS, documents, DOSSIER_PDF, sortie)
+    nombre = creer_validation(
+        PROPOSITIONS[arguments.groupe], documents, DOSSIER_PDF, sortie
+    )
     if not nombre:
         print("Toutes les questions sont validées.")
         return
@@ -160,10 +175,10 @@ def commande_valider_questions(_: argparse.Namespace) -> None:
     webbrowser.open(sortie.as_uri())
 
 
-def commande_controler_extraction(_: argparse.Namespace) -> None:
+def commande_controler_extraction(arguments: argparse.Namespace) -> None:
     """Crée la page qui compare des pages de PDF avec leur texte."""
-    documents = lire_extraits(Path.cwd())
-    sortie = Path.cwd() / "cartes/controle-extraction.html"
+    documents = lire_extraits(Path.cwd(), arguments.groupe)
+    sortie = Path.cwd() / f"cartes/controle-{arguments.groupe}.html"
     creer_controle(documents, DOSSIER_PDF, sortie)
     print(f"Page écrite : {sortie}")
     webbrowser.open(sortie.as_uri())
@@ -202,6 +217,10 @@ def commande_essai(arguments: argparse.Namespace) -> None:
             taille=arguments.taille,
             contexte=arguments.contexte,
             tableaux=arguments.tableaux,
+            recherche=arguments.recherche,
+            racines=arguments.racines,
+            reranker=arguments.reranker,
+            combine=arguments.combine,
         )
     )
     afficher_fiche(
@@ -209,6 +228,34 @@ def commande_essai(arguments: argparse.Namespace) -> None:
             _ouvrir(arguments), configuration, arguments.raison, arguments.precedent
         )
     )
+
+
+def commande_refaire(arguments: argparse.Namespace) -> None:
+    """Refait les essais dont les questions ou les documents ont changé."""
+    nombre = 0
+    for fiche in refaire_essais(_ouvrir(arguments)):
+        afficher_fiche(fiche)
+        nombre += 1
+    print(f"\n{nombre} essais refaits")
+
+
+def commande_regles(arguments: argparse.Namespace) -> None:
+    """Laisse les règles écrites choisir et lancer leurs essais."""
+    for etape in suivre_regles(_ouvrir(arguments)):
+        if isinstance(etape, Parcours):
+            print(f"\nArrêt : {etape.arret}")
+            print(f"Choix des règles : essai {etape.essai_choisi}")
+            print(f"  {etape.configuration.nom}")
+            continue
+        causes = ", ".join(
+            f"{cause} {nombre}" for cause, nombre in etape.causes.items()
+        )
+        print(f"\nÉchecs de l'essai {etape.base} : {causes}")
+        print(f"  Cause traitée : {etape.cause}")
+        print(f"  Changement : {etape.changement}")
+        print(
+            f"  Essai {etape.essai} : {etape.trouvees} questions trouvées", flush=True
+        )
 
 
 def commande_recalculer(arguments: argparse.Namespace) -> None:
@@ -340,10 +387,7 @@ def commande_recherche(_: argparse.Namespace) -> None:
     """Lance les essais de recherche qui manquent, puis applique la règle."""
     print("Lecture des documents...")
     modeles = (creer_tokeniseur(), creer_vectoriseur())
-    ateliers = {
-        nom: ouvrir_atelier(Path.cwd(), *modeles, corpus)
-        for nom, corpus in CORPUS.items()
-    }
+    ateliers = {nom: ouvrir_atelier(Path.cwd(), *modeles, CORPUS[nom]) for nom in BASES}
     while True:
         resultats = _lire_resultats(ateliers)
         restantes = [m for m in lister_methodes(resultats) if m not in resultats]
@@ -393,8 +437,8 @@ def commande_comparer(arguments: argparse.Namespace) -> None:
 
 
 def commande_objectif(arguments: argparse.Namespace) -> None:
-    """Écrit l'objectif de la V1, une seule fois."""
-    dossier = Path.cwd() / RCP.essais
+    """Écrit l'objectif d'un corpus, une seule fois."""
+    dossier = Path.cwd() / CORPUS[arguments.corpus].essais
     objectif = Objectif(
         trouvees=arguments.trouvees,
         essais=arguments.essais,
@@ -426,17 +470,26 @@ def _ajouter_corpus(commande: argparse.ArgumentParser) -> None:
     )
 
 
+def _ajouter_groupe(commande: argparse.ArgumentParser) -> None:
+    """Ajoute l'option qui choisit les PDF à lire."""
+    commande.add_argument(
+        "--groupe", choices=list(SOURCES), default="pdf", help="PDF à lire"
+    )
+
+
 def creer_analyseur() -> argparse.ArgumentParser:
     """Décrit les commandes et leurs options."""
     analyseur = argparse.ArgumentParser(prog="ragwright")
     commandes = analyseur.add_subparsers(required=True, metavar="commande")
 
     extraire = commandes.add_parser("extraire", help="lire les PDF de travail")
+    _ajouter_groupe(extraire)
     extraire.set_defaults(fonction=commande_extraire)
 
     controler = commandes.add_parser(
         "controler-extraction", help="comparer 20 pages avec leur texte"
     )
+    _ajouter_groupe(controler)
     controler.set_defaults(fonction=commande_controler_extraction)
 
     lire = commandes.add_parser("lire", help="lire un PDF quelconque avec Docling")
@@ -445,8 +498,9 @@ def creer_analyseur() -> argparse.ArgumentParser:
     lire.set_defaults(fonction=commande_lire)
 
     valider = commandes.add_parser(
-        "valider-questions", help="valider les prochaines questions sur les PDF"
+        "valider-questions", help="valider les prochaines questions"
     )
+    _ajouter_groupe(valider)
     valider.set_defaults(fonction=commande_valider_questions)
 
     verifier = commandes.add_parser("verifier", help="refaire le score connu : 36/40")
@@ -471,10 +525,42 @@ def creer_analyseur() -> argparse.ArgumentParser:
         default=Tableaux.TEL_QUEL,
         help="façon d'écrire les tableaux",
     )
+    essai.add_argument(
+        "--recherche",
+        type=Recherche,
+        choices=list(Recherche),
+        default=Recherche.SENS,
+        help="ce qui classe les passages",
+    )
+    essai.add_argument(
+        "--racines", action="store_true", help="réduire les mots pour BM25"
+    )
+    essai.add_argument(
+        "--reranker",
+        type=Reranker,
+        choices=list(Reranker),
+        default=Reranker.AUCUN,
+        help="modèle qui relit les 50 premiers passages",
+    )
+    essai.add_argument(
+        "--combine", action="store_true", help="fusionner recherche et reranker"
+    )
     _ajouter_corpus(essai)
     essai.add_argument("--precedent", type=int, help="numéro de l'essai à comparer")
     essai.add_argument("--raison", required=True, help="pourquoi cet essai")
     essai.set_defaults(fonction=commande_essai)
+
+    refaire = commandes.add_parser(
+        "refaire", help="refaire les essais dont les questions ont changé"
+    )
+    _ajouter_corpus(refaire)
+    refaire.set_defaults(fonction=commande_refaire)
+
+    regles = commandes.add_parser(
+        "regles", help="laisser les règles écrites choisir leurs essais"
+    )
+    _ajouter_corpus(regles)
+    regles.set_defaults(fonction=commande_regles)
 
     grille = commandes.add_parser("grille", help="lancer les configurations restantes")
     _ajouter_corpus(grille)
@@ -492,7 +578,8 @@ def creer_analyseur() -> argparse.ArgumentParser:
     _ajouter_corpus(comparer)
     comparer.set_defaults(fonction=commande_comparer)
 
-    objectif = commandes.add_parser("objectif", help="écrire l'objectif de la V1")
+    objectif = commandes.add_parser("objectif", help="écrire l'objectif d'un corpus")
+    _ajouter_corpus(objectif)
     objectif.add_argument("--trouvees", type=int, required=True)
     objectif.add_argument("--essais", type=int, required=True)
     objectif.add_argument("--raison", required=True)

@@ -6,6 +6,7 @@ La page contient des extraits des documents : elle reste sur l'ordinateur.
 import base64
 import io
 import json
+import re
 from collections import Counter
 from importlib.resources import files
 from pathlib import Path
@@ -19,13 +20,15 @@ from ragwright.questions.fichiers import charger_questions
 from ragwright.questions.modele import Preuve, Zone
 
 MARQUE_DONNEES = "/*DONNEES*/"
-TAILLE_GROUPE = 22
-RESOLUTION = 110
+TAILLE_GROUPE = 40
+RESOLUTION = 140
 JAUNE, BLEU = (255, 214, 0, 90), (70, 140, 255, 70)
 # Mots écrits avant une preuve, comparés pour départager deux lignes semblables
 MOTS_AVANT = 12
 # Part des mots de la preuve à retrouver dans la page
 NOTE_MINIMALE = 0.7
+# « 1 049,0 » est un seul nombre
+MOTIF_MILLIERS = re.compile(r"(?<=\d)\s(?=\d{3}(?!\d))")
 
 
 class Place(NamedTuple):
@@ -42,7 +45,11 @@ def _simplifier(mot: str) -> str:
 
 
 def _lire_mots(texte: str) -> list[str]:
-    """Donne les mots simplifiés d'un texte, sans les marques « | » et « # »."""
+    """Donne les mots simplifiés d'un texte, sans les marques « | » et « # ».
+
+    Un PDF écrit souvent « 1 049,0 » sans vrai espace : le nombre est réuni.
+    """
+    texte = MOTIF_MILLIERS.sub("", texte)
     return [simple for mot in texte.split() if (simple := _simplifier(mot))]
 
 
@@ -182,7 +189,7 @@ def creer_validation(
     Une question sans « avis » dans sa fiche n'a pas encore été acceptée.
 
     Args:
-        chemin: Fichier des questions, avec leur traduction.
+        chemin: Fichier des questions, avec leur traduction si besoin.
         documents: Documents extraits, rangés par identifiant.
         dossier_pdf: Dossier des PDF d'origine.
         sortie: Fichier HTML à écrire.
@@ -220,7 +227,7 @@ def creer_validation(
             {
                 "id": question.identifiant,
                 "question": question.texte,
-                "traduction": fiche["traduction"],
+                "traduction": fiche.get("traduction", ""),
                 "attendu": fiche["attendu"],
                 "preuves": preuves,
             }

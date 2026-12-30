@@ -7,7 +7,7 @@ import pytest
 from ragwright.documents.pdf import lire_pdf
 from ragwright.questions.fichiers import enregistrer_questions
 from ragwright.questions.modele import Preuve, Question, Zone
-from ragwright.questions.validation import creer_validation, situer
+from ragwright.questions.validation import _lire_mots, creer_validation, situer
 
 EXEMPLE = Path(__file__).parents[1] / "documents/exemple.pdf"
 
@@ -69,3 +69,14 @@ def test_page_de_validation(tmp_path, document):
     # Une question acceptée n'est plus proposée
     chemin.write_text(json.dumps(fiche | {"avis": "acceptée"}), encoding="utf-8")
     assert creer_validation(chemin, documents, EXEMPLE.parent, sortie) == 0
+
+
+def test_milliers_reunis():
+    # Le PDF colle « 1049,0 », le texte lu l'écrit « 1 049,0 »
+    assert _lire_mots("| Au 31 mai | 1 049,0 | 7 161 |") == [
+        "au",
+        "31",
+        "mai",
+        "10490",
+        "7161",
+    ]

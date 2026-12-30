@@ -7,6 +7,7 @@ code est le même pour tous.
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from ragwright.documents.fichiers import lire_document, lire_sources
@@ -17,9 +18,17 @@ FICHIER_DOCUMENTS = Path("data/documents/rcp_sections.jsonl")
 FICHIER_QUESTIONS = Path("data/questions/travail.jsonl")
 DOSSIER_ESSAIS = Path("essais")
 
-FICHIER_SOURCES = Path("data/sources_pdf.json")
+# Listes des PDF : les notices techniques et les rapports financiers
+SOURCES = {
+    "pdf": Path("data/sources_pdf.json"),
+    "finance": Path("data/sources_finance.json"),
+}
 DOSSIER_EXTRAITS = Path("data/documents/extraits")
 FICHIER_PROPOSITIONS = Path("data/questions/pdf/propositions.jsonl")
+PROPOSITIONS = {
+    "pdf": FICHIER_PROPOSITIONS,
+    "finance": Path("data/questions/finance/propositions.jsonl"),
+}
 
 
 @dataclass(frozen=True)
@@ -67,11 +76,16 @@ def _lire_rcp(racine: Path) -> list[Document]:
     return lire_rcp(racine / FICHIER_DOCUMENTS)
 
 
-def lire_extraits(racine: Path) -> list[Document]:
-    """Relit les PDF de travail déjà extraits."""
+def lire_extraits(racine: Path, groupe: str = "pdf") -> list[Document]:
+    """Relit les PDF de travail déjà extraits.
+
+    Args:
+        racine: Dossier du projet.
+        groupe: Nom d'une liste de SOURCES.
+    """
     return [
         lire_document(racine / DOSSIER_EXTRAITS / f"{source.identifiant}.json")
-        for source in lire_sources(racine / FICHIER_SOURCES, "travail")
+        for source in lire_sources(racine / SOURCES[groupe], "travail")
     ]
 
 
@@ -94,4 +108,14 @@ PDF = Corpus(
     carte=Path("cartes/carte-pdf.html"),
     avis_demande=True,
 )
-CORPUS = {corpus.nom: corpus for corpus in (RCP, PDF)}
+FINANCE = Corpus(
+    nom="finance",
+    langue="french",
+    lire_documents=partial(lire_extraits, groupe="finance"),
+    questions=PROPOSITIONS["finance"],
+    essais=DOSSIER_ESSAIS / "finance",
+    carte=Path("cartes/carte-finance.html"),
+    objectif=True,
+    avis_demande=True,
+)
+CORPUS = {corpus.nom: corpus for corpus in (RCP, PDF, FINANCE)}
