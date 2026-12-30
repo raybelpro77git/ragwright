@@ -62,6 +62,15 @@ Endroits remplacés :
 | VINCI | 76 | Phrase type du rapport des commissaires aux comptes |
 | Fnac Darty | 22 | Phrase type sur de nouvelles normes sans effet |
 
+### Correction faite après le premier essai
+
+Le 30 décembre 2026, après l'essai 1 sur ces rapports, Claude a relu les passages lus pour les 14 questions ratées. Deux d'entre elles avaient des preuves oubliées, `f026` et `f035` : un passage lu donnait déjà une bonne réponse.
+
+- Trois preuves ont été ajoutées. Les questions n'ont pas changé.
+- L'auteur a dû accepter de nouveau ces deux questions.
+- L'essai a été refait avec les nouvelles preuves. La fiche de l'essai 1 est gardée.
+- Cette correction a été faite avant d'écrire l'objectif et avant tout autre réglage.
+
 ## Les questions cachées
 
 Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.
