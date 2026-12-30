@@ -57,6 +57,8 @@ class Configuration(Modele):
         recherche: Ce qui classe les passages. Avant la V1.5, toujours harrier.
         racines: Vrai si BM25 réduit les mots à leur racine.
         reranker: Modèle qui relit les 50 premiers passages.
+        combine: Vrai si l'ordre final fusionne la recherche et le reranker. Faux si
+            le reranker décide seul.
     """
 
     strategie: Strategie
@@ -66,6 +68,7 @@ class Configuration(Modele):
     recherche: Recherche = Recherche.SENS
     racines: bool = False
     reranker: Reranker = Reranker.AUCUN
+    combine: bool = False
 
     @model_validator(mode="after")
     def _verifier_repere(self) -> Self:
@@ -82,17 +85,21 @@ class Configuration(Modele):
         return self
 
     @model_validator(mode="after")
-    def _verifier_racines(self) -> Self:
-        """Les racines n'existent que dans BM25."""
+    def _verifier_recherche(self) -> Self:
+        """Refuse un réglage qui n'aurait aucun effet."""
         if self.racines and self.recherche is Recherche.SENS:
             raise ValueError("Les racines ne servent qu'avec BM25")
+        if self.combine and self.reranker is Reranker.AUCUN:
+            raise ValueError("Il faut un reranker pour combiner")
         return self
 
     @property
     def nom_recherche(self) -> str:
         """Nom de la recherche : "harrier + BM25 (racines) → Qwen"."""
         racines = " (racines)" if self.racines else ""
-        return NOMS_RECHERCHES[self.recherche] + racines + NOMS_RERANKERS[self.reranker]
+        fin = " combinés" if self.combine else ""
+        nom = NOMS_RECHERCHES[self.recherche] + racines
+        return nom + NOMS_RERANKERS[self.reranker] + fin
 
     @property
     def recherche_de_base(self) -> bool:

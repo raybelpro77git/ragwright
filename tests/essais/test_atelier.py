@@ -288,6 +288,25 @@ def test_bm25_seul_classe_tous_les_passages(atelier, objectif):
     assert "embeddings" not in fiche.durees
 
 
+def test_combinaison_avec_le_reranker(atelier, objectif):
+    # Le faux reranker met tous les passages à égalité, sauf le bon, qu'il rejette
+    atelier = replace(
+        atelier, charger=lambda _: lambda couples: [-("50" in t) for _, t in couples]
+    )
+    seul = Methode(reranker=Reranker.QWEN)
+    lancer_essai(atelier, seul.appliquer("rcp"), "test", None)
+    lancer_essai(atelier, replace(seul, combine=True).appliquer("rcp"), "test", 1)
+    (question,) = lire_questions(atelier.essais, 2)
+    rangs = question.meilleur.rangs
+    assert set(rangs) == {"harrier", "reranker", "combinaison"}
+    assert rangs["combinaison"] == question.meilleur.place
+    assert question.meilleur.score == pytest.approx(
+        1 / (60 + rangs["harrier"]) + 1 / (60 + rangs["reranker"]), abs=1e-4
+    )
+    with pytest.raises(ValidationError, match="reranker"):
+        Configuration(**(configurer().model_dump() | {"combine": True}))
+
+
 def test_racines_sans_bm25_refusees():
     with pytest.raises(ValidationError, match="racines"):
         Configuration(**(configurer().model_dump() | {"racines": True}))

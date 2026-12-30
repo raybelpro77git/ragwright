@@ -33,14 +33,14 @@ def preparer(**autres):
 def test_sixieme_essai_choisi_par_les_resultats():
     assert len(lister_methodes({})) == 6
     resultats = preparer(racines=noter(131, 73), bge=noter(140, 74))
-    assert lister_methodes(resultats)[-1] == Methode(
+    assert lister_methodes(resultats)[6] == Methode(
         Recherche.FUSION, True, Reranker.BGE
     )
 
 
 def test_egalite_departagee_a_500_tokens():
     resultats = preparer(qwen=noter(135, 74, 90), bge=noter(135, 74, 95))
-    assert lister_methodes(resultats)[-1].reranker is Reranker.BGE
+    assert lister_methodes(resultats)[6].reranker is Reranker.BGE
 
 
 def test_groupe_en_baisse_refuse():

@@ -249,6 +249,7 @@ def _trouver_precedent(configuration: Configuration, fiches: list[Fiche]) -> int
         "recherche",
         "racines",
         "reranker",
+        "combine",
     )
     voisins = []
     for fiche in fiches:

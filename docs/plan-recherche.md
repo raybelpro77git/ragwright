@@ -47,3 +47,15 @@ L'essai 6 gagnera, avec les racines et Qwen.
 
 - 29 questions sur les PDF reprennent les mots du document, ce qui avantage BM25. Le score des questions formulées autrement sera donné à part.
 - Six essais sur les mêmes questions augmentent le risque qu'un bon score vienne du hasard. Le résultat devra être confirmé plus tard sur les questions cachées.
+
+## Ajout après les six essais
+
+Écrit le 30 décembre 2026, après avoir vu les six premiers résultats et avant de lancer le septième.
+
+| Essai | Recherche |
+|---|---|
+| 7 | harrier et Qwen combinés |
+
+Qwen gagne 20 questions, mais en perd 11 que harrier trouvait. L'essai 7 fusionne donc leurs rangs, au lieu de laisser Qwen décider seul : 1 / (60 + rang harrier) + 1 / (60 + rang Qwen), pour les 50 premiers passages.
+
+Un seul réglage est essayé, avec la même formule que pour BM25. L'objectif et la règle de décision ne changent pas. Comme cet essai a été choisi en regardant les résultats, un bon score vaudra moins que s'il avait été prévu dès le départ.

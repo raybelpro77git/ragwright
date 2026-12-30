@@ -1,7 +1,8 @@
 """Plan et règle de décision des essais de recherche (V1.5).
 
-Tout ce fichier a été écrit avant de voir les résultats. Le découpage ne change pas :
-seule la recherche change. Chaque essai est fait sur les deux groupes de documents.
+Ce fichier a été écrit avant de voir les résultats, sauf le septième essai, ajouté
+après les six premiers. Le découpage ne change pas : seule la recherche change. Chaque
+essai est fait sur les deux groupes de documents.
 """
 
 from dataclasses import dataclass
@@ -35,6 +36,7 @@ class Methode:
     recherche: Recherche = Recherche.SENS
     racines: bool = False
     reranker: Reranker = Reranker.AUCUN
+    combine: bool = False
 
     def appliquer(self, corpus: str) -> Configuration:
         """Donne la configuration complète pour un groupe de documents."""
@@ -42,6 +44,7 @@ class Methode:
             "recherche": self.recherche,
             "racines": self.racines,
             "reranker": self.reranker,
+            "combine": self.combine,
         }
         return Configuration(**(BASES[corpus].model_dump() | reglages))
 
@@ -55,6 +58,8 @@ REFERENCE = Methode()
 MOTS = Methode(Recherche.MOTS)
 FUSIONS = (Methode(Recherche.FUSION), Methode(Recherche.FUSION, racines=True))
 RERANKERS = (Methode(reranker=Reranker.QWEN), Methode(reranker=Reranker.BGE))
+# Ajouté après les six essais : Qwen seul fait perdre 11 questions que harrier trouve
+COMBINAISON = Methode(reranker=Reranker.QWEN, combine=True)
 
 
 @dataclass(frozen=True)
@@ -98,6 +103,7 @@ def lister_methodes(resultats: dict[Methode, Resultat]) -> list[Methode]:
         plan.append(
             Methode(fusion.recherche, fusion.racines, reranker=relecture.reranker)
         )
+        plan.append(COMBINAISON)
     return plan
 
 

@@ -390,6 +390,7 @@ def _chercher(
         ]
     if configuration.reranker is not Reranker.AUCUN:
         relire = atelier.preparer_relecteur(configuration.reranker)
+        avant = finals
         debut = time.perf_counter()
         finals = [
             reclasser(question, classement, textes, relire)
@@ -397,6 +398,13 @@ def _chercher(
         ]
         durees["reranker"] = time.perf_counter() - debut
         etapes["reranker"] = [c[:PASSAGES_RELUS] for c in finals]
+        if configuration.combine:
+            finals = [
+                fusionner(recherche[:PASSAGES_RELUS], relus)
+                + recherche[PASSAGES_RELUS:]
+                for recherche, relus in zip(avant, etapes["reranker"], strict=True)
+            ]
+            etapes["combinaison"] = finals
     if configuration.recherche_de_base:
         return finals, [{} for _ in questions]
     rangs = [
