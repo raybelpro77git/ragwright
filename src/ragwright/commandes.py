@@ -308,6 +308,8 @@ def commande_agent(arguments: argparse.Namespace) -> None:
                 tour = changement["tours"][0]
                 print(f"\nEssai {tour['essai']} : {tour['trouvees']} trouvées")
             elif etape in ("conclure", "fini"):
+                if bilan := changement["tours"][-1:]:
+                    _afficher_analyse(bilan[0])
                 _afficher_fin(Journal.model_validate(changement["journal"]))
 
 

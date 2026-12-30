@@ -42,4 +42,15 @@ Il s'arrête à 54 questions trouvées, après 5 essais, ou s'il pense qu'il n'y
 
 - **La consigne a été écrite par Claude, qui connaissait déjà les résultats de la personne et des règles.** Elle décrit chaque réglage sans dire lequel a bien marché.
 - Les questions sont écrites par Claude, et l'agent utilise aussi Claude. Il pourrait être avantagé.
-- Le mode guidé peut montrer un défaut de la consigne. Si elle est corrigée, la correction sera notée ici.
+- Le mode guidé peut montrer un défaut de la consigne. Si elle est corrigée, la correction est notée ici.
+
+## Après l'essai guidé
+
+Écrit le 30 décembre 2026, après le lancement `guide-1` et avant tout lancement automatique.
+
+La boucle a fonctionné : trois essais proposés, tous acceptés sans remarque, puis un arrêt à 54 questions. Claude a comparé les explications de l'agent avec les passages. Les rangs contrôlés étaient justes, mais deux défauts viennent de la consigne :
+
+- Les origines d'un échec n'étaient pas définies. L'agent a écrit « découpage » pour un passage que le reranker avait fait descendre. Chaque origine a maintenant une définition.
+- L'agent a pris un tableau coupé par le découpage pour un tableau mal lu. La consigne explique maintenant la différence.
+
+Aucun conseil sur les réglages n'a été ajouté. Mais Claude connaissait le résultat de cet essai en corrigeant la consigne.

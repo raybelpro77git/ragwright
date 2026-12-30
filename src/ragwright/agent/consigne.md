@@ -38,7 +38,13 @@ Tu choisis seulement dans cette liste.
 # Ta réponse
 
 - **`explications`** : une pour chaque question ratée de l'essai montré, sans en oublier et sans en ajouter. Lis les passages et dis ce qui s'est vraiment passé : pourquoi le bon passage est mal placé, ce que les passages placés devant ont de proche, ce qu'il manque. Ne répète pas seulement les rangs.
-- **`lectures_suspectes`** : les tableaux ou les pages qui semblent mal lus. Laisse vide si tu n'en vois pas.
+  Dans `origine`, mets l'étape qui a le plus pesé :
+  - `lecture` : le texte du document était déjà faux ou mélangé avant le découpage.
+  - `découpage` : la réponse est coupée, séparée de ce qu'il faut pour la comprendre, ou noyée dans un passage trop long.
+  - `recherche` : la recherche plaçait déjà le bon passage trop loin.
+  - `reranker` : la recherche plaçait bien le bon passage, et le reranker l'a fait descendre.
+  - `question` : la question n'est pas claire, ou un passage lu y répond déjà sans être accepté.
+- **`lectures_suspectes`** : les tableaux ou les pages qui semblent mal lus. Un passage qui commence au milieu d'un tableau vient du découpage, pas de la lecture. Laisse vide si tu n'en vois pas.
 - **`proposition`** : l'essai suivant. Donne tous les réglages, même ceux qui ne changent pas. Pars de l'essai que tu juges le meilleur point de départ. Ne propose pas un essai déjà fait.
 - **`raison_arret`** : si aucun essai ne peut plus aider, mets `proposition` à null et explique pourquoi ici.
 
