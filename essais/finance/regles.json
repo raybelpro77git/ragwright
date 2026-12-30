@@ -1,61 +1,61 @@
 {
-  "depart": 8,
+  "depart": 16,
   "tours": [
     {
-      "base": 8,
+      "base": 16,
       "causes": {
         "bon passage mal classé": 12
       },
       "cause": "bon passage mal classé",
       "changement": "combine : False → True",
-      "essai": 12,
+      "essai": 20,
       "trouvees": 50
     },
     {
-      "base": 12,
+      "base": 20,
       "causes": {
         "bon passage mal classé": 10
       },
       "cause": "bon passage mal classé",
       "changement": "reranker : qwen → bge",
-      "essai": 11,
+      "essai": 19,
       "trouvees": 51
     },
     {
-      "base": 11,
+      "base": 19,
       "causes": {
         "bon passage mal classé": 9
       },
       "cause": "bon passage mal classé",
       "changement": "taille : 512 → 256",
-      "essai": 10,
+      "essai": 18,
       "trouvees": 52
     },
     {
-      "base": 10,
+      "base": 18,
       "causes": {
         "bon passage mal classé": 6,
         "titre perdu": 2
       },
       "cause": "bon passage mal classé",
       "changement": "reranker : bge → qwen",
-      "essai": 14,
+      "essai": 22,
       "trouvees": 49
     },
     {
-      "base": 10,
+      "base": 18,
       "causes": {
         "bon passage mal classé": 6,
         "titre perdu": 2
       },
       "cause": "bon passage mal classé",
       "changement": "taille : 256 → 128",
-      "essai": 15,
-      "trouvees": 48
+      "essai": 23,
+      "trouvees": 50
     }
   ],
   "arret": "5 essais faits",
-  "essai_choisi": 10,
+  "essai_choisi": 18,
   "configuration": {
     "strategie": "titres",
     "taille": 256,
