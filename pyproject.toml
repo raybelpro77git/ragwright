@@ -1,6 +1,6 @@
 [project]
 name = "ragwright"
-version = "0.1.0"
+version = "0.2.0"
 description = "Aide un ingénieur IA à construire un RAG, étape par étape, avec des choix mesurés"
 readme = "README.md"
 authors = [
@@ -16,6 +16,10 @@ dependencies = [
     "torch>=2.14.1",
     "transformers>=5.27.1",
 ]
+
+[project.optional-dependencies]
+# Lecteur général de PDF. torchvision est nommé pour venir de la même source que torch
+docling = ["docling>=2.159.2", "torchvision"]
 
 [project.scripts]
 ragwright = "ragwright.commandes:main"
@@ -39,6 +43,9 @@ explicit = true
 
 [tool.uv.sources]
 torch = [
+    { index = "pytorch-cu126", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+torchvision = [
     { index = "pytorch-cu126", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 

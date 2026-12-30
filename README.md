@@ -40,9 +40,10 @@ Les trois premiers points fonctionnent. Le quatrième viendra avec l'agent.
 
 - [x] **V0 :** lire, découper, contrôler et mesurer, sans agent
 - [x] **V1 :** les PDF techniques avec des tableaux
-- [ ] **Avant la V2 :** comparer le lecteur de PDF actuel avec [Docling](https://github.com/docling-project/docling), pour lire d'autres mises en page
+- [x] **Avant la V2 :** lire d'autres mises en page avec [Docling](https://github.com/docling-project/docling), en réparant ses tableaux et ses titres
+- [ ] **V1.5 :** tester la recherche par mots exacts (BM25) et le reclassement des passages, car les échecs qui restent viennent de la recherche
 - [ ] **V2 :** un agent qui comprend les échecs et propose les essais, puis une aide pour créer les questions d'un nouveau document
-- [ ] **V3 :** une interface pour suivre les résultats
+- [ ] **V3 :** une interface pour suivre les résultats, avec un schéma du RAG où l'on suit une question étape par étape
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
 En V2, trois sources proposeront des découpages, avec le même nombre d'essais :
@@ -68,6 +69,7 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | Commande | Rôle |
 |---|---|
 | `uv run ragwright extraire` | Lire les PDF : textes, titres et tableaux |
+| `uv run ragwright lire mon-document.pdf` | Lire ton propre PDF avec Docling et comparer 20 pages avec leur texte |
 | `uv run ragwright controler-extraction` | Comparer 20 pages de PDF avec leur texte |
 | `uv run ragwright valider-questions` | Accepter, corriger ou refuser les nouvelles questions sur les PDF |
 | `uv run ragwright verifier` | Refaire un score connu, 36 sur 40, pour vérifier la mesure |
@@ -84,8 +86,9 @@ Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent l
 
 - **Les réponses attendues des notices** ont été relues par une IA, sans contrôle humain ni médical.
 - **Les questions sur les PDF** ont été écrites par une IA, puis relues une par une par une personne.
-- **Le lecteur de PDF** a été réglé pour des fiches techniques Raspberry Pi. Il ne lit ni les schémas ni les images, et abîme les formules.
-- **ragwright ne lit pas encore tes propres documents** sans modifier le code.
+- **Le lecteur des essais** a été réglé pour des fiches techniques Raspberry Pi.
+- **Le lecteur général** (`lire`) a été testé sur 5 articles scientifiques et 3 rapports. Il ne lit ni les schémas ni les images, et abîme les formules. Dans un document mis en page comme un magazine, il se trompe encore sur des titres.
+- **Les essais de découpage** ne fonctionnent pas encore sur tes propres documents.
 
 ## Projets proches
 
@@ -94,6 +97,7 @@ Comparer des découpages automatiquement n'est pas une idée nouvelle. Ces proje
 - [chunklab](https://github.com/Ludovico-Chieffallo/chunklab) dit si l'écart entre deux découpages est réel ou peut venir du hasard. ragwright reprend son seuil de 90 %.
 - [Adaptive Chunking](https://github.com/ekimetrics/adaptive-chunking) choisit un découpage par document, sans utiliser de questions. Trois contrôles de ragwright viennent de ses idées.
 - [AutoChunks](https://github.com/s8ilabs/AutoChunks) compare une quinzaine de découpages et garde le mieux noté.
+- [Agentic AutoRAG](https://github.com/Agentic-Systems-Lab/Agentic-AutoRAG) confie à des agents l'analyse des échecs et le choix du réglage suivant, pour le découpage, la recherche et la réponse. C'est le projet le plus proche de la V2.
 
 ragwright vise autre chose : expliquer chaque échec, laisser la décision à l'utilisateur et garder la mémoire de ce qui a été appris.
 
@@ -107,6 +111,14 @@ cd ragwright
 uv sync
 uv run pytest
 ```
+
+Pour lire tes propres PDF avec la commande `lire`, ajoute Docling :
+
+```bash
+uv sync --extra docling
+```
+
+La première lecture télécharge environ 500 Mo de modèles.
 
 Les documents ne sont pas dans ce dépôt. Pour refaire les essais :
 
