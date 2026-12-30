@@ -1,6 +1,6 @@
 [project]
 name = "ragwright"
-version = "0.2.0"
+version = "0.3.0"
 description = "Aide un ingénieur IA à construire un RAG, étape par étape, avec des choix mesurés"
 readme = "README.md"
 authors = [
