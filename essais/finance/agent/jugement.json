@@ -1,0 +1,112 @@
+[
+  {
+    "lancement": "auto-1",
+    "essai": 20,
+    "explication": {
+      "question": "f010",
+      "origine": "recherche",
+      "explication": "La phrase qui donne 50,1 % est au rang 6 à la recherche et au rang 9 au reranker. Elle est au début d'un passage qui parle aussi de toutes les autres branches. Devant, on lit un texte sur VINCI Airports sans le résultat opérationnel, et un tableau de 2025 sans colonne propre à VINCI Airports."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-2",
+    "essai": 16,
+    "explication": {
+      "question": "f005",
+      "origine": "reranker",
+      "explication": "La recherche classait le petit tableau d'analyse de la marge brute 4e, le reranker le met 9e. Il préfère des textes rédigés sur la marge brute et l'effet prix, qui ne donnent pas le chiffre de -1,2 pt."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-2",
+    "essai": 22,
+    "explication": {
+      "question": "f013",
+      "origine": "découpage",
+      "explication": "La ligne « Stocks 35,9 » est lue avec ses en-têtes de colonnes. La phrase qui dit que ces actifs sont ceux de Nature & Découvertes est dans un autre passage. Le tableau seul ne permet pas de le savoir."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-2",
+    "essai": 22,
+    "explication": {
+      "question": "f015",
+      "origine": "recherche",
+      "explication": "Le reranker met le bon passage 1er, mais la recherche le met 13e. La combinaison le laisse 7e, quand les 1 000 tokens sont déjà pris. Devant, des textes sur IFRS 18 et sur les normes en général."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-3",
+    "essai": 16,
+    "explication": {
+      "question": "f016",
+      "origine": "recherche",
+      "explication": "Le tableau par pays est 7e à la recherche, donc déjà hors des trois passages lus, puis 11e après le reranker. Il n'a ni titre ni phrase qui parle de ventes. Le texte sur les canaux de distribution et des tableaux de bilan passent devant."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-3",
+    "essai": 22,
+    "explication": {
+      "question": "f042",
+      "origine": "découpage",
+      "explication": "La phrase d'annonce est à la fin d'un passage et le tableau des versements est dans le suivant. La ligne 2028 est lue sans ce qui dit de quels versements il s'agit."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-1",
+    "essai": 20,
+    "explication": {
+      "question": "f005",
+      "origine": "reranker",
+      "explication": "La recherche classait le petit tableau d'annexe au rang 4, et le reranker le met au rang 9. Il préfère le texte et les grands tableaux qui parlent de « marge brute ». La ligne « Prix net » ne dit pas clairement qu'il s'agit de l'effet des prix."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-3",
+    "essai": 24,
+    "explication": {
+      "question": "f013",
+      "origine": "découpage",
+      "explication": "Le tableau avec les stocks (35,9) est séparé de la phrase qui dit que ces actifs sont ceux de Nature & Découvertes. Il est aussi 9e : les places devant sont prises par de petits tableaux qui citent Nature & Découvertes dans leur note « retraité »."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-1",
+    "essai": 22,
+    "explication": {
+      "question": "f022",
+      "origine": "reranker",
+      "explication": "La recherche plaçait le bon tableau 2e, le reranker 13e. Devant lui, il y a un tableau des droits d'utilisation avec une colonne Constructions, et d'autres tableaux de valeurs nettes (logiciels, marques)."
+    },
+    "avis": "juste",
+    "remarque": ""
+  },
+  {
+    "lancement": "auto-3",
+    "essai": 24,
+    "explication": {
+      "question": "f022",
+      "origine": "reranker",
+      "explication": "La recherche plaçait le bon tableau 2e, mais le reranker l'a mis 14e et il finit 7e. Il lui préfère d'autres tableaux de « valeur nette » au 31 décembre 2025 (marques, stocks, goodwill), qui se ressemblent beaucoup sans leur titre ; l'un a même une colonne « Constructions » (364,8) et peut tromper."
+    },
+    "avis": "juste",
+    "remarque": ""
+  }
+]

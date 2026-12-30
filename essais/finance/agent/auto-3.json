@@ -1,0 +1,362 @@
+{
+  "nom": "auto-3",
+  "mode": "auto",
+  "date": "2026-12-30T20:06:02.812163+01:00",
+  "depart": 16,
+  "tours": [
+    {
+      "essai_lu": 16,
+      "analyse": {
+        "explications": [
+          {
+            "question": "f002",
+            "origine": "recherche",
+            "explication": "Le bon tableau est loin dès la recherche (30e), et le reranker le laisse 25e. Son passage commence par les durées d'amortissement, et « Terrains » n'est qu'un nom de colonne. D'autres tableaux avec « valeur nette » au 30 juin 2026 (goodwill, stocks) passent devant."
+          },
+          {
+            "question": "f005",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le tableau de la marge brute 4e, et le reranker le met 9e. Il préfère des textes rédigés sur la marge brute, qui ne donnent pas l'effet prix en points. Le petit tableau dit seulement « Prix net »."
+          },
+          {
+            "question": "f006",
+            "origine": "recherche",
+            "explication": "Le passage montré est 10e à la recherche et 14e après le reranker. La liste des chiffres clés ne dit la croissance des Automatismes que sur une ligne. Les textes longs sur cette activité passent devant, mais parlent du semestre ou de la marge."
+          },
+          {
+            "question": "f010",
+            "origine": "recherche",
+            "explication": "Le tableau par pôle du 1er semestre 2025 est 10e à la recherche, et le reranker ne le remonte qu'à la 6e place. Il porte le titre « 1 semestre 2025 » et noie VINCI Airports parmi dix colonnes. Deux passages de plus de 500 tokens remplissent tout le budget."
+          },
+          {
+            "question": "f016",
+            "origine": "recherche",
+            "explication": "Le tableau par pays est 7e à la recherche, donc déjà hors des trois passages lus, puis 11e après le reranker. Il n'a ni titre ni phrase qui parle de ventes. Le texte sur les canaux de distribution et des tableaux de bilan passent devant."
+          },
+          {
+            "question": "f022",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le bon tableau 1er, et le reranker le met 11e. Il préfère des tableaux et des textes qui citent le 31 décembre 2025 et une « valeur nette », mais sur les goodwill, les marques ou les stocks."
+          },
+          {
+            "question": "f025",
+            "origine": "recherche",
+            "explication": "Le bilan est 21e à la recherche et 13e après le reranker. La ligne « Stocks » est noyée dans un long tableau d'actif et de passif. Des textes rédigés sur le bilan, la dette ou les actions passent devant."
+          },
+          {
+            "question": "f033",
+            "origine": "recherche",
+            "explication": "Le tableau des autres actifs non courants est 9e à la recherche et 8e après le reranker. La ligne demandée est une parmi beaucoup, et le titre de la note n'en parle pas. D'autres notes avec les mêmes dates passent devant."
+          },
+          {
+            "question": "f034",
+            "origine": "recherche",
+            "explication": "L'état du résultat global est 23e à la recherche. Le reranker le remonte à la 7e place, ce qui ne suffit pas. Des passages sur les capitaux propres et les chiffres clés passent devant."
+          },
+          {
+            "question": "f036",
+            "origine": "recherche",
+            "explication": "La phrase sur l'usage de la trésorerie est au milieu d'un passage qui parle d'endettement et de notation. La recherche le met 7e et le reranker 5e. Les passages devant contiennent le mot « trésorerie » mais ne parlent pas de son usage, et ils sont longs."
+          },
+          {
+            "question": "f038",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le tableau de variation des dettes 1er, et le reranker le met 5e. Il préfère le texte « Dettes bancaires » sur le financement d'Ennismore, qui ne donne pas le total. Les quatre passages devant dépassent les 1 000 tokens."
+          },
+          {
+            "question": "f050",
+            "origine": "reranker",
+            "explication": "La recherche plaçait 1er le passage qui cite la dette de 152 millions, et le reranker le met 3e. La phrase est à la fin du passage. Les deux passages devant prennent presque 900 tokens, donc elle est coupée avant d'être lue."
+          }
+        ],
+        "lectures_suspectes": [
+          "VINCI, tableaux par pôle (1er semestre 2025) : l'en-tête « Services à l'énergie » semble coupé entre deux colonnes (« Services à VINCI Energies | l'énergie Cobra IS »).",
+          "VINCI, tableau par pôle de l'exercice 2025 : les noms de plusieurs colonnes sont réunis dans une seule case (« Concessions VINCI Autoroutes VINCI Airports Autres concessions »)."
+        ],
+        "proposition": {
+          "probleme": "Le reranker décide seul et fait parfois descendre des passages que la recherche plaçait très bien, surtout des tableaux (f022 de 1 à 11, f038 de 1 à 5, f005 de 4 à 9, f050 de 1 à 3).",
+          "reglages": {
+            "strategie": "titres",
+            "taille": 512,
+            "contexte": "nom",
+            "tableaux": "entetes_repetes",
+            "recherche": "sens",
+            "racines": false,
+            "reranker": "qwen",
+            "combine": true
+          },
+          "raison": "Réunir l'ordre de la recherche et celui du reranker garde un bon rang aux passages bien classés par l'un des deux. Un seul réglage change, donc son effet sera clair.",
+          "effet_attendu": "f022, f038, f050 et peut-être f005 devraient être trouvées. On risque de perdre des questions où le reranker remontait un passage que la recherche plaçait très loin. Les échecs où les deux classements sont mauvais (f002, f025) ne changeront pas.",
+          "sens": "hausse",
+          "trouvees_attendues": 50
+        },
+        "raison_arret": null
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 34507,
+          "tokens_ecrits": 3399,
+          "secondes": 23.4,
+          "cout_api": 0.0420067
+        }
+      ],
+      "remarque": "",
+      "essai": 20,
+      "trouvees": 50
+    },
+    {
+      "essai_lu": 20,
+      "analyse": {
+        "explications": [
+          {
+            "question": "f002",
+            "origine": "recherche",
+            "explication": "Le bon passage est 30e pour la recherche et 25e pour le reranker. Il s'ouvre sur les durées d'amortissement, et la ligne « Terrains, valeur nette » est peu visible. Les passages lus parlent d'amortissements ou de valeur nette en général, sans les terrains."
+          },
+          {
+            "question": "f005",
+            "origine": "reranker",
+            "explication": "La recherche plaçait l'annexe 4e, le reranker 9e, d'où la 6e place. Devant, des passages longs parlent beaucoup de la marge brute. Le petit tableau dit « Prix net » et non « évolution des prix »."
+          },
+          {
+            "question": "f006",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le tableau par région 1er, le reranker 18e. Le reranker préfère des textes rédigés sur les Automatismes industriels. Ils donnent la croissance du semestre (+7,7 %) ou restent vagues sur le trimestre."
+          },
+          {
+            "question": "f010",
+            "origine": "recherche",
+            "explication": "Le texte qui donne 50,1 % est 6e pour la recherche et 9e pour le reranker. Devant, il y a la section VINCI Airports, qui parle du chiffre d'affaires et du trafic, et un tableau par pôle qui ne donne que le total des concessions."
+          },
+          {
+            "question": "f016",
+            "origine": "reranker",
+            "explication": "La recherche plaçait la section par zone géographique 2e, le reranker 15e. Elle finit 3e, derrière 855 tokens. Elle est donc coupée avant la ligne sur le Portugal."
+          },
+          {
+            "question": "f025",
+            "origine": "recherche",
+            "explication": "Le bilan est 21e pour la recherche et 13e pour le reranker. La ligne « Stocks » est noyée dans un grand tableau de 510 tokens. Les passages lus parlent d'autres montants au 30 juin 2026 : actions propres, actifs non courants, dette."
+          },
+          {
+            "question": "f033",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le bilan actif 2e, le reranker 16e. La ligne cherchée est une parmi beaucoup d'autres. Le reranker préfère des notes courtes en thèmes : trésorerie, parties liées, capitaux propres."
+          },
+          {
+            "question": "f034",
+            "origine": "recherche",
+            "explication": "L'état du résultat global est 23e pour la recherche, malgré son titre. Il est presque tout en chiffres. La recherche préfère les chiffres clés et les commentaires sur le résultat et les capitaux propres."
+          },
+          {
+            "question": "f036",
+            "origine": "recherche",
+            "explication": "Le bon passage est 7e pour la recherche et 5e pour le reranker, donc 4e. Devant, trois longs passages sur la trésorerie et les flux, soit plus de 1 400 tokens, ne disent rien des usages prévus."
+          },
+          {
+            "question": "f038",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le tableau de variation des dettes 1er, le reranker 5e. Il finit 3e, après 662 tokens. Il est long et la ligne « Dettes bancaires » tombe après la coupure."
+          }
+        ],
+        "lectures_suspectes": [
+          "VINCI, tableau par pôle « 1 semestre 2025 » : les noms des activités (VINCI Autoroutes, VINCI Airports, Autres concessions) sont fusionnés dans une seule cellule d'en-tête. À vérifier dans le PDF."
+        ],
+        "proposition": {
+          "probleme": "Les passages font souvent près de 500 tokens. On n'en lit que deux ou trois. Le bon passage est alors coupé ou non lu (f016, f038, f036, f005), ou sa ligne utile est noyée dans un grand tableau (f025, f033, f002).",
+          "reglages": {
+            "strategie": "titres",
+            "taille": 256,
+            "contexte": "nom",
+            "tableaux": "entetes_repetes",
+            "recherche": "sens",
+            "racines": false,
+            "reranker": "qwen",
+            "combine": true
+          },
+          "raison": "Avec des passages de 256 tokens, on en lit environ quatre ou plus. Chaque passage porte sur moins de sujets, ce qui peut aider la recherche et le reranker. Les en-têtes de tableau restent répétés. Seule la taille change par rapport à l'essai 1.",
+          "effet_attendu": "f016, f036, f038 et f005 devraient mieux passer, peut-être aussi f025 et f033. On risque de perdre des questions dont la réponse demande un titre, une phrase d'annonce ou un long tableau, qui seraient séparés de la ligne utile.",
+          "sens": "hausse",
+          "trouvees_attendues": 52
+        },
+        "raison_arret": null
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 29605,
+          "tokens_ecrits": 3504,
+          "secondes": 24.0,
+          "cout_api": 0.14075669999999998
+        }
+      ],
+      "remarque": "",
+      "essai": 22,
+      "trouvees": 49
+    },
+    {
+      "essai_lu": 22,
+      "analyse": {
+        "explications": [
+          {
+            "question": "f005",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le tableau d'annexe 4e, le reranker l'a mis 10e. Des paragraphes sur la marge brute passent devant, sans donner l'effet des prix. Le tableau arrive 6e et il est coupé avant la ligne utile."
+          },
+          {
+            "question": "f006",
+            "origine": "recherche",
+            "explication": "La liste des éléments clés, qui donne les +11 %, est 14e pour la recherche et 12e pour le reranker. Devant, de longs paragraphes parlent des Automatismes industriels, mais avec d'autres chiffres ou pour le semestre."
+          },
+          {
+            "question": "f010",
+            "origine": "recherche",
+            "explication": "Le passage sur le ROPA de VINCI Airports est 7e et manque de peu la limite de 1 000 tokens. Devant, il y a le ROPA de tout le groupe, l'Ebitda et le chiffre d'affaires de VINCI Airports : sujets proches, mais pas la bonne mesure."
+          },
+          {
+            "question": "f013",
+            "origine": "découpage",
+            "explication": "Le tableau avec la ligne Stocks est lu à la 6e place. La phrase qui dit que ces actifs sont ceux de Nature & Découvertes n'est pas dans le même passage."
+          },
+          {
+            "question": "f015",
+            "origine": "recherche",
+            "explication": "Le reranker met le bon passage 1er, mais la recherche le met 13e et l'ordre combiné le laisse 7e. Il n'en reste que quelques tokens à lire. Devant, des passages parlent d'IFRS 18 et des normes en général, pas d'IFRS 19."
+          },
+          {
+            "question": "f017",
+            "origine": "recherche",
+            "explication": "Le tableau du résultat financier est 12e pour la recherche et 11e pour le reranker. Il arrive 9e et il est coupé avant la ligne des intérêts sur loyers. Devant, des passages parlent d'intérêts minoritaires ou d'autres intérêts."
+          },
+          {
+            "question": "f022",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le bon tableau 2e, le reranker 13e. Un tableau presque pareil, sans colonne Terrains, et d'autres tableaux de valeurs nettes passent devant. Le bon tableau est coupé à la 6e place."
+          },
+          {
+            "question": "f033",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le bilan actif 3e, le reranker 23e. Devant, il y a du texte sur les parties liées et sur les actions, et de petits tableaux qui ne parlent pas des sociétés mises en équivalence."
+          },
+          {
+            "question": "f034",
+            "origine": "recherche",
+            "explication": "Le tableau du résultat global est 38e pour la recherche, alors qu'il contient les mots exacts « Résultat global total ». Des passages sur les résultats du semestre passent devant."
+          },
+          {
+            "question": "f038",
+            "origine": "recherche",
+            "explication": "Le tableau de variation de la dette, avec 776, est 12e pour la recherche. Il arrive 8e. Devant, des passages parlent de la dette bancaire (coût, nouvelles lignes, échéancier) sans donner le total à fin juin."
+          },
+          {
+            "question": "f042",
+            "origine": "découpage",
+            "explication": "La phrase d'annonce est à la fin d'un passage et le tableau des versements est dans le suivant. La ligne 2028 est lue sans ce qui dit de quels versements il s'agit."
+          }
+        ],
+        "lectures_suspectes": [
+          "Accor, tableau des flux de trésorerie : la ligne « Acquisitions de filiales, nets de la trésorerie acquise » est séparée de ses valeurs, placées sur une ligne sans nom.",
+          "Legrand, tableau des variations des capitaux propres : un libellé est mélangé entre deux lignes (« propres Paiements fondés sur des actions »)."
+        ],
+        "proposition": {
+          "probleme": "La recherche par le sens place trop loin des passages qui contiennent les mots exacts de la question (« résultat global total », « IFRS 19 », « intérêts sur dette de loyers », « dettes bancaires »). C'est le cas de la plupart des échecs.",
+          "reglages": {
+            "strategie": "titres",
+            "taille": 256,
+            "contexte": "nom",
+            "tableaux": "entetes_repetes",
+            "recherche": "fusion",
+            "racines": true,
+            "reranker": "qwen",
+            "combine": true
+          },
+          "raison": "La fusion ajoute BM25, qui compare les mots exacts, au classement par le sens. Les racines rapprochent les formes voisines d'un même mot. Le reste ne change pas par rapport à l'essai 2, donc l'effet sera lisible. Les passages de 256 tokens donnent le meilleur score à 500 et 2 000 tokens.",
+          "effet_attendu": "f015, f017, f033, f034 et f038 pourraient être trouvées, et peut-être f010 et f022. f013 et f042 viennent du découpage et ne devraient pas changer. On risque de perdre des questions formulées avec d'autres mots que le document, car BM25 peut y faire monter de mauvais passages.",
+          "sens": "hausse",
+          "trouvees_attendues": 52
+        },
+        "raison_arret": null
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 29773,
+          "tokens_ecrits": 3333,
+          "secondes": 22.7,
+          "cout_api": 0.13972790000000002
+        }
+      ],
+      "remarque": "",
+      "essai": 24,
+      "trouvees": 54
+    },
+    {
+      "essai_lu": 24,
+      "analyse": {
+        "explications": [
+          {
+            "question": "f005",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le tableau d'analyse de la marge brute en 4e, mais le reranker l'a mis 10e et il finit 6e, juste après les 1 000 tokens. Les passages devant parlent de la marge brute ou de l'effet prix en texte, dont deux presque identiques, sans donner les -1,2 point du « Prix net »."
+          },
+          {
+            "question": "f006",
+            "origine": "recherche",
+            "explication": "Le résumé qui donne +11 % n'est que 7e après fusion, et le reranker le met 13e. Les passages devant parlent bien des Automatismes industriels, mais donnent le semestre (+7,7 %), une autre croissance (+19,6 %) ou seulement « à deux chiffres » ; les tableaux acceptés ne sont pas lus."
+          },
+          {
+            "question": "f013",
+            "origine": "découpage",
+            "explication": "Le tableau avec les stocks (35,9) est séparé de la phrase qui dit que ces actifs sont ceux de Nature & Découvertes. Il est aussi 9e : les places devant sont prises par de petits tableaux qui citent Nature & Découvertes dans leur note « retraité »."
+          },
+          {
+            "question": "f022",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le bon tableau 2e, mais le reranker l'a mis 14e et il finit 7e. Il lui préfère d'autres tableaux de « valeur nette » au 31 décembre 2025 (marques, stocks, goodwill), qui se ressemblent beaucoup sans leur titre ; l'un a même une colonne « Constructions » (364,8) et peut tromper."
+          },
+          {
+            "question": "f036",
+            "origine": "recherche",
+            "explication": "Le bon passage est 1er pour le sens et 2e pour le reranker, mais 156e pour BM25, car la question dit « bonne trésorerie » et « usages » au lieu de « solide position de liquidité » et « allocation ». La fusion le fait tomber 19e, et il finit 8e derrière des tableaux de trésorerie."
+          },
+          {
+            "question": "f042",
+            "origine": "découpage",
+            "explication": "La phrase qui annonce les versements futurs est à la fin d'un passage, et la ligne « 2028 | 15,4 » est au début du suivant. Les deux passages sont lus, mais aucun ne contient à la fois la réponse et son annonce."
+          }
+        ],
+        "lectures_suspectes": [
+          "Schneider Electric, annexe « Analyse de la variation de la marge brute » : la ligne « Prix net 15 » semble avoir un appel de note (15) collé au libellé. La valeur -1,2 pt reste lisible."
+        ],
+        "proposition": null,
+        "raison_arret": "C'est la fin : l'essai 3 est gardé. Il atteint l'objectif, avec 54 questions sur 60 à 1 000 tokens (48 à 500, 58 à 2 000). Trois limites restent. 1) Le découpage sépare un tableau de sa phrase d'annonce (f013, f042). 2) Des tableaux ou des textes très proches passent devant le bon passage, et le reranker fait parfois descendre un passage bien classé (f005, f022, et en partie f006). 3) BM25 pénalise les questions dites avec d'autres mots que le document (f036). Une piste non testée est d'ajouter les titres devant les passages (contexte=nom_et_titres), surtout pour distinguer les tableaux. Son effet n'est pas connu. Les écarts de une ou deux questions peuvent venir du hasard : le score sur d'autres questions pourrait être plus bas."
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 20630,
+          "tokens_ecrits": 2952,
+          "secondes": 21.2,
+          "cout_api": 0.0984654
+        }
+      ],
+      "remarque": "",
+      "essai": null,
+      "trouvees": null
+    }
+  ],
+  "arret": "objectif atteint",
+  "essai_choisi": 24,
+  "configuration": {
+    "strategie": "titres",
+    "taille": 256,
+    "contexte": "nom",
+    "tableaux": "entetes_repetes",
+    "recherche": "fusion",
+    "racines": true,
+    "reranker": "qwen",
+    "combine": true
+  },
+  "consigne": "776151a1bf2e41b5"
+}

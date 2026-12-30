@@ -89,7 +89,7 @@ function afficher() {
     img.src = im.image;
     img.alt = `Page ${im.page} de ${v.document}`;
     const numero = p.preuves.length > 1 ? `Preuve ${n + 1} – ` : "";
-    return [el("p", `${numero}${v.document}, page ${im.page} du fichier`), img];
+    return [el("p", `${numero}${v.document}, page ${im.page} du fichier${im.situee ? "" : " – réponse non surlignée, à chercher dans la page"}`), img];
   })));
   $("texte").replaceChildren(
     el("p", p.question, "question"),

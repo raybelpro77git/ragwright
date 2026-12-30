@@ -101,8 +101,29 @@ Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agen
 - `pdf.jsonl` contient 40 questions sur 5 autres PDF Raspberry Pi. Ces PDF ont été ouverts le 30 décembre 2026, une fois le code des tableaux terminé.
 - Les règles ont été appliquées telles quelles, sans être modifiées après lecture de ces questions.
 
+### Les questions cachées sur les rapports financiers
+
+Le fichier `finance.jsonl` contient 60 questions sur les cinq mêmes rapports. Claude les a écrites le 30 décembre 2026, une fois les choix des quatre concurrents enregistrés.
+
+- Les endroits viennent du même tirage que les questions de travail (graine 2026), avec le même nombre de tableaux et de textes par rapport.
+- **Le hasard a aussi choisi la formulation**, avant que Claude lise les passages : 31 questions reprennent les mots du document et 29 utilisent d'autres mots, comme dans les questions de travail. L'agent a choisi BM25, qui aime les mots exacts : Claude ne devait pas pouvoir l'avantager ni le pénaliser.
+- Claude a cherché les autres endroits qui donnent la même réponse, et les a ajoutés comme preuves.
+
+Endroits remplacés :
+
+| Rapport | Page | Raison |
+|---|---|---|
+| Schneider Electric | 28 | Tableau des signatures des commissaires aux comptes |
+| VINCI | 13 | Phrase déjà utilisée comme preuve d'une question de travail |
+| Fnac Darty | 55 | Phrase type du rapport des commissaires aux comptes |
+
+Correction faite après la mesure finale :
+
+Claude a relu tous les échecs des quatre concurrents. Trois preuves avaient été oubliées : `fc013`, `fc019` et `fc025`. Dans les trois cas, seule la recette fixe avait lu le bon passage. L'auteur a dû accepter de nouveau ces questions. La décision suit le premier résultat, comme prévu dans `docs/plan-comparaison.md`.
+
 **Limites :**
 
+- Les documents sont les mêmes que pour les questions de travail. Le résultat ne dit rien d'autres rapports.
 - Claude a lu ces questions pour placer leurs preuves, et il aide aussi à écrire le projet. Elles sont cachées à l'agent, pas à ceux qui l'ont construit.
 - Les PDF cachés ressemblent aux PDF de travail : même éditeur, mêmes gabarits, et parfois les mêmes phrases. Un bon résultat ne prouve rien pour des documents très différents.
 
@@ -116,6 +137,7 @@ Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agen
 | `cachees/source.jsonl` | Questions de lecture du projet rag-medicaments, avec leurs extraits d'origine |
 | `cachees/questions.jsonl` | Les 119 questions cachées sur les RCP, avec leurs preuves |
 | `cachees/pdf.jsonl` | Les 40 questions cachées sur les PDF, avec leurs preuves |
+| `cachees/finance.jsonl` | Les 60 questions cachées sur les rapports financiers, avec leurs preuves |
 | `pdf/propositions.jsonl` | 80 questions sur les PDF de travail, toutes acceptées par l'auteur |
 | `finance/propositions.jsonl` | 60 questions de travail sur les rapports financiers, toutes acceptées par l'auteur |
 

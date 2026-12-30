@@ -36,6 +36,7 @@ from ragwright.mesure.embeddings import (
     vectoriser_avec_cache,
 )
 from ragwright.mesure.mesurer import (
+    BUDGET_PRINCIPAL,
     BUDGETS,
     VERSION_MESURE,
     PassageIndexe,
@@ -517,6 +518,35 @@ def lancer_essai(
         durees={nom: round(duree, 2) for nom, duree in durees.items()},
     )
     enregistrer_essai(fiche, questions, dossier)
+    return fiche
+
+
+def noter_fiche(fiche: Fiche) -> tuple[int, int]:
+    """Donne le score à 1 000 tokens, puis à 500 pour départager deux essais."""
+    trouvees = fiche.resultats.trouvees
+    return trouvees[BUDGET_PRINCIPAL], trouvees[500]
+
+
+def obtenir_essai(
+    atelier: Atelier, configuration: Configuration, raison: str, precedent: int | None
+) -> Fiche:
+    """Reprend un essai déjà fait avec les mêmes données, ou le lance.
+
+    Args:
+        atelier: Documents, questions et modèles.
+        configuration: Réglages voulus.
+        raison: Pourquoi on lance cet essai, s'il n'existe pas encore.
+        precedent: Numéro de l'essai auquel le comparer, ou None.
+
+    Raises:
+        ValueError: Si un contrôle bloquant arrête l'essai.
+    """
+    for fiche in garder_a_jour(atelier, lire_fiches(atelier.essais)):
+        if fiche.configuration == configuration:
+            return fiche
+    fiche = lancer_essai(atelier, configuration, raison, precedent)
+    if fiche.resultats is None:
+        raise ValueError(f"L'essai {fiche.numero} a raté un contrôle : {fiche.arret}")
     return fiche
 
 

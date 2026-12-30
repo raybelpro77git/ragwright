@@ -73,10 +73,15 @@ def test_page_de_validation(tmp_path, document):
 
 def test_milliers_reunis():
     # Le PDF colle « 1049,0 », le texte lu l'écrit « 1 049,0 »
-    assert _lire_mots("| Au 31 mai | 1 049,0 | 7 161 |") == [
+    assert _lire_mots("| Au 31 mai | 1 049,0 | 7 161 |", True) == [
         "au",
         "31",
         "mai",
         "10490",
         "7161",
     ]
+
+
+def test_milliers_en_deux_mots():
+    # D'autres PDF écrivent « 1 » puis « 134,0 »
+    assert _lire_mots("| Italie | 1 134,0 |", False) == ["italie", "1", "1340"]

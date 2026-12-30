@@ -22,6 +22,12 @@ dependencies = [
 [project.optional-dependencies]
 # Lecteur général de PDF. torchvision est nommé pour venir de la même source que torch
 docling = ["docling>=2.159.2", "torchvision"]
+agent = [
+    "claude-agent-sdk>=0.2.205",
+    "langfuse>=5.4.0",
+    "langgraph>=1.3.6",
+    "langgraph-checkpoint-sqlite>=3.2.0",
+]
 
 [project.scripts]
 ragwright = "ragwright.commandes:main"

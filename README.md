@@ -2,7 +2,7 @@
 
 Aide un ingénieur IA à construire un RAG (un système qui cherche dans des documents avant de répondre), étape par étape, avec des choix mesurés.
 
-> **La V1.5 est terminée.** ragwright compare des découpages et des recherches, et explique chaque échec, sur des notices de médicaments et sur des PDF techniques. Il n'y a pas encore d'agent.
+> **L'agent de la V2 fonctionne.** ragwright compare des découpages et des recherches, et un agent explique chaque échec puis propose l'essai suivant. Testé sur des notices de médicaments, des PDF techniques et des rapports financiers.
 
 ## Résultats
 
@@ -31,7 +31,20 @@ Deux autres leçons :
 
 L'objectif était 211, et le gain n'est pas encore certain : il reste à le vérifier sur des questions jamais utilisées.
 
-Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF) et [V1.5](docs/rapport-recherche.md) (recherche).
+**L'agent explique bien les échecs, mais ne bat pas nettement des règles simples.**
+
+Quatre concurrents ont réglé le même RAG sur cinq rapports financiers. Ils ont ensuite été comparés sur 60 questions cachées, écrites après leurs choix :
+
+| Concurrent | Questions trouvées sur 60 |
+|---|---|
+| Recette fixe, sans aucun choix | 43 |
+| Règles écrites, sans LLM | 49 |
+| Personne | 50 |
+| **Agent** | **50** |
+
+Une question d'écart avec les règles, c'est trop peu pour conclure. Une personne a aussi jugé 10 explications de l'agent, tirées au sort : les 10 sont justes. Il en fallait 8 pour dire que l'agent est utile.
+
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche) et [V2](docs/rapport-v2.md) (agent).
 
 ## Premier bloc : le chunking
 
@@ -44,7 +57,7 @@ ragwright doit aider à choisir ce découpage :
 3. expliquer pourquoi chaque question réussit ou échoue ;
 4. proposer l'essai suivant, que l'utilisateur accepte ou refuse.
 
-Les trois premiers points fonctionnent. Le quatrième viendra avec l'agent.
+Les quatre points fonctionnent. L'agent peut demander un accord avant chaque essai, ou avancer seul avec un nombre d'essais limité.
 
 ## Versions prévues
 
@@ -52,17 +65,19 @@ Les trois premiers points fonctionnent. Le quatrième viendra avec l'agent.
 - [x] **V1 :** les PDF techniques avec des tableaux
 - [x] **Avant la V2 :** lire d'autres mises en page avec [Docling](https://github.com/docling-project/docling), en réparant ses tableaux et ses titres
 - [x] **V1.5 :** la recherche par mots exacts (BM25) et le reclassement des passages
-- [ ] **V2 :** un agent qui comprend les échecs et propose les essais, puis une aide pour créer les questions d'un nouveau document
+- [x] **V2 :** un agent qui comprend les échecs et propose les essais
+- [ ] **V2.1 :** une aide pour créer les questions d'un nouveau document
 - [ ] **V3 :** une interface pour suivre les résultats, avec un schéma du RAG où l'on suit une question étape par étape
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
-En V2, trois sources proposeront des découpages, avec le même nombre d'essais :
+En V2, quatre concurrents ont cherché le meilleur réglage, sur les mêmes documents et en 5 essais au maximum :
 
-- des réglages déjà prêts ;
-- une personne, qui décrit avec ses mots comment découper ;
-- l'agent, après avoir analysé le document.
+- une recette fixe, en un seul essai ;
+- des règles écrites, sans LLM ;
+- une personne, qui dit avec ses mots ce qu'il faut essayer ;
+- l'agent, qui lit les échecs, propose un essai et explique pourquoi.
 
-L'agent devra faire mieux que la règle « toujours couper par titres », ou aussi bien en expliquant ses choix. Il ne verra jamais les questions.
+L'agent devait faire mieux que la recette et les règles, ou aussi bien en expliquant correctement les échecs. Comme la personne, il a lu les questions de travail, mais jamais les questions cachées.
 
 **Autre piste :** transformer la question avant de chercher, par exemple avec un dictionnaire, si les résultats montrent que c'est utile.
 
@@ -90,8 +105,12 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright comparer 20 22` | Comparer deux essais, question par question |
 | `uv run ragwright carte` | Voir chaque question, dans chaque essai |
 | `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
+| `uv run ragwright agent --corpus finance` | Laisser l'agent proposer des essais, avec ton accord à chaque fois |
+| `uv run ragwright regles --corpus finance` | Laisser les règles écrites choisir des essais |
+| `uv run ragwright finale` | Comparer les quatre concurrents sur les questions cachées |
+| `uv run ragwright juger` | Juger 10 explications de l'agent, tirées au sort |
 
-Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent les notices de médicaments. Ajoute `--corpus pdf` pour utiliser les PDF.
+Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent les notices de médicaments. Ajoute `--corpus pdf` pour utiliser les PDF techniques, ou `--corpus finance` pour les rapports financiers.
 
 ## Limites
 
@@ -131,9 +150,16 @@ uv sync --extra docling
 
 La première lecture télécharge environ 500 Mo de modèles.
 
+Pour utiliser l'agent, ajoute ses outils. Il utilise ton abonnement Claude, ou l'API avec l'option `--api` :
+
+```bash
+uv sync --extra docling --extra agent
+```
+
 Les documents ne sont pas dans ce dépôt. Pour refaire les essais :
 
 - **PDF :** télécharge les 7 fichiers du lot `travail` de [`data/sources_pdf.json`](data/sources_pdf.json) dans `data/documents/pdf/`, puis lance `uv run ragwright extraire`. Un fichier modifié depuis par Raspberry Pi sera refusé, car les réponses ne seraient plus au bon endroit.
+- **Rapports financiers :** fais la même chose avec [`data/sources_finance.json`](data/sources_finance.json), puis lance `uv run ragwright extraire --groupe finance`. Il faut Docling.
 - **Notices :** leurs textes s'extraient avec [rag-medicaments](https://github.com/raybelpro77git/rag-medicaments).
 
 ## Licence

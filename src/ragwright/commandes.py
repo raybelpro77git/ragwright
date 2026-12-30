@@ -6,9 +6,15 @@ import webbrowser
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
+from ragwright.agent.boucle import creer_boucle, ouvrir_memoire, suivre_boucle
+from ragwright.agent.jugement import MINIMUM_JUSTES, creer_page, lire_jugements
+from ragwright.agent.llm import creer_llm, lire_cles
+from ragwright.agent.modele import Journal, Reglages
+from ragwright.agent.suivi import est_actif, suivre
 from ragwright.carte.creer import (
     creer_carte,
     garder_comparables,
@@ -36,6 +42,7 @@ from ragwright.essais.atelier import (
     refaire_essais,
 )
 from ragwright.essais.corpus import (
+    CACHEES,
     CORPUS,
     DOSSIER_EXTRAITS,
     PROPOSITIONS,
@@ -47,6 +54,12 @@ from ragwright.essais.fichiers import (
     enregistrer_objectif,
     lire_fiches,
     lire_questions,
+)
+from ragwright.essais.finale import (
+    FINANCE_CACHE,
+    LANCEMENTS,
+    Bilan,
+    comparer_concurrents,
 )
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.essais.plan import lister_grille, lister_plan
@@ -164,9 +177,12 @@ def commande_valider_questions(arguments: argparse.Namespace) -> None:
         document.identifiant: document
         for document in lire_extraits(Path.cwd(), arguments.groupe)
     }
+    fichiers = CACHEES if arguments.cachees else PROPOSITIONS
+    if arguments.groupe not in fichiers:
+        raise ValueError(f"Pas de questions cachées à valider pour {arguments.groupe}")
     sortie = Path.cwd() / "cartes/validation-questions.html"
     nombre = creer_validation(
-        PROPOSITIONS[arguments.groupe], documents, DOSSIER_PDF, sortie
+        fichiers[arguments.groupe], documents, DOSSIER_PDF, sortie
     )
     if not nombre:
         print("Toutes les questions sont validées.")
@@ -256,6 +272,127 @@ def commande_regles(arguments: argparse.Namespace) -> None:
         print(
             f"  Essai {etape.essai} : {etape.trouvees} questions trouvées", flush=True
         )
+
+
+def _afficher_analyse(tour: dict[str, Any]) -> None:
+    """Affiche les explications de l'agent et sa proposition."""
+    analyse = tour["analyse"]
+    print(f"\nÉchecs de l'essai {tour['essai_lu']}, expliqués par l'agent :")
+    for explication in analyse["explications"]:
+        print(f"  {explication['question']} [{explication['origine']}]")
+        print(f"    {explication['explication']}")
+    for lecture in analyse["lectures_suspectes"]:
+        print(f"  Lecture à vérifier : {lecture}")
+    proposition = analyse["proposition"]
+    if proposition is None:
+        print(f"\nPas de nouvel essai : {analyse['raison_arret']}")
+        return
+    reglages = Reglages.model_validate(proposition["reglages"]).convertir()
+    print(f"\nProposition : {reglages.nom}")
+    print(f"  Problème : {proposition['probleme']}")
+    print(f"  Raison : {proposition['raison']}")
+    print(f"  Effet attendu : {proposition['sens']}. {proposition['effet_attendu']}")
+
+
+def commande_agent(arguments: argparse.Namespace) -> None:
+    """Laisse l'agent choisir ses essais, avec ou sans accord."""
+    lire_cles(Path.cwd() / ".env")
+    nom = f"{arguments.mode}-{arguments.lancement}"
+    llm = creer_llm(arguments.api)
+    print(f"Suivi Langfuse : {'actif' if est_actif() else 'pas de clés, inactif'}")
+    atelier = _ouvrir(arguments)
+    with ouvrir_memoire(atelier.racine) as memoire, suivre(nom, llm) as llm_suivi:
+        boucle = creer_boucle(atelier, llm_suivi, nom, arguments.mode, memoire)
+        etapes = suivre_boucle(boucle, nom)
+        reponse = None
+        while True:
+            try:
+                etape, changement = etapes.send(reponse)
+            except StopIteration:
+                break
+            reponse = None
+            if etape == "analyser":
+                _afficher_analyse(changement.get("attente") or changement["tours"][0])
+            elif etape == "question":
+                reponse = input("\nEntrée pour accepter, ou écris ta remarque : ")
+            elif etape == "lancer":
+                tour = changement["tours"][0]
+                print(f"\nEssai {tour['essai']} : {tour['trouvees']} trouvées")
+            elif etape in ("conclure", "fini"):
+                if bilan := changement["tours"][-1:]:
+                    _afficher_analyse(bilan[0])
+                _afficher_fin(Journal.model_validate(changement["journal"]))
+
+
+def commande_juger(_: argparse.Namespace) -> None:
+    """Crée la page où une personne juge des explications tirées au sort."""
+    print("Lecture des documents...")
+    # Aucun essai n'est lancé : harrier n'est pas utile ici
+    atelier = ouvrir_atelier(Path.cwd(), creer_tokeniseur(), None, CORPUS["finance"])
+    noms = [f"auto-{numero}" for numero in LANCEMENTS]
+    jugements = lire_jugements(atelier.essais, noms)
+    avis = [jugement.avis for jugement in jugements]
+    if None not in avis:
+        justes = avis.count("juste")
+        utile = "utile" if justes >= MINIMUM_JUSTES else "pas utile"
+        print(f"{justes} explications justes sur {len(avis)} : l'agent est {utile}")
+        return
+    sortie = Path.cwd() / "cartes/jugement-agent.html"
+    creer_page(atelier, jugements, sortie)
+    print(f"{len(jugements)} explications à juger : {sortie}")
+    webbrowser.open(sortie.as_uri())
+
+
+def _afficher_fin(journal: Journal) -> None:
+    """Affiche le choix final de l'agent et ce que le LLM a lu et écrit."""
+    print(f"\nArrêt : {journal.arret}")
+    for tour in journal.tours:
+        if tour.essai:
+            print(f"  Essai {tour.essai} : {tour.trouvees} trouvées")
+    print(f"Choix de l'agent : essai {journal.essai_choisi}")
+    print(f"  {journal.configuration.nom}")
+    appels = [appel for tour in journal.tours for appel in tour.appels]
+    print(
+        f"{len(appels)} appels du LLM : {sum(a.tokens_lus for a in appels)} tokens "
+        f"lus, {sum(a.tokens_ecrits for a in appels)} écrits"
+    )
+
+
+def commande_finale(_: argparse.Namespace) -> None:
+    """Compare les quatre concurrents sur les questions cachées."""
+    print("Lecture des documents...")
+    atelier = ouvrir_atelier(
+        Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), FINANCE_CACHE
+    )
+    for resultat in comparer_concurrents(atelier):
+        if isinstance(resultat, Bilan):
+            _afficher_bilan(resultat)
+        else:
+            print(f"Essai {resultat.numero} mesuré", flush=True)
+
+
+def _afficher_bilan(bilan: Bilan) -> None:
+    """Affiche les scores, les duels de l'agent et la décision."""
+    print(f"\n{'Concurrent':16} {'500':>4} {'1000':>5} {'2000':>5}   Réglage")
+    for score in bilan.scores:
+        nombres = score.trouvees
+        print(
+            f"{score.concurrent:16} {nombres[500]:4} {nombres[1000]:5} "
+            f"{nombres[2000]:5}   {score.configuration.nom}"
+        )
+    print()
+    montres = set()
+    for duel in bilan.duels:
+        # Deux lancements avec le même réglage donnent les mêmes duels
+        contenu = (duel.contre, *duel.gagnees, "", *duel.perdues)
+        if contenu in montres:
+            continue
+        montres.add(contenu)
+        print(
+            f"{duel.agent} contre {duel.contre} : {len(duel.gagnees)} gagnées, "
+            f"{len(duel.perdues)} perdues, premier dans {duel.part:.1%} des tirages"
+        )
+    print(f"\n{bilan.verdict}")
 
 
 def commande_recalculer(arguments: argparse.Namespace) -> None:
@@ -501,6 +638,9 @@ def creer_analyseur() -> argparse.ArgumentParser:
         "valider-questions", help="valider les prochaines questions"
     )
     _ajouter_groupe(valider)
+    valider.add_argument(
+        "--cachees", action="store_true", help="valider les questions cachées"
+    )
     valider.set_defaults(fonction=commande_valider_questions)
 
     verifier = commandes.add_parser("verifier", help="refaire le score connu : 36/40")
@@ -561,6 +701,35 @@ def creer_analyseur() -> argparse.ArgumentParser:
     )
     _ajouter_corpus(regles)
     regles.set_defaults(fonction=commande_regles)
+
+    agent = commandes.add_parser("agent", help="laisser l'agent choisir ses essais")
+    _ajouter_corpus(agent)
+    agent.add_argument(
+        "--mode",
+        choices=("guide", "auto"),
+        default="guide",
+        help="guide : demander un accord avant chaque essai",
+    )
+    agent.add_argument(
+        "--lancement",
+        type=int,
+        default=1,
+        help="numéro du lancement, repris s'il existe",
+    )
+    agent.add_argument(
+        "--api", action="store_true", help="payer avec la clé d'API du fichier .env"
+    )
+    agent.set_defaults(fonction=commande_agent)
+
+    finale = commandes.add_parser(
+        "finale", help="comparer les quatre concurrents sur les questions cachées"
+    )
+    finale.set_defaults(fonction=commande_finale)
+
+    juger = commandes.add_parser(
+        "juger", help="juger des explications de l'agent tirées au sort"
+    )
+    juger.set_defaults(fonction=commande_juger)
 
     grille = commandes.add_parser("grille", help="lancer les configurations restantes")
     _ajouter_corpus(grille)
