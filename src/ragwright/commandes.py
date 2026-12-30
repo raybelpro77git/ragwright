@@ -41,6 +41,7 @@ from ragwright.essais.atelier import (
     refaire_essais,
 )
 from ragwright.essais.corpus import (
+    CACHEES,
     CORPUS,
     DOSSIER_EXTRAITS,
     PROPOSITIONS,
@@ -53,6 +54,7 @@ from ragwright.essais.fichiers import (
     lire_fiches,
     lire_questions,
 )
+from ragwright.essais.finale import FINANCE_CACHE, Bilan, comparer_concurrents
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.essais.plan import lister_grille, lister_plan
 from ragwright.essais.recherche import (
@@ -169,9 +171,12 @@ def commande_valider_questions(arguments: argparse.Namespace) -> None:
         document.identifiant: document
         for document in lire_extraits(Path.cwd(), arguments.groupe)
     }
+    fichiers = CACHEES if arguments.cachees else PROPOSITIONS
+    if arguments.groupe not in fichiers:
+        raise ValueError(f"Pas de questions cachées à valider pour {arguments.groupe}")
     sortie = Path.cwd() / "cartes/validation-questions.html"
     nombre = creer_validation(
-        PROPOSITIONS[arguments.groupe], documents, DOSSIER_PDF, sortie
+        fichiers[arguments.groupe], documents, DOSSIER_PDF, sortie
     )
     if not nombre:
         print("Toutes les questions sont validées.")
@@ -326,6 +331,43 @@ def _afficher_fin(journal: Journal) -> None:
         f"{len(appels)} appels du LLM : {sum(a.tokens_lus for a in appels)} tokens "
         f"lus, {sum(a.tokens_ecrits for a in appels)} écrits"
     )
+
+
+def commande_finale(_: argparse.Namespace) -> None:
+    """Compare les quatre concurrents sur les questions cachées."""
+    print("Lecture des documents...")
+    atelier = ouvrir_atelier(
+        Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), FINANCE_CACHE
+    )
+    for resultat in comparer_concurrents(atelier):
+        if isinstance(resultat, Bilan):
+            _afficher_bilan(resultat)
+        else:
+            print(f"Essai {resultat.numero} mesuré", flush=True)
+
+
+def _afficher_bilan(bilan: Bilan) -> None:
+    """Affiche les scores, les duels de l'agent et la décision."""
+    print(f"\n{'Concurrent':16} {'500':>4} {'1000':>5} {'2000':>5}   Réglage")
+    for score in bilan.scores:
+        nombres = score.trouvees
+        print(
+            f"{score.concurrent:16} {nombres[500]:4} {nombres[1000]:5} "
+            f"{nombres[2000]:5}   {score.configuration.nom}"
+        )
+    print()
+    montres = set()
+    for duel in bilan.duels:
+        # Deux lancements avec le même réglage donnent les mêmes duels
+        contenu = (duel.contre, *duel.gagnees, "", *duel.perdues)
+        if contenu in montres:
+            continue
+        montres.add(contenu)
+        print(
+            f"{duel.agent} contre {duel.contre} : {len(duel.gagnees)} gagnées, "
+            f"{len(duel.perdues)} perdues, premier dans {duel.part:.1%} des tirages"
+        )
+    print(f"\n{bilan.verdict}")
 
 
 def commande_recalculer(arguments: argparse.Namespace) -> None:
@@ -571,6 +613,9 @@ def creer_analyseur() -> argparse.ArgumentParser:
         "valider-questions", help="valider les prochaines questions"
     )
     _ajouter_groupe(valider)
+    valider.add_argument(
+        "--cachees", action="store_true", help="valider les questions cachées"
+    )
     valider.set_defaults(fonction=commande_valider_questions)
 
     verifier = commandes.add_parser("verifier", help="refaire le score connu : 36/40")
@@ -650,6 +695,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
         "--api", action="store_true", help="payer avec la clé d'API du fichier .env"
     )
     agent.set_defaults(fonction=commande_agent)
+
+    finale = commandes.add_parser(
+        "finale", help="comparer les quatre concurrents sur les questions cachées"
+    )
+    finale.set_defaults(fonction=commande_finale)
 
     grille = commandes.add_parser("grille", help="lancer les configurations restantes")
     _ajouter_corpus(grille)

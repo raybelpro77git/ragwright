@@ -29,6 +29,8 @@ PROPOSITIONS = {
     "pdf": FICHIER_PROPOSITIONS,
     "finance": Path("data/questions/finance/propositions.jsonl"),
 }
+# Relues par une personne, puis utilisées une seule fois. L'agent ne les voit jamais
+CACHEES = {"finance": Path("data/questions/cachees/finance.jsonl")}
 
 
 @dataclass(frozen=True)

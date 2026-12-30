@@ -44,18 +44,43 @@ def _simplifier(mot: str) -> str:
     return "".join(c for c in mot.lower() if c.isalnum())
 
 
-def _lire_mots(texte: str) -> list[str]:
+def _lire_mots(texte: str, reunir: bool) -> list[str]:
     """Donne les mots simplifiés d'un texte, sans les marques « | » et « # ».
 
-    Un PDF écrit souvent « 1 049,0 » sans vrai espace : le nombre est réuni.
+    Args:
+        texte: Texte à lire.
+        reunir: Vrai pour lire « 1 049,0 » comme un seul mot.
     """
-    texte = MOTIF_MILLIERS.sub("", texte)
+    if reunir:
+        texte = MOTIF_MILLIERS.sub("", texte)
     return [simple for mot in texte.split() if (simple := _simplifier(mot))]
 
 
 def _compter_communs(a: list[str], b: list[str]) -> int:
     """Compte les mots communs à deux listes, avec leurs répétitions."""
     return (Counter(a) & Counter(b)).total()
+
+
+def _trouver_groupe(
+    mots: list[str], cherches: list[str], avant: list[str]
+) -> tuple[float, int, int]:
+    """Trouve les mots voisins qui ressemblent le plus à ceux d'une zone.
+
+    Returns:
+        La note, la place du premier mot et le nombre de mots.
+    """
+    meilleur = (0.0, 0, 0)
+    for debut, mot in enumerate(mots):
+        if mot not in cherches:
+            continue
+        voisins = mots[max(0, debut - MOTS_AVANT) : debut]
+        bonus = _compter_communs(avant, voisins) / (10 * MOTS_AVANT)
+        for longueur in range(max(1, len(cherches) - 2), len(cherches) + 4):
+            communs = _compter_communs(cherches, mots[debut : debut + longueur])
+            # Un groupe trop long touche la ligne voisine
+            note = communs / len(cherches) + bonus - longueur / 1000
+            meilleur = max(meilleur, (note, debut, longueur))
+    return meilleur
 
 
 def situer(page: Page, texte: str, zone: Zone) -> Place | None:
@@ -79,20 +104,16 @@ def situer(page: Page, texte: str, zone: Zone) -> Place | None:
         if (simple := _simplifier(mot["text"]))
     ]
     mots = [simple for simple, _ in places]
-    cherches = _lire_mots(texte[zone.debut : zone.fin])
-    avant = _lire_mots(texte[max(0, zone.debut - 300) : zone.debut])[-MOTS_AVANT:]
-
-    meilleur = (0.0, 0, 0)
-    for debut, mot in enumerate(mots):
-        if mot not in cherches:
-            continue
-        voisins = mots[max(0, debut - MOTS_AVANT) : debut]
-        bonus = _compter_communs(avant, voisins) / (10 * MOTS_AVANT)
-        for longueur in range(max(1, len(cherches) - 2), len(cherches) + 4):
-            communs = _compter_communs(cherches, mots[debut : debut + longueur])
-            # Un groupe trop long touche la ligne voisine
-            note = communs / len(cherches) + bonus - longueur / 1000
-            meilleur = max(meilleur, (note, debut, longueur))
+    precedent = texte[max(0, zone.debut - 300) : zone.debut]
+    # Selon le PDF, « 1 049,0 » est écrit en un ou deux mots : on essaie les deux
+    meilleur = max(
+        _trouver_groupe(
+            mots,
+            _lire_mots(texte[zone.debut : zone.fin], reunir),
+            _lire_mots(precedent, reunir)[-MOTS_AVANT:],
+        )
+        for reunir in (True, False)
+    )
     note, debut, longueur = meilleur
     if note < NOTE_MINIMALE:
         return None
@@ -142,8 +163,8 @@ def _situer_reponse(pages: dict[int, Page], texte: str, zone: Zone) -> dict[int,
 def _dessiner(chemin: Path, document: Document, preuve: Preuve) -> list[dict]:
     """Donne l'image des pages de la preuve, avec ses zones surlignées.
 
-    Raises:
-        ValueError: Si la réponse n'est retrouvée dans aucune page.
+    Sur une page en deux colonnes, le PDF mélange les lignes et la réponse peut rester
+    introuvable. La page est alors montrée sans surlignage, et la personne est prévenue.
     """
     zones = [(preuve.reponse, JAUNE), *((z, BLEU) for z in preuve.contextes)]
     images = []
@@ -153,11 +174,9 @@ def _dessiner(chemin: Path, document: Document, preuve: Preuve) -> list[dict]:
             _situer_reponse(pages, document.texte, preuve.reponse),
             *(_situer_partout(pages, document.texte, z) for z in preuve.contextes),
         ]
-        if not places[0]:
-            raise ValueError(f"Réponse introuvable dans {chemin.name} : {preuve}")
         # Un en-tête est réécrit sur chaque page d'un long tableau : une page n'est
         # montrée que pour une zone qui n'est pas encore visible
-        choisies = set(places[0])
+        choisies = set(places[0]) or set(pages)
         for hauteurs in places[1:]:
             if hauteurs and not choisies & set(hauteurs):
                 choisies.add(min(hauteurs))
@@ -174,7 +193,13 @@ def _dessiner(chemin: Path, document: Document, preuve: Preuve) -> list[dict]:
             tampon = io.BytesIO()
             image.annotated.convert("RGB").save(tampon, "JPEG", quality=80)
             code = base64.b64encode(tampon.getvalue()).decode()
-            images.append({"page": numero, "image": f"data:image/jpeg;base64,{code}"})
+            images.append(
+                {
+                    "page": numero,
+                    "image": f"data:image/jpeg;base64,{code}",
+                    "situee": bool(places[0]),
+                }
+            )
     return images
 
 
