@@ -49,6 +49,16 @@ from ragwright.essais.fichiers import (
 )
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.essais.plan import lister_grille, lister_plan
+from ragwright.essais.recherche import (
+    OBJECTIF,
+    REFERENCE,
+    Methode,
+    Resultat,
+    calculer_part,
+    choisir,
+    est_retenue,
+    lister_methodes,
+)
 from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import Etat
@@ -231,7 +241,16 @@ def _trouver_precedent(configuration: Configuration, fiches: list[Fiche]) -> int
     On préfère les mêmes réglages avec d'autres tableaux, puis avec un autre
     contexte, puis avec une autre taille, puis avec une autre stratégie.
     """
-    ordre_reglages = ("tableaux", "contexte", "taille", "strategie")
+    ordre_reglages = (
+        "tableaux",
+        "contexte",
+        "taille",
+        "strategie",
+        "recherche",
+        "racines",
+        "reranker",
+        "combine",
+    )
     voisins = []
     for fiche in fiches:
         autre = fiche.configuration
@@ -265,6 +284,84 @@ def commande_grille(arguments: argparse.Namespace) -> None:
         afficher_fiche(fiche)
         if fiche.arret:
             raise ValueError(f"L'essai {fiche.numero} a raté un contrôle bloquant")
+
+
+def _lire_resultats(ateliers: dict[str, Atelier]) -> dict[Methode, Resultat]:
+    """Lit les essais de recherche déjà faits sur les deux groupes de documents."""
+    fiches = {
+        nom: {
+            fiche.configuration: fiche
+            for fiche in garder_a_jour(atelier, lire_fiches(atelier.essais))
+        }
+        for nom, atelier in ateliers.items()
+    }
+    resultats: dict[Methode, Resultat] = {}
+    # La fin du plan n'est connue qu'après le début : on relit deux fois
+    for _ in range(2):
+        for methode in lister_methodes(resultats):
+            essais = {nom: fiches[nom].get(methode.appliquer(nom)) for nom in ateliers}
+            if None in essais.values():
+                continue
+            trouvees = {
+                nom: np.array(
+                    [
+                        ligne.etat is Etat.TROUVEE
+                        for ligne in lire_questions(ateliers[nom].essais, fiche.numero)
+                    ],
+                    dtype=np.int64,
+                )
+                for nom, fiche in essais.items()
+            }
+            resultats[methode] = Resultat(
+                trouvees, sum(f.resultats.trouvees[500] for f in essais.values())
+            )
+    return resultats
+
+
+def _afficher_recherches(resultats: dict[Methode, Resultat]) -> None:
+    """Affiche le bilan des essais de recherche et la décision."""
+    print(f"\n{'Recherche':34} {'notices':>8} {'PDF':>4} {'total':>6} {'tirages':>8}")
+    for methode, resultat in resultats.items():
+        notices, pdf = (int(resultat.trouvees[nom].sum()) for nom in ("rcp", "pdf"))
+        fin = ""
+        if methode != REFERENCE:
+            part = calculer_part(resultats[REFERENCE], resultat)
+            verdict = "retenue" if est_retenue(methode, resultats) else "écartée"
+            fin = f"{part:8.1%}  {verdict}"
+        print(f"{methode.nom:34} {notices:8} {pdf:4} {resultat.total:6} {fin}")
+    choix = choisir(resultats)
+    total = resultats[choix].total
+    atteint = "atteint" if total >= OBJECTIF else "pas atteint"
+    print(f"\nRecherche gardée : {choix.nom}, {total} questions trouvées")
+    print(f"Objectif de {OBJECTIF} : {atteint}")
+
+
+def commande_recherche(_: argparse.Namespace) -> None:
+    """Lance les essais de recherche qui manquent, puis applique la règle."""
+    print("Lecture des documents...")
+    modeles = (creer_tokeniseur(), creer_vectoriseur())
+    ateliers = {
+        nom: ouvrir_atelier(Path.cwd(), *modeles, corpus)
+        for nom, corpus in CORPUS.items()
+    }
+    while True:
+        resultats = _lire_resultats(ateliers)
+        restantes = [m for m in lister_methodes(resultats) if m not in resultats]
+        if not restantes:
+            break
+        for nom, atelier in ateliers.items():
+            fiches = garder_a_jour(atelier, lire_fiches(atelier.essais))
+            numeros = {fiche.configuration: fiche.numero for fiche in fiches}
+            configuration = restantes[0].appliquer(nom)
+            if configuration in numeros:
+                continue
+            reference = numeros.get(REFERENCE.appliquer(nom))
+            raison = "Plan de recherche : voir docs/plan-recherche.md"
+            fiche = lancer_essai(atelier, configuration, raison, reference)
+            afficher_fiche(fiche)
+            if fiche.arret:
+                raise ValueError(f"L'essai {fiche.numero} a raté un contrôle bloquant")
+    _afficher_recherches(resultats)
 
 
 def commande_comparer(arguments: argparse.Namespace) -> None:
@@ -383,6 +480,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
     _ajouter_corpus(grille)
     grille.add_argument("--raison", default="Essais du plan", help="pourquoi")
     grille.set_defaults(fonction=commande_grille)
+
+    recherche = commandes.add_parser(
+        "recherche", help="lancer les essais de recherche sur tous les documents"
+    )
+    recherche.set_defaults(fonction=commande_recherche)
 
     comparer = commandes.add_parser("comparer", help="comparer deux essais")
     comparer.add_argument("avant", type=int, help="numéro du premier essai")

@@ -43,14 +43,33 @@ from ragwright.mesure.mesurer import (
     mesurer_question,
     nettoyer_preuves,
 )
+from ragwright.mesure.methodes import Recherche, Reranker
+from ragwright.mesure.mots import classer_par_mots, fusionner
 from ragwright.mesure.recherche import classer_passages
+from ragwright.mesure.rerankers import (
+    MODELES,
+    PASSAGES_RELUS,
+    Relecteur,
+    creer_relecteur,
+    reclasser,
+)
 from ragwright.questions.fichiers import charger_questions
 from ragwright.questions.modele import Question
 
 FICHIER_REPERE = Path("data/documents/repere_passages.jsonl")
 DOSSIER_CACHE = Path("data/cache")
 
-PAQUETS = ("torch", "sentence-transformers", "transformers", "qdrant-client", "numpy")
+PAQUETS = (
+    "torch",
+    "sentence-transformers",
+    "transformers",
+    "qdrant-client",
+    "numpy",
+    "bm25s",
+    "PyStemmer",
+)
+
+Classement = list[tuple[int, float]]
 
 
 @dataclass(frozen=True)
@@ -81,6 +100,8 @@ class Atelier:
         tokeniseur: Donne le début de chaque token d'un texte.
         vectoriseur: Transforme des textes en vecteurs.
         vues: Vues déjà préparées, rangées par façon d'écrire les tableaux.
+        charger: Charge un reranker.
+        relecteurs: Rerankers déjà chargés.
     """
 
     racine: Path
@@ -91,11 +112,19 @@ class Atelier:
     tokeniseur: Callable[[str], list[int]]
     vectoriseur: Vectoriseur
     vues: dict[bool, Vue] = field(default_factory=dict)
+    charger: Callable[[Reranker], Relecteur] = creer_relecteur
+    relecteurs: dict[Reranker, Relecteur] = field(default_factory=dict)
 
     @property
     def essais(self) -> Path:
         """Dossier des fiches de ce corpus."""
         return self.racine / self.corpus.essais
+
+    def preparer_relecteur(self, reranker: Reranker) -> Relecteur:
+        """Donne un reranker, chargé une seule fois."""
+        if reranker not in self.relecteurs:
+            self.relecteurs[reranker] = self.charger(reranker)
+        return self.relecteurs[reranker]
 
     def preparer_vue(self, tableaux: Tableaux) -> Vue:
         """Donne les documents et les questions à utiliser pour un essai.
@@ -176,7 +205,7 @@ def _lire_commit(racine: Path) -> tuple[str, bool]:
         return "inconnu", True
 
 
-def _lire_versions(atelier: Atelier) -> Versions:
+def _lire_versions(atelier: Atelier, reranker: Reranker = Reranker.AUCUN) -> Versions:
     """Note le code, les données, le modèle et les bibliothèques utilisés."""
     commit, code_modifie = _lire_commit(atelier.racine)
     paquets = {}
@@ -194,6 +223,7 @@ def _lire_versions(atelier: Atelier) -> Versions:
         questions=atelier.empreinte_questions,
         modele=f"{MODELE}@{VERSION_MODELE}",
         mesure=VERSION_MESURE,
+        reranker="@".join(MODELES.get(reranker, ())),
         paquets=paquets,
     )
 
@@ -278,7 +308,8 @@ def _resumer(resultats: list[ResultatQuestion]) -> Resultats:
 def _noter_question(
     resultat: ResultatQuestion,
     indexes: list[PassageIndexe],
-    classement: list[tuple[int, float]],
+    classement: Classement,
+    rangs: dict[str, dict[int, int]],
 ) -> FicheQuestion:
     """Remplace les numéros de passages par leurs positions dans les documents."""
 
@@ -292,6 +323,7 @@ def _noter_question(
             zones=[(z.debut, z.fin) for z in indexe.passage.zones],
             contextes=[(z.debut, z.fin) for z in indexe.passage.contextes],
             entetes=[(z.debut, z.fin) for z in indexe.passage.entetes],
+            rangs={nom: r[numero] for nom, r in rangs.items() if numero in r},
         )
 
     return FicheQuestion(
@@ -303,6 +335,86 @@ def _noter_question(
         lus=[noter(numero, i) for i, numero in enumerate(resultat.lus, start=1)],
         meilleur=noter(resultat.meilleur, resultat.place_meilleur),
     )
+
+
+def _chercher(
+    atelier: Atelier,
+    configuration: Configuration,
+    textes: list[str],
+    questions: list[str],
+    durees: dict[str, float],
+) -> tuple[list[Classement], list[dict[str, dict[int, int]]]]:
+    """Classe les passages pour chaque question, étape par étape.
+
+    Args:
+        atelier: Modèles et langue des documents.
+        configuration: Façon de chercher.
+        textes: Texte de chaque passage.
+        questions: Questions posées.
+        durees: Durées de l'essai, complétées par cette fonction.
+
+    Returns:
+        Le classement final de chaque question, et la place de chaque passage à
+        chaque étape. Ces places sont vides avec harrier seul.
+    """
+    etapes: dict[str, list[Classement]] = {}
+    if configuration.recherche is not Recherche.MOTS:
+        debut = time.perf_counter()
+        cache = atelier.racine / DOSSIER_CACHE
+        vecteurs = [
+            vectoriser_avec_cache(liste, consigne, atelier.vectoriseur, cache)
+            for liste, consigne in ((textes, None), (questions, CONSIGNE_QUESTION))
+        ]
+        durees["embeddings"] = time.perf_counter() - debut
+        debut = time.perf_counter()
+        etapes["harrier"] = classer_passages(*vecteurs)
+        durees["recherche"] = time.perf_counter() - debut
+    if configuration.recherche is not Recherche.SENS:
+        debut = time.perf_counter()
+        etapes["bm25"] = classer_par_mots(
+            textes, questions, atelier.corpus.langue, configuration.racines
+        )
+        durees["bm25"] = time.perf_counter() - debut
+    if configuration.recherche is Recherche.FUSION:
+        etapes["fusion"] = [
+            fusionner(sens, mots)
+            for sens, mots in zip(etapes["harrier"], etapes["bm25"], strict=True)
+        ]
+
+    finals = list(etapes.values())[-1]
+    if configuration.recherche is Recherche.MOTS:
+        # Les passages sans aucun mot commun viennent à la fin, avec une note de 0
+        finals = [
+            c + [(i, 0.0) for i in range(len(textes)) if i not in dict(c)]
+            for c in finals
+        ]
+    if configuration.reranker is not Reranker.AUCUN:
+        relire = atelier.preparer_relecteur(configuration.reranker)
+        avant = finals
+        debut = time.perf_counter()
+        finals = [
+            reclasser(question, classement, textes, relire)
+            for question, classement in zip(questions, finals, strict=True)
+        ]
+        durees["reranker"] = time.perf_counter() - debut
+        etapes["reranker"] = [c[:PASSAGES_RELUS] for c in finals]
+        if configuration.combine:
+            finals = [
+                fusionner(recherche[:PASSAGES_RELUS], relus)
+                + recherche[PASSAGES_RELUS:]
+                for recherche, relus in zip(avant, etapes["reranker"], strict=True)
+            ]
+            etapes["combinaison"] = finals
+    if configuration.recherche_de_base:
+        return finals, [{} for _ in questions]
+    rangs = [
+        {
+            nom: {numero: i for i, (numero, _) in enumerate(liste[q], start=1)}
+            for nom, liste in etapes.items()
+        }
+        for q in range(len(questions))
+    ]
+    return finals, rangs
 
 
 def lancer_essai(
@@ -363,30 +475,25 @@ def lancer_essai(
                     PassageIndexe(passage, ecrit, atelier.tokeniseur(ecrit.texte))
                 )
 
-        debut = time.perf_counter()
-        cache = atelier.racine / DOSSIER_CACHE
-        vecteurs_passages = vectoriser_avec_cache(
-            [i.ecrit.texte for i in indexes], None, atelier.vectoriseur, cache
-        )
-        vecteurs_questions = vectoriser_avec_cache(
+        classements, rangs = _chercher(
+            atelier,
+            configuration,
+            [i.ecrit.texte for i in indexes],
             [q.texte for q in vue.questions],
-            CONSIGNE_QUESTION,
-            atelier.vectoriseur,
-            cache,
+            durees,
         )
-        durees["embeddings"] = time.perf_counter() - debut
-
         debut = time.perf_counter()
-        classements = classer_passages(vecteurs_passages, vecteurs_questions)
         mesures = [
             mesurer_question(question, indexes, classement)
             for question, classement in zip(vue.questions, classements, strict=True)
         ]
-        durees["recherche_et_mesure"] = time.perf_counter() - debut
+        durees["mesure"] = time.perf_counter() - debut
         resultats = _resumer(mesures)
         questions = [
-            _noter_question(mesure, indexes, classement)
-            for mesure, classement in zip(mesures, classements, strict=True)
+            _noter_question(mesure, indexes, classement, places)
+            for mesure, classement, places in zip(
+                mesures, classements, rangs, strict=True
+            )
         ]
 
     avant = fiches[precedent].configuration if precedent is not None else None
@@ -397,7 +504,7 @@ def lancer_essai(
         changement=decrire_changement(avant, configuration),
         raison=raison,
         configuration=configuration,
-        versions=_lire_versions(atelier),
+        versions=_lire_versions(atelier, configuration.reranker),
         passages=sum(map(len, decoupage.values())),
         controles=[
             FicheControle(

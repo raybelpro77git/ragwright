@@ -30,6 +30,8 @@ from ragwright.essais.fichiers import (
 )
 from ragwright.essais.modele import REPERE, Configuration, Objectif
 from ragwright.essais.plan import lister_grille
+from ragwright.essais.recherche import Methode
+from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.questions.fichiers import enregistrer_questions
 from ragwright.questions.modele import Preuve, Question, Zone
@@ -258,3 +260,53 @@ def test_grille_reprend_apres_une_correction(atelier):
     assert _trouver_suivante(pdf)[0] != premiere
     corrige = replace(pdf, empreinte_questions="autre")
     assert _trouver_suivante(corrige) == (premiere, [])
+
+
+def test_recherche_notee_etape_par_etape(atelier, objectif):
+    # Faux reranker : le passage le plus court est le meilleur
+    atelier = replace(
+        atelier, charger=lambda _: lambda couples: [-len(t) for _, t in couples]
+    )
+    lancer_essai(atelier, configurer(), "test", None)
+    methode = Methode(Recherche.FUSION, True, Reranker.QWEN)
+    fiche = lancer_essai(atelier, methode.appliquer("rcp"), "test", 1)
+    assert fiche.configuration.nom.endswith("harrier + BM25 (racines) → Qwen")
+    assert "recherche : sens → fusion" in fiche.changement
+    assert fiche.versions.reranker.startswith("Qwen/")
+    (question,) = lire_questions(atelier.essais, 2)
+    assert set(question.meilleur.rangs) == {"harrier", "bm25", "fusion", "reranker"}
+    assert question.meilleur.rangs["reranker"] == question.meilleur.place
+    # Le découpage est jugé seulement avec la recherche de base
+    donnees = preparer_donnees(atelier)
+    assert [essai["part_premier"] for essai in donnees["essais"]] == [1.0, None]
+
+
+def test_bm25_seul_classe_tous_les_passages(atelier, objectif):
+    configuration = configurer().model_copy(update={"recherche": Recherche.MOTS})
+    fiche = lancer_essai(atelier, configuration, "test", None)
+    assert fiche.resultats.questions == 1
+    assert "embeddings" not in fiche.durees
+
+
+def test_combinaison_avec_le_reranker(atelier, objectif):
+    # Le faux reranker met tous les passages à égalité, sauf le bon, qu'il rejette
+    atelier = replace(
+        atelier, charger=lambda _: lambda couples: [-("50" in t) for _, t in couples]
+    )
+    seul = Methode(reranker=Reranker.QWEN)
+    lancer_essai(atelier, seul.appliquer("rcp"), "test", None)
+    lancer_essai(atelier, replace(seul, combine=True).appliquer("rcp"), "test", 1)
+    (question,) = lire_questions(atelier.essais, 2)
+    rangs = question.meilleur.rangs
+    assert set(rangs) == {"harrier", "reranker", "combinaison"}
+    assert rangs["combinaison"] == question.meilleur.place
+    assert question.meilleur.score == pytest.approx(
+        1 / (60 + rangs["harrier"]) + 1 / (60 + rangs["reranker"]), abs=1e-4
+    )
+    with pytest.raises(ValidationError, match="reranker"):
+        Configuration(**(configurer().model_dump() | {"combine": True}))
+
+
+def test_racines_sans_bm25_refusees():
+    with pytest.raises(ValidationError, match="racines"):
+        Configuration(**(configurer().model_dump() | {"racines": True}))

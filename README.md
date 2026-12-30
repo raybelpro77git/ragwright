@@ -2,7 +2,7 @@
 
 Aide un ingénieur IA à construire un RAG (un système qui cherche dans des documents avant de répondre), étape par étape, avec des choix mesurés.
 
-> **La V1 est terminée.** ragwright compare des découpages et explique chaque échec, sur des notices de médicaments et sur des PDF techniques. Il n'y a pas encore d'agent.
+> **La V1.5 est terminée.** ragwright compare des découpages et des recherches, et explique chaque échec, sur des notices de médicaments et sur des PDF techniques. Il n'y a pas encore d'agent.
 
 ## Résultats
 
@@ -21,7 +21,17 @@ Deux autres leçons :
 - **Les tableaux :** recopier leur en-tête quand ils sont coupés garde toutes les réponses compréhensibles, mais le gain de score peut venir du hasard.
 - **La limite du découpage :** avec le réglage retenu, toutes les réponses sont entières. Quand une question échoue encore, c'est à cause de la recherche : elle place d'autres passages avant le bon, qui n'est donc pas lu à temps.
 
-Tous les essais, les limites et les erreurs corrigées sont dans le [rapport de la V0](docs/rapport-v0.md) (notices) et le [rapport de la V1](docs/rapport-v1.md) (PDF).
+**Pour la recherche, un reranker aide probablement, mais pas la recherche par mots exacts.**
+
+| Recherche, avec le même découpage | Questions trouvées sur 232 |
+|---|---|
+| Par le sens (harrier) | 201 |
+| Par le sens et par les mots (BM25) | 194 |
+| **Par le sens, puis 50 passages relus par Qwen** | **210** |
+
+L'objectif était 211, et le gain n'est pas encore certain : il reste à le vérifier sur des questions jamais utilisées.
+
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF) et [V1.5](docs/rapport-recherche.md) (recherche).
 
 ## Premier bloc : le chunking
 
@@ -41,7 +51,7 @@ Les trois premiers points fonctionnent. Le quatrième viendra avec l'agent.
 - [x] **V0 :** lire, découper, contrôler et mesurer, sans agent
 - [x] **V1 :** les PDF techniques avec des tableaux
 - [x] **Avant la V2 :** lire d'autres mises en page avec [Docling](https://github.com/docling-project/docling), en réparant ses tableaux et ses titres
-- [ ] **V1.5 :** tester la recherche par mots exacts (BM25) et le reclassement des passages, car les échecs qui restent viennent de la recherche
+- [x] **V1.5 :** la recherche par mots exacts (BM25) et le reclassement des passages
 - [ ] **V2 :** un agent qui comprend les échecs et propose les essais, puis une aide pour créer les questions d'un nouveau document
 - [ ] **V3 :** une interface pour suivre les résultats, avec un schéma du RAG où l'on suit une question étape par étape
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
@@ -59,7 +69,7 @@ L'agent devra faire mieux que la règle « toujours couper par titres », ou aus
 ## Comment un essai est mesuré
 
 1. **Contrôler :** l'essai s'arrête si du texte est perdu ou si un passage est trop long.
-2. **Chercher :** le modèle `harrier-oss-v1-0.6b` classe tous les passages pour chaque question.
+2. **Chercher :** le modèle `harrier-oss-v1-0.6b` classe tous les passages pour chaque question. Un essai peut y ajouter BM25 ou un reranker.
 3. **Mesurer :** une question est trouvée si la réponse, avec les titres ou l'en-tête nécessaires pour la comprendre, est dans les 1 000 premiers tokens lus.
 4. **Expliquer :** sinon, la réponse a été coupée, a perdu son titre ou est classée trop loin.
 5. **Enregistrer :** réglages, versions et résultats vont dans `essais/`, et une fiche n'est jamais modifiée.
@@ -75,6 +85,7 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright verifier` | Refaire un score connu, 36 sur 40, pour vérifier la mesure |
 | `uv run ragwright essai titres --raison "..."` | Lancer un essai |
 | `uv run ragwright grille` | Lancer les essais du plan qui manquent |
+| `uv run ragwright recherche` | Comparer les recherches sur tous les documents, puis appliquer la règle de décision |
 | `uv run ragwright recalculer` | Refaire les résultats d'une autre façon et montrer les désaccords |
 | `uv run ragwright comparer 20 22` | Comparer deux essais, question par question |
 | `uv run ragwright carte` | Voir chaque question, dans chaque essai |

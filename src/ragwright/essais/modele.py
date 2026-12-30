@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ragwright.decoupage.modele import Contexte, Strategie
 from ragwright.decoupage.tableaux import Tableaux
 from ragwright.mesure.mesurer import Etat
+from ragwright.mesure.methodes import Recherche, Reranker
 
 NOMS_STRATEGIES = {
     Strategie.FIXE: "Taille fixe",
@@ -24,6 +25,20 @@ NOMS_TABLEAUX = {
 }
 
 
+NOMS_RECHERCHES = {
+    Recherche.SENS: "harrier",
+    Recherche.MOTS: "BM25",
+    Recherche.FUSION: "harrier + BM25",
+}
+
+
+NOMS_RERANKERS = {
+    Reranker.AUCUN: "",
+    Reranker.BGE: " → BGE",
+    Reranker.QWEN: " → Qwen",
+}
+
+
 class Modele(BaseModel):
     """Base commune : aucune valeur inconnue, aucune modification après coup."""
 
@@ -31,7 +46,7 @@ class Modele(BaseModel):
 
 
 class Configuration(Modele):
-    """Réglages d'un découpage.
+    """Réglages d'un découpage et de la recherche.
 
     Attributes:
         strategie: Façon de choisir où couper.
@@ -39,12 +54,21 @@ class Configuration(Modele):
         contexte: Ce qui est écrit devant chaque passage.
         tableaux: Façon d'écrire les tableaux. Les fiches de la V0 ne la notaient
             pas : ils étaient laissés tels quels.
+        recherche: Ce qui classe les passages. Avant la V1.5, toujours harrier.
+        racines: Vrai si BM25 réduit les mots à leur racine.
+        reranker: Modèle qui relit les 50 premiers passages.
+        combine: Vrai si l'ordre final fusionne la recherche et le reranker. Faux si
+            le reranker décide seul.
     """
 
     strategie: Strategie
     taille: Literal[128, 256, 512, 1024] | None
     contexte: Contexte
     tableaux: Tableaux = Tableaux.TEL_QUEL
+    recherche: Recherche = Recherche.SENS
+    racines: bool = False
+    reranker: Reranker = Reranker.AUCUN
+    combine: bool = False
 
     @model_validator(mode="after")
     def _verifier_repere(self) -> Self:
@@ -60,14 +84,37 @@ class Configuration(Modele):
             raise ValueError("Il faut une taille : 128, 256, 512 ou 1024")
         return self
 
+    @model_validator(mode="after")
+    def _verifier_recherche(self) -> Self:
+        """Refuse un réglage qui n'aurait aucun effet."""
+        if self.racines and self.recherche is Recherche.SENS:
+            raise ValueError("Les racines ne servent qu'avec BM25")
+        if self.combine and self.reranker is Reranker.AUCUN:
+            raise ValueError("Il faut un reranker pour combiner")
+        return self
+
+    @property
+    def nom_recherche(self) -> str:
+        """Nom de la recherche : "harrier + BM25 (racines) → Qwen"."""
+        racines = " (racines)" if self.racines else ""
+        fin = " combinés" if self.combine else ""
+        nom = NOMS_RECHERCHES[self.recherche] + racines
+        return nom + NOMS_RERANKERS[self.reranker] + fin
+
+    @property
+    def recherche_de_base(self) -> bool:
+        """Dit si la recherche est harrier seul, comme avant la V1.5."""
+        return self.recherche is Recherche.SENS and self.reranker is Reranker.AUCUN
+
     @property
     def nom(self) -> str:
         """Nom à afficher : "Récursif · 256 · nom et titres"."""
+        fin = "" if self.recherche_de_base else f" · {self.nom_recherche}"
         if self.strategie is Strategie.REPERE:
-            return NOMS_STRATEGIES[self.strategie]
+            return NOMS_STRATEGIES[self.strategie] + fin
         contexte = "nom et titres" if self.contexte is Contexte.NOM_ET_TITRES else "nom"
         nom = f"{NOMS_STRATEGIES[self.strategie]} · {self.taille} · {contexte}"
-        return nom + NOMS_TABLEAUX[self.tableaux]
+        return nom + NOMS_TABLEAUX[self.tableaux] + fin
 
 
 REPERE = Configuration(
@@ -80,7 +127,7 @@ class Versions(Modele):
 
     « code_modifie » vaut vrai si du code n'était pas encore dans un commit.
     « mesure » est la version de la règle qui dit si une question est trouvée ; les
-    premières fiches ne la notaient pas.
+    premières fiches ne la notaient pas. « reranker » est vide s'il n'y en a pas.
     """
 
     commit: str
@@ -89,6 +136,7 @@ class Versions(Modele):
     questions: str
     modele: str
     mesure: int = 1
+    reranker: str = ""
     paquets: dict[str, str]
 
 
@@ -151,6 +199,10 @@ class PassageNote(Modele):
 
     Si les lignes des tableaux sont réécrites, les positions sont celles du document
     réécrit.
+
+    « rangs » donne la place du passage à chaque étape de la recherche, par exemple
+    {"harrier": 12, "bm25": 3, "fusion": 5, "reranker": 1}. Une étape manque si elle
+    n'a pas vu le passage. Il est vide pour les essais avec harrier seul.
     """
 
     place: int
@@ -160,6 +212,7 @@ class PassageNote(Modele):
     zones: list[tuple[int, int]]
     contextes: list[tuple[int, int]]
     entetes: list[tuple[int, int]] = []
+    rangs: dict[str, int] = {}
 
 
 class FicheQuestion(Modele):
