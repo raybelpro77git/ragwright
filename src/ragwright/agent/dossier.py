@@ -83,7 +83,10 @@ def _decrire_essai(numero: int, fiche: Fiche, ratees: list[FicheQuestion]) -> st
     """Donne les réglages et les résultats d'un essai."""
     resultats = fiche.resultats
     reglages = ", ".join(
-        f"{nom}={valeur}" for nom, valeur in fiche.configuration.model_dump().items()
+        f"{nom}={valeur}"
+        for nom, valeur in fiche.configuration.model_dump().items()
+        # La boucle ne règle pas la consigne : elle ne la voit que si elle a changé
+        if nom != "consigne" or valeur
     )
     trouvees = ", ".join(
         f"{nombre} à {budget} tokens" for budget, nombre in resultats.trouvees.items()
@@ -134,7 +137,7 @@ def _decrire_passage(note: PassageNote, documents: dict[str, Document]) -> str:
     return f"{tete}\n<passage>\n{ecrire_note(note, documents)}\n</passage>"
 
 
-def _decrire_echec(ligne: FicheQuestion, question: Question, vue: Vue) -> str:
+def decrire_echec(ligne: FicheQuestion, question: Question, vue: Vue) -> str:
     """Montre une question ratée avec les passages lus et le bon passage."""
     preuves = []
     for preuve in question.preuves:
@@ -187,7 +190,7 @@ def ecrire_dossier(
     vue = atelier.preparer_vue(lue.configuration.tableaux)
     questions = {question.identifiant: question for question in vue.questions}
     echecs = [
-        _decrire_echec(ligne, questions[ligne.question], vue)
+        decrire_echec(ligne, questions[ligne.question], vue)
         for ligne in lister_ratees(atelier, lue)
     ]
     faits = len(histoire.fiches) - 1
