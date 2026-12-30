@@ -59,6 +59,7 @@ class Configuration(Modele):
         reranker: Modèle qui relit les 50 premiers passages.
         combine: Vrai si l'ordre final fusionne la recherche et le reranker. Faux si
             le reranker décide seul.
+        consigne: Consigne donnée à Qwen, en entier. Vide pour celle d'origine.
     """
 
     strategie: Strategie
@@ -69,6 +70,7 @@ class Configuration(Modele):
     racines: bool = False
     reranker: Reranker = Reranker.AUCUN
     combine: bool = False
+    consigne: str = ""
 
     @model_validator(mode="after")
     def _verifier_repere(self) -> Self:
@@ -91,6 +93,8 @@ class Configuration(Modele):
             raise ValueError("Les racines ne servent qu'avec BM25")
         if self.combine and self.reranker is Reranker.AUCUN:
             raise ValueError("Il faut un reranker pour combiner")
+        if self.consigne and self.reranker is not Reranker.QWEN:
+            raise ValueError("Seul Qwen lit une consigne")
         return self
 
     @property
@@ -99,7 +103,8 @@ class Configuration(Modele):
         racines = " (racines)" if self.racines else ""
         fin = " combinés" if self.combine else ""
         nom = NOMS_RECHERCHES[self.recherche] + racines
-        return nom + NOMS_RERANKERS[self.reranker] + fin
+        autre = " (autre consigne)" if self.consigne else ""
+        return nom + NOMS_RERANKERS[self.reranker] + autre + fin
 
     @property
     def recherche_de_base(self) -> bool:

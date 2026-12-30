@@ -1,0 +1,12 @@
+{
+  "essai": 24,
+  "personne": {
+    "texte": "Given a question about a financial report, judge whether the passage itself contains the answer. If the question asks for a figure, the passage must give that exact figure, in a table or in the text, not only discuss the topic. The company, the item and the period must match the question.",
+    "traduction": "À partir d'une question sur un rapport financier, dis si le passage contient lui-même la réponse. Si la question demande un chiffre, le passage doit donner ce chiffre exact, dans un tableau ou dans le texte, et pas seulement parler du sujet. L'entreprise, l'élément demandé et la période doivent correspondre à la question.",
+    "date": "2026-12-30T21:42:00+01:00",
+    "analyse": "",
+    "raison": "Qwen doit préférer un passage qui donne le chiffre exact à un texte qui parle du sujet, et vérifier la période.",
+    "appel": null
+  },
+  "agent": null
+}

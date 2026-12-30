@@ -266,7 +266,7 @@ def test_grille_reprend_apres_une_correction(atelier):
 def test_recherche_notee_etape_par_etape(atelier, objectif):
     # Faux reranker : le passage le plus court est le meilleur
     atelier = replace(
-        atelier, charger=lambda _: lambda couples: [-len(t) for _, t in couples]
+        atelier, charger=lambda *_: lambda couples: [-len(t) for _, t in couples]
     )
     lancer_essai(atelier, configurer(), "test", None)
     methode = Methode(Recherche.FUSION, True, Reranker.QWEN)
@@ -292,7 +292,7 @@ def test_bm25_seul_classe_tous_les_passages(atelier, objectif):
 def test_combinaison_avec_le_reranker(atelier, objectif):
     # Le faux reranker met tous les passages à égalité, sauf le bon, qu'il rejette
     atelier = replace(
-        atelier, charger=lambda _: lambda couples: [-("50" in t) for _, t in couples]
+        atelier, charger=lambda *_: lambda couples: [-("50" in t) for _, t in couples]
     )
     seul = Methode(reranker=Reranker.QWEN)
     lancer_essai(atelier, seul.appliquer("rcp"), "test", None)

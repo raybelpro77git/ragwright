@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 
 from ragwright.agent.boucle import creer_boucle, ouvrir_memoire, suivre_boucle
+from ragwright.agent.consignes import comparer_consignes, demander_consigne
 from ragwright.agent.jugement import MINIMUM_JUSTES, creer_page, lire_jugements
 from ragwright.agent.llm import creer_llm, lire_cles
 from ragwright.agent.modele import Journal, Reglages
@@ -341,6 +342,37 @@ def commande_juger(_: argparse.Namespace) -> None:
     creer_page(atelier, jugements, sortie)
     print(f"{len(jugements)} explications à juger : {sortie}")
     webbrowser.open(sortie.as_uri())
+
+
+def commande_consignes(arguments: argparse.Namespace) -> None:
+    """Compare trois consignes pour Qwen, avec le même réglage."""
+    lire_cles(Path.cwd() / ".env")
+    llm = creer_llm(arguments.api)
+    print("Lecture des documents...")
+    atelier = ouvrir_atelier(
+        Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), CORPUS["finance"]
+    )
+    with suivre("consignes", llm) as llm_suivi:
+        consignes = demander_consigne(atelier, llm_suivi)
+    agent = consignes.agent
+    print(f"\nCe que l'agent a vu : {agent.analyse}")
+    print(f"\nSa consigne : {agent.traduction}")
+    print(f"\nSa raison : {agent.raison}\n", flush=True)
+    for resultat in comparer_consignes(atelier, consignes):
+        nombres = resultat.trouvees
+        print(
+            f"Essai {resultat.essai}, consigne {resultat.nom} : "
+            f"{nombres[500]} / {nombres[1000]} / {nombres[2000]} trouvées à "
+            f"500 / 1000 / 2000 tokens ; Qwen met {resultat.premiers} bons passages "
+            "en premier",
+            flush=True,
+        )
+        if resultat.part is not None:
+            print(
+                f"  Gagnées : {', '.join(resultat.gagnees) or 'aucune'} ; perdues : "
+                f"{', '.join(resultat.perdues) or 'aucune'} ; première dans "
+                f"{resultat.part:.1%} des tirages"
+            )
 
 
 def _afficher_fin(journal: Journal) -> None:
@@ -725,6 +757,14 @@ def creer_analyseur() -> argparse.ArgumentParser:
         "finale", help="comparer les quatre concurrents sur les questions cachées"
     )
     finale.set_defaults(fonction=commande_finale)
+
+    consignes = commandes.add_parser(
+        "consignes", help="comparer trois consignes pour le reranker Qwen"
+    )
+    consignes.add_argument(
+        "--api", action="store_true", help="payer avec la clé d'API du fichier .env"
+    )
+    consignes.set_defaults(fonction=commande_consignes)
 
     juger = commandes.add_parser(
         "juger", help="juger des explications de l'agent tirées au sort"

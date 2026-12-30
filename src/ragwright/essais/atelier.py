@@ -101,8 +101,8 @@ class Atelier:
         tokeniseur: Donne le début de chaque token d'un texte.
         vectoriseur: Transforme des textes en vecteurs.
         vues: Vues déjà préparées, rangées par façon d'écrire les tableaux.
-        charger: Charge un reranker.
-        relecteurs: Rerankers déjà chargés.
+        charger: Charge un reranker, avec sa consigne.
+        relecteurs: Rerankers déjà chargés, avec leur consigne.
     """
 
     racine: Path
@@ -113,19 +113,20 @@ class Atelier:
     tokeniseur: Callable[[str], list[int]]
     vectoriseur: Vectoriseur
     vues: dict[bool, Vue] = field(default_factory=dict)
-    charger: Callable[[Reranker], Relecteur] = creer_relecteur
-    relecteurs: dict[Reranker, Relecteur] = field(default_factory=dict)
+    charger: Callable[[Reranker, str], Relecteur] = creer_relecteur
+    relecteurs: dict[tuple[Reranker, str], Relecteur] = field(default_factory=dict)
 
     @property
     def essais(self) -> Path:
         """Dossier des fiches de ce corpus."""
         return self.racine / self.corpus.essais
 
-    def preparer_relecteur(self, reranker: Reranker) -> Relecteur:
-        """Donne un reranker, chargé une seule fois."""
-        if reranker not in self.relecteurs:
-            self.relecteurs[reranker] = self.charger(reranker)
-        return self.relecteurs[reranker]
+    def preparer_relecteur(self, reranker: Reranker, consigne: str) -> Relecteur:
+        """Donne un reranker, chargé une seule fois par consigne."""
+        cle = (reranker, consigne)
+        if cle not in self.relecteurs:
+            self.relecteurs[cle] = self.charger(reranker, consigne)
+        return self.relecteurs[cle]
 
     def preparer_vue(self, tableaux: Tableaux) -> Vue:
         """Donne les documents et les questions à utiliser pour un essai.
@@ -390,7 +391,9 @@ def _chercher(
             for c in finals
         ]
     if configuration.reranker is not Reranker.AUCUN:
-        relire = atelier.preparer_relecteur(configuration.reranker)
+        relire = atelier.preparer_relecteur(
+            configuration.reranker, configuration.consigne
+        )
         avant = finals
         debut = time.perf_counter()
         finals = [

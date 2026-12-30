@@ -18,8 +18,8 @@ MODELES = {
         "e61197ed45024b0ed8a2d74b80b4d909f1255473",
     ),
 }
-# Consigne donnée à Qwen, écrite avant les essais. BGE n'en utilise pas. Elle est en
-# anglais, comme le conseille sa fiche, et la même pour tous les documents
+# Consigne donnée à Qwen si un essai n'en choisit pas une autre. BGE n'en utilise pas.
+# Elle est en anglais, comme le conseille la fiche du modèle
 CONSIGNE_QWEN = (
     "Given a question about technical or medical documentation, "
     "retrieve the passage that contains the answer"
@@ -30,8 +30,12 @@ BATCH_SIZE = 8
 Relecteur = Callable[[list[tuple[str, str]]], list[float]]
 
 
-def creer_relecteur(reranker: Reranker) -> Relecteur:
+def creer_relecteur(reranker: Reranker, consigne: str = "") -> Relecteur:
     """Charge un reranker.
+
+    Args:
+        reranker: Modèle à charger.
+        consigne: Consigne de Qwen. Vide pour garder CONSIGNE_QWEN.
 
     Returns:
         Une fonction qui note des couples (question, passage).
@@ -44,7 +48,7 @@ def creer_relecteur(reranker: Reranker) -> Relecteur:
     options = {}
     if reranker is Reranker.QWEN:
         options = {
-            "prompts": {"ragwright": CONSIGNE_QWEN},
+            "prompts": {"ragwright": consigne or CONSIGNE_QWEN},
             "default_prompt_name": "ragwright",
         }
     modele = CrossEncoder(
