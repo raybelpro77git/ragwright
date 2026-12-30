@@ -154,11 +154,13 @@ def preparer_donnees(atelier: Atelier) -> dict:
                 "part_premier": None,
                 "intervalle": calculer_intervalle(reussites[:, i]),
             }
-        # Le repère a été écrit pour ces documents : il n'est pas un concurrent
+        # Le repère a été écrit pour ces documents : il n'est pas un concurrent. Un
+        # essai avec une autre recherche ne dit rien sur le découpage
         concurrents = [
             i
             for i, fiche in enumerate(comparables)
             if fiche.configuration.strategie is not Strategie.REPERE
+            and fiche.configuration.recherche_de_base
         ]
         if concurrents:
             parts = calculer_parts_premier(reussites[:, concurrents])

@@ -28,6 +28,7 @@ class Corpus:
 
     Attributes:
         nom: Nom utilisé dans les commandes.
+        langue: Langue des documents et des questions, pour BM25.
         lire_documents: Lit les documents, à partir du dossier du projet.
         questions: Fichier des questions de travail.
         essais: Dossier des fiches.
@@ -38,6 +39,7 @@ class Corpus:
     """
 
     nom: str
+    langue: str
     lire_documents: Callable[[Path], list[Document]]
     questions: Path
     essais: Path
@@ -75,6 +77,7 @@ def lire_extraits(racine: Path) -> list[Document]:
 
 RCP = Corpus(
     nom="rcp",
+    langue="french",
     lire_documents=_lire_rcp,
     questions=FICHIER_QUESTIONS,
     essais=DOSSIER_ESSAIS,
@@ -84,6 +87,7 @@ RCP = Corpus(
 )
 PDF = Corpus(
     nom="pdf",
+    langue="english",
     lire_documents=lire_extraits,
     questions=FICHIER_PROPOSITIONS,
     essais=DOSSIER_ESSAIS / "pdf",

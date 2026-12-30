@@ -30,6 +30,8 @@ from ragwright.essais.fichiers import (
 )
 from ragwright.essais.modele import REPERE, Configuration, Objectif
 from ragwright.essais.plan import lister_grille
+from ragwright.essais.recherche import Methode
+from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.questions.fichiers import enregistrer_questions
 from ragwright.questions.modele import Preuve, Question, Zone
@@ -258,3 +260,34 @@ def test_grille_reprend_apres_une_correction(atelier):
     assert _trouver_suivante(pdf)[0] != premiere
     corrige = replace(pdf, empreinte_questions="autre")
     assert _trouver_suivante(corrige) == (premiere, [])
+
+
+def test_recherche_notee_etape_par_etape(atelier, objectif):
+    # Faux reranker : le passage le plus court est le meilleur
+    atelier = replace(
+        atelier, charger=lambda _: lambda couples: [-len(t) for _, t in couples]
+    )
+    lancer_essai(atelier, configurer(), "test", None)
+    methode = Methode(Recherche.FUSION, True, Reranker.QWEN)
+    fiche = lancer_essai(atelier, methode.appliquer("rcp"), "test", 1)
+    assert fiche.configuration.nom.endswith("harrier + BM25 (racines) → Qwen")
+    assert "recherche : sens → fusion" in fiche.changement
+    assert fiche.versions.reranker.startswith("Qwen/")
+    (question,) = lire_questions(atelier.essais, 2)
+    assert set(question.meilleur.rangs) == {"harrier", "bm25", "fusion", "reranker"}
+    assert question.meilleur.rangs["reranker"] == question.meilleur.place
+    # Le découpage est jugé seulement avec la recherche de base
+    donnees = preparer_donnees(atelier)
+    assert [essai["part_premier"] for essai in donnees["essais"]] == [1.0, None]
+
+
+def test_bm25_seul_classe_tous_les_passages(atelier, objectif):
+    configuration = configurer().model_copy(update={"recherche": Recherche.MOTS})
+    fiche = lancer_essai(atelier, configuration, "test", None)
+    assert fiche.resultats.questions == 1
+    assert "embeddings" not in fiche.durees
+
+
+def test_racines_sans_bm25_refusees():
+    with pytest.raises(ValidationError, match="racines"):
+        Configuration(**(configurer().model_dump() | {"racines": True}))
