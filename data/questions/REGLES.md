@@ -39,6 +39,29 @@ Le 30 décembre 2026, après les essais 1 à 14 sur les PDF, Claude a trouvé de
 - L'auteur a dû accepter de nouveau ces deux questions.
 - Les 14 essais ont été refaits avec les nouvelles preuves. Les fiches des anciens essais sont gardées.
 
+## Les questions sur les rapports financiers (V2)
+
+Le fichier `finance/propositions.jsonl` contient les questions de travail sur cinq rapports semestriels de 2026. Elles sont en français, comme les documents. Claude les écrit, et l'auteur les accepte, les corrige ou les refuse avec `uv run ragwright valider-questions --groupe finance`.
+
+**Le hasard choisit l'endroit, puis Claude écrit la question** (échantillonnage stratifié) :
+
+- Le code tire des tableaux et des textes dans chaque rapport (`src/ragwright/questions/tirer.py`, graine 2026). Sans tirage, on choisirait surtout des passages faciles.
+- Chaque rapport donne autant de questions de travail que de questions cachées, avec autant de tableaux que de textes. Un même bloc ne sert pas aux deux lots.
+- Si un endroit ne permet aucune question utile, le suivant le remplace. Il est noté ci-dessous.
+
+Les règles 1 à 8 et 10 restent valables, et deux règles s'ajoutent. Elles ont été fixées le 30 décembre 2026, avant le premier découpage de ces rapports.
+
+11. **La question nomme toujours l'entreprise et, si la réponse en dépend, la période.** Les cinq rapports ont les mêmes tableaux.
+12. **Une réponse arrondie est acceptée si elle répond à la question.** « +11 % » et « +11,0 % » sont la même réponse.
+
+Endroits remplacés :
+
+| Rapport | Page | Raison |
+|---|---|---|
+| Legrand | 8 | Phrase qui annonce seulement un tableau |
+| VINCI | 76 | Phrase type du rapport des commissaires aux comptes |
+| Fnac Darty | 22 | Phrase type sur de nouvelles normes sans effet |
+
 ## Les questions cachées
 
 Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.
@@ -65,5 +88,6 @@ Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agen
 | `cachees/questions.jsonl` | Les 119 questions cachées sur les RCP, avec leurs preuves |
 | `cachees/pdf.jsonl` | Les 40 questions cachées sur les PDF, avec leurs preuves |
 | `pdf/propositions.jsonl` | 80 questions sur les PDF de travail, toutes acceptées par l'auteur |
+| `finance/propositions.jsonl` | 60 questions de travail sur les rapports financiers, toutes acceptées par l'auteur |
 
 Chaque preuve garde l'empreinte de son document. Si le texte change, le chargement est refusé.

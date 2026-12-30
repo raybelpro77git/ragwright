@@ -24,6 +24,10 @@ SOURCES = {
 }
 DOSSIER_EXTRAITS = Path("data/documents/extraits")
 FICHIER_PROPOSITIONS = Path("data/questions/pdf/propositions.jsonl")
+PROPOSITIONS = {
+    "pdf": FICHIER_PROPOSITIONS,
+    "finance": Path("data/questions/finance/propositions.jsonl"),
+}
 
 
 @dataclass(frozen=True)

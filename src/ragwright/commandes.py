@@ -37,7 +37,7 @@ from ragwright.essais.atelier import (
 from ragwright.essais.corpus import (
     CORPUS,
     DOSSIER_EXTRAITS,
-    FICHIER_PROPOSITIONS,
+    PROPOSITIONS,
     RCP,
     SOURCES,
     lire_extraits,
@@ -153,14 +153,17 @@ def commande_lire(arguments: argparse.Namespace) -> None:
     webbrowser.open(sortie.as_uri())
 
 
-def commande_valider_questions(_: argparse.Namespace) -> None:
+def commande_valider_questions(arguments: argparse.Namespace) -> None:
     """Crée la page où une personne valide les prochaines questions."""
     print("Préparation des images...")
     documents = {
-        document.identifiant: document for document in lire_extraits(Path.cwd())
+        document.identifiant: document
+        for document in lire_extraits(Path.cwd(), arguments.groupe)
     }
     sortie = Path.cwd() / "cartes/validation-questions.html"
-    nombre = creer_validation(FICHIER_PROPOSITIONS, documents, DOSSIER_PDF, sortie)
+    nombre = creer_validation(
+        PROPOSITIONS[arguments.groupe], documents, DOSSIER_PDF, sortie
+    )
     if not nombre:
         print("Toutes les questions sont validées.")
         return
@@ -462,8 +465,9 @@ def creer_analyseur() -> argparse.ArgumentParser:
     lire.set_defaults(fonction=commande_lire)
 
     valider = commandes.add_parser(
-        "valider-questions", help="valider les prochaines questions sur les PDF"
+        "valider-questions", help="valider les prochaines questions"
     )
+    _ajouter_groupe(valider)
     valider.set_defaults(fonction=commande_valider_questions)
 
     verifier = commandes.add_parser("verifier", help="refaire le score connu : 36/40")
