@@ -1,0 +1,103 @@
+{
+  "numero": 26,
+  "date": "2026-12-30T08:16:57.183006+01:00",
+  "precedent": 25,
+  "changement": "tableaux : lignes_reecrites → entetes_repetes",
+  "raison": "Plan V1, refait avec deux preuves ajoutées. Pronostic de Rayan : par titres, lignes réécrites",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 512,
+    "contexte": "nom",
+    "tableaux": "entetes_repetes"
+  },
+  "versions": {
+    "commit": "574d86df188caa27778dfd52d9c34f398567a262",
+    "code_modifie": false,
+    "documents": "576be646b0451aa9",
+    "questions": "0f85e8281c6f4b44",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0"
+    }
+  },
+  "passages": 2115,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 1197722,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 2115,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 2115,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 130,
+      "total": 6398,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 1,
+      "total": 8609,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 521,
+      "total": 2115,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 3,
+      "total": 2115,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 24,
+      "total": 2115,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 80,
+    "plafond": 80,
+    "trouvees": {
+      "500": 61,
+      "1000": 72,
+      "2000": 76
+    },
+    "trouvees_sans_titres": {
+      "500": 62,
+      "1000": 72,
+      "2000": 76
+    },
+    "etats": {
+      "trouvee": 72,
+      "trop_loin": 8
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 2.58,
+    "embeddings": 0.01,
+    "recherche_et_mesure": 2.04
+  }
+}

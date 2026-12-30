@@ -1,6 +1,6 @@
 """Crée la carte des résultats à partir des fiches d'essai.
 
-La page contient des textes de RCP : elle reste sur l'ordinateur, dans un
+La page contient les textes des documents : elle reste sur l'ordinateur, dans un
 dossier ignoré par Git.
 """
 
@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 
 from ragwright.decoupage.modele import Strategie
-from ragwright.documents.modele import Document
+from ragwright.decoupage.tableaux import Tableaux
+from ragwright.essais.atelier import Atelier, Vue
 from ragwright.essais.fichiers import lire_fiches, lire_objectif, lire_questions
 from ragwright.essais.modele import NOMS_STRATEGIES, Fiche, FicheQuestion
 from ragwright.mesure.mesurer import BUDGET_PRINCIPAL, Etat
@@ -21,9 +22,7 @@ from ragwright.mesure.tirages import (
     calculer_intervalle,
     calculer_parts_premier,
 )
-from ragwright.questions.modele import Question
 
-FICHIER_CARTE = Path("cartes/carte.html")
 MARQUE_DONNEES = "/*DONNEES*/"
 
 
@@ -53,6 +52,12 @@ def garder_comparables(fiches: list[Fiche]) -> list[Fiche]:
     return sorted(derniers.values(), key=lambda fiche: fiche.numero)
 
 
+def _nommer_vue(fiche: Fiche) -> str:
+    """Dit dans quel texte lire les positions d'un essai."""
+    reecrit = fiche.configuration.tableaux is Tableaux.LIGNES
+    return "lignes" if reecrit else "origine"
+
+
 def _resumer_essai(fiche: Fiche) -> dict:
     """Prépare les informations d'un essai pour la page."""
     return {
@@ -69,6 +74,7 @@ def _resumer_essai(fiche: Fiche) -> dict:
         if fiche.resultats
         else None,
         "comparable": False,
+        "vue": _nommer_vue(fiche),
         "code_modifie": fiche.versions.code_modifie,
     }
 
@@ -84,6 +90,7 @@ def _resumer_question(fiche: FicheQuestion) -> dict:
             note.document,
             note.zones,
             note.contextes,
+            note.entetes,
         ]
 
     return {
@@ -95,16 +102,34 @@ def _resumer_question(fiche: FicheQuestion) -> dict:
     }
 
 
-def preparer_donnees(
-    dossier: Path, documents: dict[str, Document], questions: list[Question]
-) -> dict:
+def _preparer_vue(vue: Vue) -> dict:
+    """Prépare les textes et les preuves où lire les positions des passages."""
+    return {
+        "documents": {
+            nom: {"nom": document.nom, "texte": document.texte}
+            for nom, document in vue.documents.items()
+        },
+        "preuves": {
+            question.identifiant: [
+                {
+                    "document": p.document,
+                    "reponse": [p.reponse.debut, p.reponse.fin],
+                    "contextes": [[z.debut, z.fin] for z in p.contextes],
+                }
+                for p in question.preuves
+            ]
+            for question in vue.questions
+        },
+    }
+
+
+def preparer_donnees(atelier: Atelier) -> dict:
     """Réunit les fiches, les questions et les textes à afficher.
 
     Args:
-        dossier: Dossier des essais.
-        documents: Documents découpés, rangés par identifiant.
-        questions: Questions posées.
+        atelier: Documents, questions et dossier des essais.
     """
+    dossier, questions = atelier.essais, atelier.questions
     fiches = lire_fiches(dossier)
     essais = {fiche.numero: _resumer_essai(fiche) for fiche in fiches}
     comparables = garder_comparables(fiches)
@@ -142,6 +167,10 @@ def preparer_donnees(
                 essais[comparables[i].numero]["part_premier"] = float(part)
                 strategies[NOMS_STRATEGIES[configuration.strategie]] += float(part)
 
+    vues = {"origine": _preparer_vue(atelier.preparer_vue(Tableaux.TEL_QUEL))}
+    if any(_nommer_vue(fiche) == "lignes" for fiche in comparables):
+        vues["lignes"] = _preparer_vue(atelier.preparer_vue(Tableaux.LIGNES))
+
     objectif = lire_objectif(dossier)
     return {
         "budget": BUDGET_PRINCIPAL,
@@ -156,21 +185,11 @@ def preparer_donnees(
                 "type": q.type,
                 "difficulte": q.difficulte,
                 "texte": q.texte,
-                "preuves": [
-                    {
-                        "document": p.document,
-                        "reponse": [p.reponse.debut, p.reponse.fin],
-                        "contextes": [[z.debut, z.fin] for z in p.contextes],
-                    }
-                    for p in q.preuves
-                ],
+                "document": q.preuves[0].document,
             }
             for q in questions
         ],
-        "documents": {
-            nom: {"nom": document.nom, "texte": document.texte}
-            for nom, document in documents.items()
-        },
+        "vues": vues,
     }
 
 

@@ -10,28 +10,35 @@ from pathlib import Path
 import numpy as np
 
 from ragwright.carte.creer import (
-    FICHIER_CARTE,
     creer_carte,
     garder_comparables,
     preparer_donnees,
 )
 from ragwright.decoupage.modele import Contexte, Strategie, ecrire_passage
 from ragwright.decoupage.repere import lire_repere
+from ragwright.decoupage.tableaux import Tableaux
 from ragwright.documents.fichiers import (
     enregistrer_document,
-    lire_document,
     lire_sources,
     verifier_pdf,
 )
-from ragwright.documents.modele import Document, SorteBloc
+from ragwright.documents.modele import SorteBloc
 from ragwright.documents.pdf import lire_pdf
 from ragwright.essais.atelier import (
     DOSSIER_CACHE,
-    DOSSIER_ESSAIS,
     FICHIER_REPERE,
     Atelier,
+    garder_a_jour,
     lancer_essai,
     ouvrir_atelier,
+)
+from ragwright.essais.corpus import (
+    CORPUS,
+    DOSSIER_EXTRAITS,
+    FICHIER_PROPOSITIONS,
+    FICHIER_SOURCES,
+    RCP,
+    lire_extraits,
 )
 from ragwright.essais.fichiers import (
     enregistrer_objectif,
@@ -39,25 +46,24 @@ from ragwright.essais.fichiers import (
     lire_questions,
 )
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
+from ragwright.essais.plan import lister_grille, lister_plan
 from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
-from ragwright.mesure.mesurer import VERSION_MESURE, Etat
+from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
 from ragwright.questions.validation import creer_validation
 
-FICHIER_SOURCES = Path("data/sources_pdf.json")
 DOSSIER_PDF = Path("data/documents/pdf")
-DOSSIER_EXTRAITS = Path("data/documents/extraits")
-FICHIER_PROPOSITIONS = Path("data/questions/pdf/propositions.jsonl")
 FICHIER_QUESTIONS_V1 = Path("data/questions/sources/questions.jsonl")
 
 
-def _ouvrir() -> Atelier:
+def _ouvrir(arguments: argparse.Namespace) -> Atelier:
     """Ouvre l'atelier dans le dossier courant, avec harrier."""
     print("Lecture des documents...")
-    return ouvrir_atelier(Path.cwd(), creer_tokeniseur(), creer_vectoriseur())
+    corpus = CORPUS[arguments.corpus]
+    return ouvrir_atelier(Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), corpus)
 
 
 def afficher_fiche(fiche: Fiche) -> None:
@@ -100,18 +106,12 @@ def commande_extraire(_: argparse.Namespace) -> None:
             print(f"  Titre du sommaire non retrouvé : {titre}")
 
 
-def _lire_extraits() -> list[Document]:
-    """Relit les documents de travail déjà extraits des PDF."""
-    return [
-        lire_document(DOSSIER_EXTRAITS / f"{source.identifiant}.json")
-        for source in lire_sources(FICHIER_SOURCES, "travail")
-    ]
-
-
 def commande_valider_questions(_: argparse.Namespace) -> None:
     """Crée la page où une personne valide les prochaines questions."""
     print("Préparation des images...")
-    documents = {document.identifiant: document for document in _lire_extraits()}
+    documents = {
+        document.identifiant: document for document in lire_extraits(Path.cwd())
+    }
     sortie = Path.cwd() / "cartes/validation-questions.html"
     nombre = creer_validation(FICHIER_PROPOSITIONS, documents, DOSSIER_PDF, sortie)
     if not nombre:
@@ -123,16 +123,16 @@ def commande_valider_questions(_: argparse.Namespace) -> None:
 
 def commande_controler_extraction(_: argparse.Namespace) -> None:
     """Crée la page qui compare des pages de PDF avec leur texte."""
-    documents = _lire_extraits()
+    documents = lire_extraits(Path.cwd())
     sortie = Path.cwd() / "cartes/controle-extraction.html"
     creer_controle(documents, DOSSIER_PDF, sortie)
     print(f"Page écrite : {sortie}")
     webbrowser.open(sortie.as_uri())
 
 
-def commande_verifier(_: argparse.Namespace) -> None:
+def commande_verifier(arguments: argparse.Namespace) -> None:
     """Refait le score connu du premier projet."""
-    atelier = _ouvrir()
+    atelier = _ouvrir(arguments)
     passages = lire_repere(atelier.racine / FICHIER_REPERE, atelier.documents)
     textes = [
         ecrire_passage(atelier.documents[nom], passage).texte
@@ -162,27 +162,31 @@ def commande_essai(arguments: argparse.Namespace) -> None:
             strategie=arguments.strategie,
             taille=arguments.taille,
             contexte=arguments.contexte,
+            tableaux=arguments.tableaux,
         )
     )
     afficher_fiche(
-        lancer_essai(_ouvrir(), configuration, arguments.raison, arguments.precedent)
+        lancer_essai(
+            _ouvrir(arguments), configuration, arguments.raison, arguments.precedent
+        )
     )
 
 
-def commande_recalculer(_: argparse.Namespace) -> None:
+def commande_recalculer(arguments: argparse.Namespace) -> None:
     """Refait les résultats d'une autre façon et montre les désaccords."""
-    atelier = _ouvrir()
-    dossier = atelier.racine / DOSSIER_ESSAIS
-    questions = {question.identifiant: question for question in atelier.questions}
+    atelier = _ouvrir(arguments)
+    dossier = atelier.essais
     total = 0
     desaccords = []
     for fiche in garder_comparables(lire_fiches(dossier)):
+        vue = atelier.preparer_vue(fiche.configuration.tableaux)
+        questions = {question.identifiant: question for question in vue.questions}
         for ligne in lire_questions(dossier, fiche.numero):
             total += 1
             trouvee = retrouver_reponse(
                 questions[ligne.question],
                 ligne,
-                atelier.documents,
+                vue.documents,
                 atelier.tokeniseur,
             )
             if trouvee != (ligne.etat is Etat.TROUVEE):
@@ -192,61 +196,51 @@ def commande_recalculer(_: argparse.Namespace) -> None:
         print(f"  À regarder : {desaccord}")
 
 
-def lister_grille() -> list[Configuration]:
-    """Donne les 18 configurations de la V0 dans l'ordre du plan, puis le repère."""
-    strategies = (Strategie.FIXE, Strategie.RECURSIF, Strategie.TITRES)
-    return [
-        *(
-            Configuration(strategie=strategie, taille=taille, contexte=contexte)
-            for taille in (256, 128, 512)
-            for contexte in Contexte
-            for strategie in strategies
-        ),
-        REPERE,
-    ]
-
-
 def _trouver_precedent(configuration: Configuration, fiches: list[Fiche]) -> int | None:
     """Trouve un essai qui n'a qu'un seul réglage différent.
 
-    On préfère la même stratégie sans les titres, puis la même stratégie avec une
-    autre taille, puis la taille fixe.
+    On préfère les mêmes réglages avec d'autres tableaux, puis avec un autre
+    contexte, puis avec une autre taille, puis avec une autre stratégie.
     """
+    ordre_reglages = ("tableaux", "contexte", "taille", "strategie")
     voisins = []
     for fiche in fiches:
         autre = fiche.configuration
         differences = [
             nom
-            for nom in ("contexte", "taille", "strategie")
+            for nom in ordre_reglages
             if getattr(autre, nom) != getattr(configuration, nom)
         ]
         if len(differences) == 1:
-            ordre = ("contexte", "taille", "strategie").index(differences[0])
+            ordre = ordre_reglages.index(differences[0])
             voisins.append((ordre, fiche.numero))
     return min(voisins)[1] if voisins else None
 
 
+def _trouver_suivante(atelier: Atelier) -> tuple[Configuration, list[Fiche]] | None:
+    """Trouve la prochaine configuration du plan qui n'a pas de résultat."""
+    fiches = garder_a_jour(atelier, lire_fiches(atelier.essais))
+    plan = lister_grille() if atelier.corpus.repere else lister_plan(fiches)
+    faites = {fiche.configuration for fiche in fiches}
+    restantes = [configuration for configuration in plan if configuration not in faites]
+    return (restantes[0], fiches) if restantes else None
+
+
 def commande_grille(arguments: argparse.Namespace) -> None:
-    """Lance toutes les configurations qui n'ont pas encore de résultat."""
-    atelier = _ouvrir()
-    dossier = atelier.racine / DOSSIER_ESSAIS
-    for configuration in lister_grille():
-        # Un essai fait avec une ancienne règle de mesure est à refaire
-        fiches = [
-            fiche
-            for fiche in garder_comparables(lire_fiches(dossier))
-            if fiche.versions.mesure == VERSION_MESURE
-        ]
-        if configuration in {fiche.configuration for fiche in fiches}:
-            continue
+    """Lance toutes les configurations du plan qui n'ont pas encore de résultat."""
+    atelier = _ouvrir(arguments)
+    while suivante := _trouver_suivante(atelier):
+        configuration, fiches = suivante
         precedent = _trouver_precedent(configuration, fiches)
         fiche = lancer_essai(atelier, configuration, arguments.raison, precedent)
         afficher_fiche(fiche)
+        if fiche.arret:
+            raise ValueError(f"L'essai {fiche.numero} a raté un contrôle bloquant")
 
 
 def commande_comparer(arguments: argparse.Namespace) -> None:
     """Compare deux essais, question par question."""
-    dossier = Path.cwd() / DOSSIER_ESSAIS
+    dossier = Path.cwd() / CORPUS[arguments.corpus].essais
     noms = {fiche.numero: fiche.configuration.nom for fiche in lire_fiches(dossier)}
     reussites = []
     for numero in (arguments.avant, arguments.apres):
@@ -274,7 +268,7 @@ def commande_comparer(arguments: argparse.Namespace) -> None:
 
 def commande_objectif(arguments: argparse.Namespace) -> None:
     """Écrit l'objectif de la V1, une seule fois."""
-    dossier = Path.cwd() / DOSSIER_ESSAIS
+    dossier = Path.cwd() / RCP.essais
     objectif = Objectif(
         trouvees=arguments.trouvees,
         essais=arguments.essais,
@@ -289,16 +283,21 @@ def commande_objectif(arguments: argparse.Namespace) -> None:
     )
 
 
-def commande_carte(_: argparse.Namespace) -> None:
+def commande_carte(arguments: argparse.Namespace) -> None:
     """Crée la carte des résultats et l'ouvre dans le navigateur."""
-    atelier = _ouvrir()
-    donnees = preparer_donnees(
-        atelier.racine / DOSSIER_ESSAIS, atelier.documents, atelier.questions
-    )
-    sortie = atelier.racine / FICHIER_CARTE
+    atelier = _ouvrir(arguments)
+    donnees = preparer_donnees(atelier)
+    sortie = atelier.racine / atelier.corpus.carte
     creer_carte(donnees, sortie)
     print(f"Carte écrite : {sortie}")
     webbrowser.open(sortie.as_uri())
+
+
+def _ajouter_corpus(commande: argparse.ArgumentParser) -> None:
+    """Ajoute l'option qui choisit les documents."""
+    commande.add_argument(
+        "--corpus", choices=list(CORPUS), default=RCP.nom, help="documents utilisés"
+    )
 
 
 def creer_analyseur() -> argparse.ArgumentParser:
@@ -320,30 +319,41 @@ def creer_analyseur() -> argparse.ArgumentParser:
     valider.set_defaults(fonction=commande_valider_questions)
 
     verifier = commandes.add_parser("verifier", help="refaire le score connu : 36/40")
-    verifier.set_defaults(fonction=commande_verifier)
+    verifier.set_defaults(fonction=commande_verifier, corpus=RCP.nom)
 
     recalculer = commandes.add_parser(
         "recalculer", help="refaire les résultats d'une autre façon"
     )
+    _ajouter_corpus(recalculer)
     recalculer.set_defaults(fonction=commande_recalculer)
 
     essai = commandes.add_parser("essai", help="lancer un essai")
     essai.add_argument("strategie", type=Strategie, choices=list(Strategie))
-    essai.add_argument("--taille", type=int, choices=(128, 256, 512), default=256)
+    essai.add_argument("--taille", type=int, choices=(128, 256, 512, 1024), default=256)
     essai.add_argument(
         "--contexte", type=Contexte, choices=list(Contexte), default=Contexte.NOM
     )
+    essai.add_argument(
+        "--tableaux",
+        type=Tableaux,
+        choices=list(Tableaux),
+        default=Tableaux.TEL_QUEL,
+        help="façon d'écrire les tableaux",
+    )
+    _ajouter_corpus(essai)
     essai.add_argument("--precedent", type=int, help="numéro de l'essai à comparer")
     essai.add_argument("--raison", required=True, help="pourquoi cet essai")
     essai.set_defaults(fonction=commande_essai)
 
     grille = commandes.add_parser("grille", help="lancer les configurations restantes")
-    grille.add_argument("--raison", default="Grille de la V0", help="pourquoi")
+    _ajouter_corpus(grille)
+    grille.add_argument("--raison", default="Essais du plan", help="pourquoi")
     grille.set_defaults(fonction=commande_grille)
 
     comparer = commandes.add_parser("comparer", help="comparer deux essais")
     comparer.add_argument("avant", type=int, help="numéro du premier essai")
     comparer.add_argument("apres", type=int, help="numéro du second essai")
+    _ajouter_corpus(comparer)
     comparer.set_defaults(fonction=commande_comparer)
 
     objectif = commandes.add_parser("objectif", help="écrire l'objectif de la V1")
@@ -353,6 +363,7 @@ def creer_analyseur() -> argparse.ArgumentParser:
     objectif.set_defaults(fonction=commande_objectif)
 
     carte = commandes.add_parser("carte", help="créer et ouvrir la carte")
+    _ajouter_corpus(carte)
     carte.set_defaults(fonction=commande_carte)
     return analyseur
 

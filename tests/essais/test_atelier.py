@@ -1,20 +1,26 @@
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
 from pydantic import ValidationError
 
 from ragwright.carte.creer import creer_carte, garder_comparables, preparer_donnees
-from ragwright.commandes import _trouver_precedent, lister_grille
+from ragwright.commandes import _trouver_precedent, _trouver_suivante
 from ragwright.decoupage.modele import Contexte, Strategie
 from ragwright.documents.rcp import lire_rcp
 from ragwright.essais.atelier import (
+    FICHIER_REPERE,
+    garder_a_jour,
+    lancer_essai,
+    ouvrir_atelier,
+)
+from ragwright.essais.corpus import (
     DOSSIER_ESSAIS,
     FICHIER_DOCUMENTS,
     FICHIER_QUESTIONS,
-    FICHIER_REPERE,
-    lancer_essai,
-    ouvrir_atelier,
+    PDF,
+    RCP,
 )
 from ragwright.essais.fichiers import (
     enregistrer_essai,
@@ -23,6 +29,7 @@ from ragwright.essais.fichiers import (
     lire_questions,
 )
 from ragwright.essais.modele import REPERE, Configuration, Objectif
+from ragwright.essais.plan import lister_grille
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.questions.fichiers import enregistrer_questions
 from ragwright.questions.modele import Preuve, Question, Zone
@@ -64,7 +71,7 @@ def atelier(tmp_path, tokeniseur):
     preuve = Preuve("1", Zone(debut, debut + 22), (Zone(titre, titre + 10),))
     question = Question("q1", "posologie", None, "Enfant : donner 50 mg", (preuve,))
     enregistrer_questions([question], {"1": document}, tmp_path / FICHIER_QUESTIONS)
-    return ouvrir_atelier(tmp_path, tokeniseur, vectoriser_mots)
+    return ouvrir_atelier(tmp_path, tokeniseur, vectoriser_mots, RCP)
 
 
 @pytest.fixture
@@ -182,9 +189,7 @@ def test_le_repere_n_est_pas_un_concurrent(atelier, objectif):
     chemin.write_text(json.dumps(passage), encoding="utf-8")
     lancer_essai(atelier, configurer(), "test", None)
     lancer_essai(atelier, REPERE, "test", None)
-    donnees = preparer_donnees(
-        atelier.racine / DOSSIER_ESSAIS, atelier.documents, atelier.questions
-    )
+    donnees = preparer_donnees(atelier)
     assert [essai["part_premier"] for essai in donnees["essais"]] == [1.0, None]
     assert donnees["strategies"] == {"Par titres": 1.0}
 
@@ -210,10 +215,46 @@ def test_second_calcul(atelier):
 
 def test_carte(atelier, tmp_path):
     lancer_essai(atelier, configurer(), "test </script>", None)
-    donnees = preparer_donnees(
-        atelier.racine / DOSSIER_ESSAIS, atelier.documents, atelier.questions
-    )
+    donnees = preparer_donnees(atelier)
     creer_carte(donnees, tmp_path / "carte.html")
     page = (tmp_path / "carte.html").read_text(encoding="utf-8")
     assert "test </script>" not in page
     assert page.count("</script>") == 2
+
+
+def test_sans_objectif_pour_les_pdf(atelier):
+    sans_objectif = replace(atelier, corpus=PDF)
+    lancer_essai(sans_objectif, configurer(), "test", None)
+    lancer_essai(sans_objectif, configurer(taille=512), "test", 1)
+    assert len(lire_fiches(atelier.racine / PDF.essais)) == 2
+    # Les essais des deux corpus ne se mélangent pas
+    assert lire_fiches(atelier.essais) == []
+
+
+def test_question_sans_avis_refusee(tmp_path):
+    chemin = tmp_path / PDF.questions
+    chemin.parent.mkdir(parents=True)
+    chemin.write_text('{"id": "p1", "avis": "acceptée"}\n{"id": "p2"}\n', "utf-8")
+    with pytest.raises(ValueError, match="valider d'abord : p2"):
+        PDF.verifier_questions(tmp_path)
+
+
+def test_ancienne_fiche_lue_sans_le_reglage_des_tableaux():
+    ancienne = '{"strategie": "titres", "taille": 256, "contexte": "nom"}'
+    assert Configuration.model_validate_json(ancienne) == configurer()
+
+
+def test_essais_a_refaire_si_les_questions_changent(atelier):
+    fiche = lancer_essai(atelier, configurer(), "test", None)
+    assert garder_a_jour(atelier, [fiche]) == [fiche]
+    corrige = replace(atelier, empreinte_questions="autre")
+    assert garder_a_jour(corrige, [fiche]) == []
+
+
+def test_grille_reprend_apres_une_correction(atelier):
+    pdf = replace(atelier, corpus=PDF)
+    premiere, _ = _trouver_suivante(pdf)
+    lancer_essai(pdf, premiere, "test", None)
+    assert _trouver_suivante(pdf)[0] != premiere
+    corrige = replace(pdf, empreinte_questions="autre")
+    assert _trouver_suivante(corrige) == (premiere, [])

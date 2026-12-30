@@ -21,7 +21,12 @@ def _recoller(document: Document, note: PassageNote) -> str:
     """Réécrit un passage à partir de sa fiche."""
     titres = [document.texte[a:b].strip("#+ ").rstrip(" :") for a, b in note.contextes]
     entete = " > ".join([document.nom, *titres])
-    return SEPARATEUR.join([entete, *(document.texte[a:b] for a, b in note.zones)])
+    zones = [document.texte[a:b] for a, b in note.zones]
+    if note.entetes:
+        zones[0] = "\n".join(
+            [*(document.texte[a:b] for a, b in note.entetes), zones[0]]
+        )
+    return SEPARATEUR.join([entete, *zones])
 
 
 def retrouver_reponse(

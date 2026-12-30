@@ -32,16 +32,28 @@ Les règles 1 à 7 restent valables, et trois règles s'ajoutent. Elles ont ét�
 9. **La question nomme toujours la carte ou la puce**, car plusieurs documents se ressemblent.
 10. **Aucune question ne porte sur un schéma, une image ou une formule**, car l'extraction ne les lit pas ou les abîme.
 
+### Correction faite après les premiers résultats
+
+Le 30 décembre 2026, après les essais 1 à 14 sur les PDF, Claude a trouvé deux preuves oubliées, pour `p048` et `p060` : un passage lu donnait la bonne réponse, mais n'était pas accepté.
+
+- Pour ne pas favoriser un essai, toutes les questions ratées des 14 essais ont été vérifiées, pas seulement celles du meilleur.
+- Rayan a dû accepter de nouveau ces deux questions.
+- Les 14 essais ont été refaits avec les nouvelles preuves. Les fiches des anciens essais sont gardées.
+
 ## Les questions cachées
 
 Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.
 
 - L'agent ne doit jamais lire ce dossier.
 - Aucun réglage ne doit être fait à partir de ses questions ou de ses résultats.
-- Ses documents sont 190 autres RCP, sans aucun médicament commun avec le jeu de travail.
+- `questions.jsonl` porte sur 190 autres RCP, sans aucun médicament commun avec le jeu de travail.
+- `pdf.jsonl` contient 40 questions sur 5 autres PDF Raspberry Pi. Ces PDF ont été ouverts le 30 décembre 2026, une fois le code des tableaux terminé.
 - Les règles ont été appliquées telles quelles, sans être modifiées après lecture de ces questions.
 
-**Limite :** Claude a lu ces questions pour placer leurs preuves, et il aide aussi à écrire le projet. Elles sont cachées à l'agent, pas à ceux qui l'ont construit.
+**Limites :**
+
+- Claude a lu ces questions pour placer leurs preuves, et il aide aussi à écrire le projet. Elles sont cachées à l'agent, pas à ceux qui l'ont construit.
+- Les PDF cachés ressemblent aux PDF de travail : même éditeur, mêmes gabarits, et parfois les mêmes phrases. Un bon résultat ne prouve rien pour des documents très différents.
 
 ## Les fichiers
 
@@ -51,6 +63,8 @@ Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agen
 | `travail.jsonl` | 152 questions pour comparer les découpages |
 | `autre_marque.jsonl` | 24 questions qui citent une autre marque que celle du document : leur échec ne vient pas du découpage |
 | `cachees/source.jsonl` | Questions de lecture du projet rag-medicaments, avec leurs extraits d'origine |
-| `cachees/questions.jsonl` | Les 119 questions cachées, avec leurs preuves |
+| `cachees/questions.jsonl` | Les 119 questions cachées sur les RCP, avec leurs preuves |
+| `cachees/pdf.jsonl` | Les 40 questions cachées sur les PDF, avec leurs preuves |
+| `pdf/propositions.jsonl` | 80 questions sur les PDF de travail, toutes acceptées par Rayan |
 
 Chaque preuve garde l'empreinte de son document. Si le texte change, le chargement est refusé.
