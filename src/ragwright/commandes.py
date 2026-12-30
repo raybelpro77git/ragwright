@@ -61,6 +61,7 @@ from ragwright.essais.recherche import (
     est_retenue,
     lister_methodes,
 )
+from ragwright.essais.regles import Parcours, suivre_regles
 from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import Etat
@@ -236,6 +237,25 @@ def commande_refaire(arguments: argparse.Namespace) -> None:
         afficher_fiche(fiche)
         nombre += 1
     print(f"\n{nombre} essais refaits")
+
+
+def commande_regles(arguments: argparse.Namespace) -> None:
+    """Laisse les règles écrites choisir et lancer leurs essais."""
+    for etape in suivre_regles(_ouvrir(arguments)):
+        if isinstance(etape, Parcours):
+            print(f"\nArrêt : {etape.arret}")
+            print(f"Choix des règles : essai {etape.essai_choisi}")
+            print(f"  {etape.configuration.nom}")
+            continue
+        causes = ", ".join(
+            f"{cause} {nombre}" for cause, nombre in etape.causes.items()
+        )
+        print(f"\nÉchecs de l'essai {etape.base} : {causes}")
+        print(f"  Cause traitée : {etape.cause}")
+        print(f"  Changement : {etape.changement}")
+        print(
+            f"  Essai {etape.essai} : {etape.trouvees} questions trouvées", flush=True
+        )
 
 
 def commande_recalculer(arguments: argparse.Namespace) -> None:
@@ -535,6 +555,12 @@ def creer_analyseur() -> argparse.ArgumentParser:
     )
     _ajouter_corpus(refaire)
     refaire.set_defaults(fonction=commande_refaire)
+
+    regles = commandes.add_parser(
+        "regles", help="laisser les règles écrites choisir leurs essais"
+    )
+    _ajouter_corpus(regles)
+    regles.set_defaults(fonction=commande_regles)
 
     grille = commandes.add_parser("grille", help="lancer les configurations restantes")
     _ajouter_corpus(grille)

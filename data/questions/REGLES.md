@@ -48,6 +48,7 @@ Le fichier `finance/propositions.jsonl` contient les questions de travail sur ci
 - Le code tire des tableaux et des textes dans chaque rapport (`src/ragwright/questions/tirer.py`, graine 2026). Sans tirage, on choisirait surtout des passages faciles.
 - Chaque rapport donne autant de questions de travail que de questions cachées, avec autant de tableaux que de textes. Un même bloc ne sert pas aux deux lots.
 - Si un endroit ne permet aucune question utile, le suivant le remplace. Il est noté ci-dessous.
+- **Les 60 questions cachées seront écrites à la fin**, quand les quatre concurrents auront choisi leur réglage. Claude code aussi les règles et l'agent : s'il connaissait déjà ces questions, il pourrait les avantager sans le vouloir. Le tirage de leurs endroits, lui, ne changera pas.
 
 Les règles 1 à 8 et 10 restent valables, et deux règles s'ajoutent. Elles ont été fixées le 30 décembre 2026, avant le premier découpage de ces rapports.
 
