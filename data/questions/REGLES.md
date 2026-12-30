@@ -23,7 +23,7 @@ Elles ont été fixées le 29 décembre 2026, avant le premier découpage.
 
 ## Les questions sur les PDF (V1)
 
-Le fichier `pdf/propositions.jsonl` contient les questions écrites par Claude à partir des PDF. Elles sont en anglais, comme les documents, avec leur traduction et la réponse attendue. Rayan accepte, corrige ou refuse chaque question avec `uv run ragwright valider-questions` : aucune ne sert à mesurer un découpage avant sa validation. Une question acceptée porte `"avis": "acceptée"` ; une question corrigée repasse devant lui.
+Le fichier `pdf/propositions.jsonl` contient les questions écrites par Claude à partir des PDF. Elles sont en anglais, comme les documents, avec leur traduction et la réponse attendue. L'auteur accepte, corrige ou refuse chaque question avec `uv run ragwright valider-questions` : aucune ne sert à mesurer un découpage avant sa validation. Une question acceptée porte `"avis": "acceptée"` ; une question corrigée repasse devant lui.
 
 Les règles 1 à 7 restent valables, et trois règles s'ajoutent. Elles ont été fixées le 29 décembre 2026, avant le premier découpage de ces PDF.
 
