@@ -36,7 +36,7 @@ Les règles 1 à 7 restent valables, et trois règles s'ajoutent. Elles ont ét�
 Le 30 décembre 2026, après les essais 1 à 14 sur les PDF, Claude a trouvé deux preuves oubliées, pour `p048` et `p060` : un passage lu donnait la bonne réponse, mais n'était pas accepté.
 
 - Pour ne pas favoriser un essai, toutes les questions ratées des 14 essais ont été vérifiées, pas seulement celles du meilleur.
-- Rayan a dû accepter de nouveau ces deux questions.
+- L'auteur a dû accepter de nouveau ces deux questions.
 - Les 14 essais ont été refaits avec les nouvelles preuves. Les fiches des anciens essais sont gardées.
 
 ## Les questions cachées
