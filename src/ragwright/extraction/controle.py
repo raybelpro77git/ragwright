@@ -47,11 +47,13 @@ def choisir_pages(documents: list[Document]) -> list[tuple[str, int]]:
         avec += [(document.identifiant, page) for page in sorted(tableaux)]
         sans += [(document.identifiant, page) for page in sorted(pages - tableaux)]
 
-    nombre_avec = NOMBRE_PAGES * 3 // 4 - len(choix)
-    choix += hasard.sample([p for p in avec if p not in choix], nombre_avec)
-    choix += hasard.sample(
-        [p for p in sans if p not in choix], NOMBRE_PAGES - len(choix)
-    )
+    # Un petit document a moins de pages que demandé
+    def tirer(pages: list[tuple[str, int]], nombre: int) -> list[tuple[str, int]]:
+        libres = [page for page in pages if page not in choix]
+        return hasard.sample(libres, max(0, min(nombre, len(libres))))
+
+    choix += tirer(avec, NOMBRE_PAGES * 3 // 4 - len(choix))
+    choix += tirer(sans, NOMBRE_PAGES - len(choix))
     return choix
 
 

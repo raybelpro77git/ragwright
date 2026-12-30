@@ -22,8 +22,10 @@ from ragwright.documents.fichiers import (
     lire_sources,
     verifier_pdf,
 )
+from ragwright.documents.lecteur_docling import lire_avec_docling
 from ragwright.documents.modele import SorteBloc
 from ragwright.documents.pdf import lire_pdf
+from ragwright.documents.pertes import chercher_pertes
 from ragwright.essais.atelier import (
     DOSSIER_CACHE,
     FICHIER_REPERE,
@@ -55,6 +57,7 @@ from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
 from ragwright.questions.validation import creer_validation
 
+DOSSIER_LUS = Path("data/documents/lus")
 DOSSIER_PDF = Path("data/documents/pdf")
 FICHIER_QUESTIONS_V1 = Path("data/questions/sources/questions.jsonl")
 
@@ -104,6 +107,32 @@ def commande_extraire(_: argparse.Namespace) -> None:
         )
         for titre in manques:
             print(f"  Titre du sommaire non retrouvé : {titre}")
+
+
+def commande_lire(arguments: argparse.Namespace) -> None:
+    """Lit un PDF quelconque et montre ce qui a été compris."""
+    chemin = arguments.pdf
+    if not chemin.exists():
+        raise FileNotFoundError(f"PDF introuvable : {chemin}")
+    nom = arguments.nom or chemin.stem
+    print(f"Lecture de {chemin.name} avec Docling...", flush=True)
+    document = lire_avec_docling(chemin, chemin.stem, nom)
+    enregistrer_document(document, DOSSIER_LUS / f"{chemin.stem}.json")
+
+    sortes = Counter(bloc.sorte for bloc in document.blocs)
+    print(f"  {sortes[SorteBloc.TITRE]} titres, {sortes[SorteBloc.TABLEAU]} tableaux")
+    pertes = chercher_pertes(chemin, document)
+    print(f"  Mots introuvables : {sum(len(perte.mots) for perte in pertes)}")
+    for perte in sorted(pertes, key=lambda p: -len(p.mots))[:5]:
+        exemple = ", ".join(perte.mots[:5])
+        print(
+            f"    page {perte.page} : {len(perte.mots)} sur {perte.total} ({exemple})"
+        )
+
+    sortie = Path.cwd() / f"cartes/lecture-{chemin.stem}.html"
+    creer_controle([document], chemin.parent, sortie)
+    print(f"Page écrite : {sortie}")
+    webbrowser.open(sortie.as_uri())
 
 
 def commande_valider_questions(_: argparse.Namespace) -> None:
@@ -313,6 +342,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
     )
     controler.set_defaults(fonction=commande_controler_extraction)
 
+    lire = commandes.add_parser("lire", help="lire un PDF quelconque avec Docling")
+    lire.add_argument("pdf", type=Path, help="fichier PDF")
+    lire.add_argument("--nom", help="nom écrit devant chaque passage")
+    lire.set_defaults(fonction=commande_lire)
+
     valider = commandes.add_parser(
         "valider-questions", help="valider les prochaines questions sur les PDF"
     )
@@ -375,5 +409,5 @@ def main() -> None:
     arguments = creer_analyseur().parse_args()
     try:
         arguments.fonction(arguments)
-    except (ValueError, FileExistsError, FileNotFoundError) as erreur:
+    except (ValueError, FileExistsError, FileNotFoundError, ImportError) as erreur:
         sys.exit(f"Erreur : {erreur}")
