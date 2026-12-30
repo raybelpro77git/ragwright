@@ -6,7 +6,6 @@ Une **preuve** est l'endroit d'un document qui suffit pour répondre à une ques
 
 1. Le code a proposé des preuves pour chaque question (`src/ragwright/questions/proposer.py`).
 2. Claude, une IA, a relu toutes les questions avec les règles ci-dessous, et a gardé ou corrigé chaque preuve : 229 preuves pour les 176 questions de `travail.jsonl` et `autre_marque.jsonl`, et 126 pour les 119 questions cachées.
-3. Rayan a validé cette organisation, mais n'a pas contrôlé les preuves.
 
 **Limite :** aucune personne, et aucun professionnel de santé, n'a vérifié ces preuves. Elles servent à comparer des découpages, pas à donner un conseil médical.
 
