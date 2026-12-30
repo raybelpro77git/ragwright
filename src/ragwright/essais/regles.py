@@ -15,12 +15,12 @@ from ragwright.decoupage.tableaux import Tableaux
 from ragwright.essais.atelier import (
     Atelier,
     decrire_changement,
-    garder_a_jour,
-    lancer_essai,
+    noter_fiche,
+    obtenir_essai,
 )
-from ragwright.essais.fichiers import lire_fiches, lire_objectif, lire_questions
-from ragwright.essais.modele import Configuration, Fiche, FicheQuestion, Modele
-from ragwright.mesure.mesurer import BUDGET_PRINCIPAL, Etat
+from ragwright.essais.fichiers import lire_objectif, lire_questions
+from ragwright.essais.modele import Configuration, FicheQuestion, Modele
+from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.rerankers import PASSAGES_RELUS
 
@@ -152,29 +152,6 @@ def choisir_remede(
     return None
 
 
-def _noter(fiche: Fiche) -> tuple[int, int]:
-    """Donne le score à 1 000 tokens, puis à 500 pour départager."""
-    trouvees = fiche.resultats.trouvees
-    return trouvees[BUDGET_PRINCIPAL], trouvees[500]
-
-
-def _mesurer(
-    atelier: Atelier, configuration: Configuration, raison: str, base: int | None
-) -> Fiche:
-    """Reprend un essai déjà fait avec les mêmes données, ou le lance.
-
-    Raises:
-        ValueError: Si un contrôle bloquant arrête l'essai.
-    """
-    for fiche in garder_a_jour(atelier, lire_fiches(atelier.essais)):
-        if fiche.configuration == configuration:
-            return fiche
-    fiche = lancer_essai(atelier, configuration, raison, base)
-    if fiche.resultats is None:
-        raise ValueError(f"L'essai {fiche.numero} a raté un contrôle : {fiche.arret}")
-    return fiche
-
-
 def suivre_regles(atelier: Atelier) -> Iterator[Tour | Parcours]:
     """Lance les essais choisis par les règles.
 
@@ -193,13 +170,13 @@ def suivre_regles(atelier: Atelier) -> Iterator[Tour | Parcours]:
     objectif = lire_objectif(atelier.essais)
     if objectif is None:
         raise ValueError("Écris d'abord l'objectif : ragwright objectif")
-    depart = _mesurer(atelier, RECETTE, "Règles : recette de départ", None)
+    depart = obtenir_essai(atelier, RECETTE, "Règles : recette de départ", None)
     fiches = [depart]
     tours: list[Tour] = []
     while True:
         # À égalité, max garde le premier essai
-        meilleure = max(fiches, key=_noter)
-        if _noter(meilleure)[0] >= objectif.trouvees:
+        meilleure = max(fiches, key=noter_fiche)
+        if noter_fiche(meilleure)[0] >= objectif.trouvees:
             arret = "objectif atteint"
             break
         if len(tours) == objectif.essais:
@@ -214,7 +191,7 @@ def suivre_regles(atelier: Atelier) -> Iterator[Tour | Parcours]:
             break
         cause, configuration = choix
         raison = f"Règles, essai {len(tours) + 1} : {cause} ({causes[cause]} échecs)"
-        fiche = _mesurer(atelier, configuration, raison, meilleure.numero)
+        fiche = obtenir_essai(atelier, configuration, raison, meilleure.numero)
         fiches.append(fiche)
         tour = Tour(
             base=meilleure.numero,
@@ -222,7 +199,7 @@ def suivre_regles(atelier: Atelier) -> Iterator[Tour | Parcours]:
             cause=cause,
             changement=decrire_changement(meilleure.configuration, configuration),
             essai=fiche.numero,
-            trouvees=_noter(fiche)[0],
+            trouvees=noter_fiche(fiche)[0],
         )
         tours.append(tour)
         yield tour

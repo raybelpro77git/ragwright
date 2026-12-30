@@ -56,13 +56,14 @@ Les trois premiers points fonctionnent. Le quatrième viendra avec l'agent.
 - [ ] **V3 :** une interface pour suivre les résultats, avec un schéma du RAG où l'on suit une question étape par étape
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
-En V2, trois sources proposeront des découpages, avec le même nombre d'essais :
+En V2, quatre concurrents cherchent le meilleur réglage, sur les mêmes documents et en 5 essais au maximum :
 
-- des réglages déjà prêts ;
-- une personne, qui décrit avec ses mots comment découper ;
-- l'agent, après avoir analysé le document.
+- une recette fixe, en un seul essai ;
+- des règles écrites, sans LLM ;
+- une personne, qui dit avec ses mots ce qu'il faut essayer ;
+- l'agent, qui lit les échecs, propose un essai et explique pourquoi.
 
-L'agent devra faire mieux que la règle « toujours couper par titres », ou aussi bien en expliquant ses choix. Il ne verra jamais les questions.
+L'agent devra faire mieux que la recette et les règles, ou aussi bien en expliquant correctement les échecs. Comme la personne, il lit les questions de travail. Il ne verra jamais les questions cachées, qui serviront à départager les quatre réglages.
 
 **Autre piste :** transformer la question avant de chercher, par exemple avec un dictionnaire, si les résultats montrent que c'est utile.
 

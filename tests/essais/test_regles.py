@@ -105,7 +105,7 @@ def suivre(monkeypatch, tmp_path):
 
         lignes = [noter("trop_loin", {"harrier": 12})]
         but = SimpleNamespace(trouvees=objectif, essais=5)
-        monkeypatch.setattr(regles, "_mesurer", mesurer)
+        monkeypatch.setattr(regles, "obtenir_essai", mesurer)
         monkeypatch.setattr(regles, "lire_objectif", lambda _: but)
         monkeypatch.setattr(regles, "lire_questions", lambda *_: lignes)
         *tours, parcours = suivre_regles(SimpleNamespace(essais=tmp_path))
