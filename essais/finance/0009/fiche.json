@@ -1,0 +1,113 @@
+{
+  "numero": 9,
+  "date": "2026-12-30T18:06:00.185395+01:00",
+  "precedent": 8,
+  "changement": "taille : 512 → 256, tableaux : entetes_repetes → lignes_reecrites, reranker : qwen → bge, combine : False → True",
+  "raison": "Refait après une correction (essai 3). Personne, essai 1 sur 5. Remarque : la recette a du mal avec les tableaux denses. Idée : des lignes réécrites et des passages plus courts pour moins diluer l'information dans un vecteur, et BGE combiné avec la recherche",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 256,
+    "contexte": "nom",
+    "tableaux": "lignes_reecrites",
+    "recherche": "sens",
+    "racines": false,
+    "reranker": "bge",
+    "combine": true
+  },
+  "versions": {
+    "commit": "fc1e7651263d368148da4ef407d268d9b6b434be",
+    "code_modifie": false,
+    "documents": "bd5147d964095cb1",
+    "questions": "c0d14d80afacd5b0",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "reranker": "BAAI/bge-reranker-v2-m3@953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0",
+      "bm25s": "0.3.18",
+      "PyStemmer": "3.2.1"
+    }
+  },
+  "passages": 2072,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 799650,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 2072,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 2072,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 258,
+      "total": 2166,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 2,
+      "total": 2941,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 1514,
+      "total": 2072,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 28,
+      "total": 2072,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 17,
+      "total": 2072,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 60,
+    "plafond": 57,
+    "trouvees": {
+      "500": 48,
+      "1000": 52,
+      "2000": 55
+    },
+    "trouvees_sans_titres": {
+      "500": 48,
+      "1000": 53,
+      "2000": 56
+    },
+    "etats": {
+      "trouvee": 52,
+      "trop_loin": 5,
+      "titre_perdu": 3
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 1.49,
+    "embeddings": 0.01,
+    "recherche": 1.52,
+    "reranker": 13.64,
+    "mesure": 0.01
+  }
+}
