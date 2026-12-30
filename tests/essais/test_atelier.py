@@ -14,6 +14,7 @@ from ragwright.essais.atelier import (
     garder_a_jour,
     lancer_essai,
     ouvrir_atelier,
+    refaire_essais,
 )
 from ragwright.essais.corpus import (
     DOSSIER_ESSAIS,
@@ -310,3 +311,17 @@ def test_combinaison_avec_le_reranker(atelier, objectif):
 def test_racines_sans_bm25_refusees():
     with pytest.raises(ValidationError, match="racines"):
         Configuration(**(configurer().model_dump() | {"racines": True}))
+
+
+def test_refaire_apres_une_correction(atelier, objectif):
+    lancer_essai(atelier, configurer(), "premier", None)
+    lancer_essai(atelier, configurer(taille=512), "second", 1)
+    assert list(refaire_essais(atelier)) == []
+    corrige = replace(atelier, empreinte_questions="autre")
+    premier, second = refaire_essais(corrige)
+    assert (premier.numero, premier.precedent) == (3, None)
+    # La comparaison se fait avec le nouvel essai, pas avec l'ancien
+    assert (second.numero, second.precedent) == (4, 3)
+    assert second.changement == "taille : 256 → 512"
+    assert second.raison == "Refait après une correction (essai 2). second"
+    assert list(refaire_essais(corrige)) == []

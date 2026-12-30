@@ -33,6 +33,7 @@ from ragwright.essais.atelier import (
     garder_a_jour,
     lancer_essai,
     ouvrir_atelier,
+    refaire_essais,
 )
 from ragwright.essais.corpus import (
     CORPUS,
@@ -226,6 +227,15 @@ def commande_essai(arguments: argparse.Namespace) -> None:
             _ouvrir(arguments), configuration, arguments.raison, arguments.precedent
         )
     )
+
+
+def commande_refaire(arguments: argparse.Namespace) -> None:
+    """Refait les essais dont les questions ou les documents ont changé."""
+    nombre = 0
+    for fiche in refaire_essais(_ouvrir(arguments)):
+        afficher_fiche(fiche)
+        nombre += 1
+    print(f"\n{nombre} essais refaits")
 
 
 def commande_recalculer(arguments: argparse.Namespace) -> None:
@@ -519,6 +529,12 @@ def creer_analyseur() -> argparse.ArgumentParser:
     essai.add_argument("--precedent", type=int, help="numéro de l'essai à comparer")
     essai.add_argument("--raison", required=True, help="pourquoi cet essai")
     essai.set_defaults(fonction=commande_essai)
+
+    refaire = commandes.add_parser(
+        "refaire", help="refaire les essais dont les questions ont changé"
+    )
+    _ajouter_corpus(refaire)
+    refaire.set_defaults(fonction=commande_refaire)
 
     grille = commandes.add_parser("grille", help="lancer les configurations restantes")
     _ajouter_corpus(grille)

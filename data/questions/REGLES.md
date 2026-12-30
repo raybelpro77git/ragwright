@@ -71,6 +71,16 @@ Le 30 décembre 2026, après l'essai 1 sur ces rapports, Claude a relu les passa
 - L'essai a été refait avec les nouvelles preuves. La fiche de l'essai 1 est gardée.
 - Cette correction a été faite avant d'écrire l'objectif et avant tout autre réglage.
 
+### Correction faite après les cinq essais de la personne
+
+Le même jour, Claude a relu toutes les questions ratées de ces cinq essais. Deux preuves étaient trop strictes, `f049` et `f057` : elles exigeaient le titre de la section, alors qu'une autre ligne du même tableau dit de quoi il s'agit.
+
+- Pour `f057`, la ligne de total « Excédent Brut d'Exploitation Courant » suffit. Pour `f049`, la ligne « Goodwill constatés au cours de la période » suffit.
+- L'auteur a dû accepter de nouveau ces deux questions.
+- Tous les essais ont été refaits avec `uv run ragwright refaire --corpus finance`. Les anciennes fiches sont gardées.
+- La personne avait déjà choisi son réglage, noté dans `essais/finance/choix.json`.
+- Les échecs des autres concurrents seront relus de la même façon.
+
 ## Les questions cachées
 
 Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agent.
