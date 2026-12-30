@@ -28,6 +28,7 @@ from ragwright.essais.atelier import (
     DOSSIER_CACHE,
     FICHIER_REPERE,
     Atelier,
+    garder_a_jour,
     lancer_essai,
     ouvrir_atelier,
 )
@@ -48,7 +49,7 @@ from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.essais.plan import lister_grille, lister_plan
 from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
-from ragwright.mesure.mesurer import VERSION_MESURE, Etat
+from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
@@ -218,12 +219,7 @@ def _trouver_precedent(configuration: Configuration, fiches: list[Fiche]) -> int
 
 def _trouver_suivante(atelier: Atelier) -> tuple[Configuration, list[Fiche]] | None:
     """Trouve la prochaine configuration du plan qui n'a pas de résultat."""
-    # Un essai fait avec une ancienne règle de mesure est à refaire
-    fiches = [
-        fiche
-        for fiche in garder_comparables(lire_fiches(atelier.essais))
-        if fiche.versions.mesure == VERSION_MESURE
-    ]
+    fiches = garder_a_jour(atelier, lire_fiches(atelier.essais))
     plan = lister_grille() if atelier.corpus.repere else lister_plan(fiches)
     faites = {fiche.configuration for fiche in fiches}
     restantes = [configuration for configuration in plan if configuration not in faites]

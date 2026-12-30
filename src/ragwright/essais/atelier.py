@@ -198,6 +198,24 @@ def _lire_versions(atelier: Atelier) -> Versions:
     )
 
 
+def garder_a_jour(atelier: Atelier, fiches: list[Fiche]) -> list[Fiche]:
+    """Garde les essais finis avec les données et la mesure d'aujourd'hui.
+
+    Un essai fait avec d'autres questions, d'autres documents, un autre modèle ou
+    une ancienne règle de mesure est à refaire.
+    """
+    actuelles = _lire_versions(atelier)
+    return [
+        fiche
+        for fiche in fiches
+        if fiche.resultats
+        and all(
+            getattr(fiche.versions, nom) == getattr(actuelles, nom)
+            for nom in ("documents", "questions", "modele", "mesure")
+        )
+    ]
+
+
 def decrire_changement(avant: Configuration | None, apres: Configuration) -> str:
     """Écrit ce qui a changé entre deux configurations.
 

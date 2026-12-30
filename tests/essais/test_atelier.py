@@ -6,10 +6,15 @@ import pytest
 from pydantic import ValidationError
 
 from ragwright.carte.creer import creer_carte, garder_comparables, preparer_donnees
-from ragwright.commandes import _trouver_precedent
+from ragwright.commandes import _trouver_precedent, _trouver_suivante
 from ragwright.decoupage.modele import Contexte, Strategie
 from ragwright.documents.rcp import lire_rcp
-from ragwright.essais.atelier import FICHIER_REPERE, lancer_essai, ouvrir_atelier
+from ragwright.essais.atelier import (
+    FICHIER_REPERE,
+    garder_a_jour,
+    lancer_essai,
+    ouvrir_atelier,
+)
 from ragwright.essais.corpus import (
     DOSSIER_ESSAIS,
     FICHIER_DOCUMENTS,
@@ -237,3 +242,19 @@ def test_question_sans_avis_refusee(tmp_path):
 def test_ancienne_fiche_lue_sans_le_reglage_des_tableaux():
     ancienne = '{"strategie": "titres", "taille": 256, "contexte": "nom"}'
     assert Configuration.model_validate_json(ancienne) == configurer()
+
+
+def test_essais_a_refaire_si_les_questions_changent(atelier):
+    fiche = lancer_essai(atelier, configurer(), "test", None)
+    assert garder_a_jour(atelier, [fiche]) == [fiche]
+    corrige = replace(atelier, empreinte_questions="autre")
+    assert garder_a_jour(corrige, [fiche]) == []
+
+
+def test_grille_reprend_apres_une_correction(atelier):
+    pdf = replace(atelier, corpus=PDF)
+    premiere, _ = _trouver_suivante(pdf)
+    lancer_essai(pdf, premiere, "test", None)
+    assert _trouver_suivante(pdf)[0] != premiere
+    corrige = replace(pdf, empreinte_questions="autre")
+    assert _trouver_suivante(corrige) == (premiere, [])
