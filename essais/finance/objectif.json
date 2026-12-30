@@ -1,0 +1,10 @@
+{
+  "trouvees": 54,
+  "essais": 5,
+  "raison": "Récupérer la moitié des 12 questions ratées par la recette fixe (48 sur 60). Avec 6 questions de plus, le gain dépasse 90 % des tirages dans tous les cas",
+  "date": "2026-12-30T16:20:45.734619+01:00",
+  "essais_connus": [
+    1,
+    2
+  ]
+}
