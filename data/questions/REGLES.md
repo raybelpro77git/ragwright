@@ -2,7 +2,7 @@
 
 Une **preuve** est l'endroit d'un document qui suffit pour répondre à une question : une réponse, et les contextes sans lesquels elle serait trompeuse. Une seule preuve suffit pour répondre.
 
-## Qui a fait quoi
+## Qui a fait quoi, pour les questions sur les médicaments
 
 1. Le code a proposé des preuves pour chaque question (`src/ragwright/questions/proposer.py`).
 2. Claude, une IA, a relu toutes les questions avec les règles ci-dessous, et a gardé ou corrigé chaque preuve : 229 preuves pour les 176 questions de `travail.jsonl` et `autre_marque.jsonl`, et 126 pour les 119 questions cachées.
@@ -64,6 +64,6 @@ Le dossier `cachees/` sert une seule fois, à la fin de la V1, pour juger l'agen
 | `cachees/source.jsonl` | Questions de lecture du projet rag-medicaments, avec leurs extraits d'origine |
 | `cachees/questions.jsonl` | Les 119 questions cachées sur les RCP, avec leurs preuves |
 | `cachees/pdf.jsonl` | Les 40 questions cachées sur les PDF, avec leurs preuves |
-| `pdf/propositions.jsonl` | 80 questions sur les PDF de travail, toutes acceptées par Rayan |
+| `pdf/propositions.jsonl` | 80 questions sur les PDF de travail, toutes acceptées par l'auteur |
 
 Chaque preuve garde l'empreinte de son document. Si le texte change, le chargement est refusé.

@@ -3,7 +3,7 @@
   "date": "2026-12-30T08:01:10.572566+01:00",
   "precedent": 9,
   "changement": "taille : 512 → 1024",
-  "raison": "Plan V1. Pronostic de Rayan : par titres, lignes réécrites",
+  "raison": "Plan V1. Pronostic de l'auteur : par titres, lignes réécrites",
   "configuration": {
     "strategie": "titres",
     "taille": 1024,

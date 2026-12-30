@@ -3,7 +3,7 @@
   "date": "2026-12-30T08:16:51.412127+01:00",
   "precedent": 23,
   "changement": "contexte : nom_et_titres → nom",
-  "raison": "Plan V1, refait avec deux preuves ajoutées. Pronostic de Rayan : par titres, lignes réécrites",
+  "raison": "Plan V1, refait avec deux preuves ajoutées. Pronostic de l'auteur : par titres, lignes réécrites",
   "configuration": {
     "strategie": "titres",
     "taille": 512,
