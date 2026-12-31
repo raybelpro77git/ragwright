@@ -99,7 +99,7 @@ from ragwright.essais.recherche import (
     lister_methodes,
 )
 from ragwright.essais.regles import Parcours, suivre_regles
-from ragwright.essais.titres import comparer_niveaux
+from ragwright.essais.titres import comparer_niveaux, prendre_miennes
 from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import Etat
@@ -550,7 +550,15 @@ def _afficher_bilan(bilan: Bilan) -> None:
 
 def commande_niveaux(arguments: argparse.Namespace) -> None:
     """Compare les niveaux de titres de la lecture et ceux de la taille."""
-    for resultat in comparer_niveaux(_ouvrir(arguments)):
+    corpus = CORPUS[arguments.corpus]
+    print("Lecture des documents...")
+    atelier = ouvrir_atelier(
+        Path.cwd(),
+        creer_tokeniseur(),
+        creer_vectoriseur(),
+        prendre_miennes(corpus) if arguments.miennes else corpus,
+    )
+    for resultat in comparer_niveaux(atelier, corpus.essais):
         if isinstance(resultat, Fiche):
             nombres = resultat.resultats
             print(
@@ -918,6 +926,9 @@ def creer_analyseur() -> argparse.ArgumentParser:
         choices=sorted(set(CACHEES) & set(CORPUS)),
         required=True,
         help="documents utilisés",
+    )
+    niveaux.add_argument(
+        "--miennes", action="store_true", help="mesurer avec les questions de `ajouter`"
     )
     niveaux.set_defaults(fonction=commande_niveaux)
 

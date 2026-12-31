@@ -2,10 +2,13 @@
 
 import json
 from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 
 from ragwright.essais.atelier import Atelier, obtenir_essai
+from ragwright.essais.corpus import Corpus
 from ragwright.essais.fichiers import lire_questions
 from ragwright.essais.modele import Configuration, Fiche, Modele, Niveaux
 from ragwright.mesure.mesurer import Etat
@@ -34,13 +37,28 @@ class Ecart(Modele):
         return [q for q in self.gagnees if q in self.titres_perdus]
 
 
-def comparer_niveaux(atelier: Atelier) -> Iterator[Fiche | Ecart]:
+def prendre_miennes(corpus: Corpus) -> Corpus:
+    """Donne le corpus d'un projet avec les questions écrites par la personne."""
+    return replace(
+        corpus,
+        nom=f"{corpus.nom}-miennes",
+        questions=corpus.questions.parent / "miennes/questions.jsonl",
+        essais=corpus.essais / "miennes",
+        objectif=False,
+    )
+
+
+def comparer_niveaux(atelier: Atelier, origine: Path) -> Iterator[Fiche | Ecart]:
     """Mesure le réglage choisi par l'agent, avec chaque origine des niveaux.
+
+    Args:
+        atelier: Documents et questions de la mesure.
+        origine: Dossier des essais où l'agent a choisi son réglage.
 
     Yields:
         La fiche de l'ancienne lecture, celle des niveaux par taille, puis l'écart.
     """
-    chemin = atelier.essais / "agent/auto-1.json"
+    chemin = atelier.racine / origine / "agent/auto-1.json"
     journal = json.loads(chemin.read_text(encoding="utf-8"))
     base = Configuration(**journal["configuration"])
     etats = []

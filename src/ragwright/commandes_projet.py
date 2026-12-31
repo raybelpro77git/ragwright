@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 from ragwright.agent.llm import creer_llm, lire_cles, traiter_ensemble
-from ragwright.agent.preuves import Recherche, chercher_tout
+from ragwright.agent.preuves import Recherche, chercher_places, chercher_tout
 from ragwright.agent.questions import (
     Brouillon,
     Relecture,
@@ -24,7 +24,7 @@ from ragwright.documents.fichiers import (
     lire_sources,
     verifier_pdf,
 )
-from ragwright.documents.modele import Document, SorteBloc
+from ragwright.documents.modele import Bloc, Document, SorteBloc
 from ragwright.documents.pertes import chercher_pertes
 from ragwright.essais.atelier import Atelier
 from ragwright.essais.corpus import (
@@ -45,14 +45,21 @@ from ragwright.questions.avis import (
     est_intacte,
     lire_avis,
     lire_corrections,
-    ouvrir_site,
 )
-from ragwright.questions.candidats import chercher_candidats
+from ragwright.questions.candidats import (
+    chercher_candidats,
+    choisir_nombres,
+    lire_nombres,
+)
+from ragwright.questions.ecrites import QuestionEcrite, creer_formulaire, lire_ecrites
 from ragwright.questions.modele import Preuve, Question, Zone
+from ragwright.questions.site import PORT, ouvrir_site
 from ragwright.questions.tirer import LOTS
 from ragwright.questions.validation import dessiner, trouver_suites
 
+A_VALIDER = "creation/a-valider.jsonl"
 FICHIERS = {"travail": "questions.jsonl", "cache": "cachees.jsonl"}
+MIENNES = "miennes"
 
 
 def commande_creer_projet(arguments: argparse.Namespace) -> None:
@@ -303,9 +310,11 @@ def _ecrire_lignes(chemin: Path, fiches: list[dict]) -> None:
 def commande_valider(arguments: argparse.Namespace) -> None:
     """Ouvre le site où une personne valide les questions d'un projet."""
     projet = lire_projet(Path.cwd(), arguments.projet)
-    chemin = projet.dossier / "creation/a-valider.jsonl"
+    dossier = projet.dossier / MIENNES if arguments.miennes else projet.dossier
+    chemin = dossier / ("a-valider.jsonl" if arguments.miennes else A_VALIDER)
     if not chemin.exists():
-        raise ValueError(f"Lance d'abord : ragwright proposer --projet {projet.nom}")
+        avant = "ajouter" if arguments.miennes else "proposer"
+        raise ValueError(f"Lance d'abord : ragwright {avant} --projet {projet.nom}")
     lignes = chemin.read_text(encoding="utf-8").splitlines()
     fiches = {fiche["id"]: fiche for fiche in map(json.loads, lignes)}
     documents = {d.identifiant: d for d in lire_extraits(Path.cwd(), projet.nom)}
@@ -337,12 +346,15 @@ def commande_valider(arguments: argparse.Namespace) -> None:
             "preuves": preuves,
         }
 
-    chemin_avis = projet.dossier / "avis.jsonl"
+    chemin_avis = dossier / "avis.jsonl"
     serveur = creer_serveur(
         [{"id": nom} for nom in fiches], detailler, chemin_avis, arguments.port
     )
     ouvrir_site(serveur)
-    resumer_avis(projet, fiches, chemin_avis)
+    if arguments.miennes:
+        resumer_miennes(fiches, chemin_avis)
+    else:
+        resumer_avis(projet, fiches, chemin_avis)
 
 
 def resumer_avis(projet: Projet, fiches: dict[str, dict], chemin: Path) -> None:
@@ -388,6 +400,131 @@ def resumer_avis(projet: Projet, fiches: dict[str, dict], chemin: Path) -> None:
         )
 
 
+def resumer_miennes(fiches: dict[str, dict], chemin: Path) -> None:
+    """Enregistre les questions de la personne qui ont été acceptées."""
+    avis = {nom: a for nom, a in lire_avis(chemin).items() if nom in fiches}
+    prets = [
+        {
+            cle: valeur
+            for cle, valeur in appliquer_avis(fiches[nom], a).items()
+            if cle not in ("lot", "doutes")
+        }
+        for nom, a in sorted(avis.items())
+        if a.avis == "acceptée"
+    ]
+    _ecrire_lignes(chemin.parent / "questions.jsonl", prets)
+    compte = Counter(a.avis for a in avis.values())
+    print(
+        f"\nJugées : {len(avis)} sur {len(fiches)}"
+        f"\nPrêtes : {len(prets)}"
+        f"\nÀ revoir : {compte['à corriger']} ; refusées : {compte['refusée']}"
+        f"\nTemps passé : {compter_secondes(chemin) / 60:.0f} min"
+    )
+
+
+def commande_ajouter(arguments: argparse.Namespace) -> None:
+    """Laisse une personne écrire ses questions, puis cherche leurs preuves."""
+    projet = lire_projet(Path.cwd(), arguments.projet)
+    documents = {d.identifiant: d for d in lire_extraits(Path.cwd(), projet.nom)}
+    dossier = projet.dossier / MIENNES
+    if not arguments.sans_page:
+        choix = [
+            {
+                "id": d.identifiant,
+                "nom": d.nom,
+                "pages": max(b.page_fin or b.page or 1 for b in d.blocs),
+            }
+            for d in documents.values()
+        ]
+        ouvrir_site(
+            creer_formulaire(
+                choix, DOSSIER_PDF, dossier / "ecrites.jsonl", arguments.port
+            )
+        )
+    ecrites = lire_ecrites(dossier / "ecrites.jsonl")
+    if not ecrites:
+        print("Aucune question écrite.")
+        return
+    recherche = Etape(dossier / "preuves.jsonl", Recherche)
+    faites = {r.question for r in recherche.faits}
+    reste = [q for q in ecrites if q.id not in faites]
+    if reste:
+        lire_cles(Path.cwd() / ".env")
+        llm = creer_llm(arguments.api)
+        print(f"\nRecherche des passages pour {len(reste)} questions...", flush=True)
+        candidats = chercher_candidats(
+            _ouvrir_sans_questions(projet, documents),
+            [
+                (Question(q.id, "texte", "personne", q.question, ()), q.attendu)
+                for q in reste
+            ],
+            [(q.document, q.page) for q in reste],
+        )
+        print("Recherche des preuves avec Claude", flush=True)
+        for resultat in traiter_ensemble(
+            lambda t: chercher_places(llm, *t, documents),
+            list(zip(reste, candidats, strict=True)),
+        ):
+            recherche.ajouter(resultat)
+            nombre = len(resultat.proposees)
+            print(f"  {resultat.question} : {nombre} endroit(s)", flush=True)
+    trouvees = {r.question: r for r in recherche.faits}
+    fiches = [preparer_fiche(q, trouvees[q.id], documents) for q in ecrites]
+    _ecrire_lignes(dossier / "a-valider.jsonl", [f for f in fiches if f["preuves"]])
+    sans = [f["id"] for f in fiches if not f["preuves"]]
+    print(f"\n{len(fiches) - len(sans)} questions à valider")
+    for q in ecrites:
+        if q.id in sans:
+            print(f"Sans preuve, à écrire autrement : {q.question}")
+    print(
+        f"Pour les valider : uv run ragwright valider --projet {projet.nom} --miennes"
+    )
+
+
+def preparer_fiche(
+    ecrite: QuestionEcrite, recherche: Recherche, documents: dict[str, Document]
+) -> dict:
+    """Prépare une question écrite par une personne pour la page de validation."""
+
+    def lire_bloc(preuve: dict) -> Bloc:
+        blocs = documents[preuve["document"]].blocs
+        return next(b for b in blocs if b.debut <= preuve["reponse"][0] < b.fin)
+
+    def est_sur_la_page(preuve: dict) -> bool:
+        bloc = lire_bloc(preuve)
+        return preuve["document"] == ecrite.document and (
+            bloc.page is not None
+            and bloc.page <= ecrite.page <= (bloc.page_fin or bloc.page)
+        )
+
+    preuves = [p.model_dump(mode="json") for p in recherche.proposees]
+    preuves.sort(key=lambda p: not est_sur_la_page(p))
+    doutes = []
+    if preuves and not est_sur_la_page(preuves[0]):
+        doutes.append(f"Aucune preuve n'a été trouvée à la page {ecrite.page}.")
+    texte = " ".join(
+        documents[p["document"]].texte[slice(*zone)]
+        for p in preuves
+        for zone in (p["reponse"], *p["contextes"])
+    )
+    absents = choisir_nombres(ecrite.attendu) - lire_nombres(texte)
+    if preuves and absents:
+        doutes.append(f"Ces nombres ne sont dans aucune preuve : {sorted(absents)}.")
+    tableau = preuves and lire_bloc(preuves[0]).sorte is SorteBloc.TABLEAU
+    return {
+        "id": ecrite.id,
+        "lot": "personne",
+        "type": "tableau" if tableau else "texte",
+        "difficulte": "personne",
+        "question": ecrite.question,
+        "attendu": ecrite.attendu,
+        "preuves": [
+            p | {"empreinte": documents[p["document"]].empreinte} for p in preuves
+        ],
+        "doutes": doutes,
+    }
+
+
 def ajouter_commandes(commandes: argparse._SubParsersAction) -> None:
     """Ajoute les commandes des projets à la ligne de commande."""
     creer = commandes.add_parser(
@@ -417,9 +554,25 @@ def ajouter_commandes(commandes: argparse._SubParsersAction) -> None:
     )
     proposer.set_defaults(fonction=commande_proposer)
 
+    ajouter = commandes.add_parser(
+        "ajouter", help="écrire ses propres questions pour un projet"
+    )
+    ajouter.add_argument("--projet", required=True)
+    ajouter.add_argument(
+        "--sans-page", action="store_true", help="reprendre la recherche des preuves"
+    )
+    ajouter.add_argument(
+        "--api", action="store_true", help="payer avec la clé d'API du fichier .env"
+    )
+    ajouter.add_argument("--port", type=int, default=PORT)
+    ajouter.set_defaults(fonction=commande_ajouter)
+
     valider = commandes.add_parser(
         "valider", help="valider les questions d'un projet dans le navigateur"
     )
     valider.add_argument("--projet", required=True)
-    valider.add_argument("--port", type=int, default=8765)
+    valider.add_argument(
+        "--miennes", action="store_true", help="valider les questions que tu as écrites"
+    )
+    valider.add_argument("--port", type=int, default=PORT)
     valider.set_defaults(fonction=commande_valider)

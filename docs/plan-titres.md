@@ -68,3 +68,24 @@ La nouvelle lecture devient le choix par défaut des nouveaux projets si les obj
 Le code peut déjà dire si un passage contient la réponse avec tous ses titres, sans lancer de modèle. Sur l'assurance, 3 des 8 questions au titre perdu sont réparées (`q087`, `q097`, `q099`). **L'objectif 2, qui est de 4, ne pourra donc pas être atteint.**
 
 Les 5 autres ne manquent pas seulement d'un titre. Il leur manque aussi une phrase ou une ligne écrite dans une autre partie, comme « Cette garantie vous est acquise si vous avez souscrit une formule… ».
+
+## Résultats de la deuxième et de la troisième mesure
+
+31 décembre 2026.
+
+| | Ancienne lecture | Niveaux par taille |
+|---|---|---|
+| Assurance, trouvées sur 30 | 20 | **21** |
+| Assurance, le découpage permet au mieux | 22 | **25** |
+| Finance, trouvées sur 60 | 54 | 54 |
+
+- **Objectif 2 raté :** 3 des 8 questions au titre perdu sont récupérées (`q087`, `q097`, `q099`), il en fallait 4. Et 2 questions sont perdues (`q088`, `q093`) : leur bon passage est maintenant classé trop loin.
+- **Objectif 3 atteint :** aucune question gagnée ni perdue sur la finance.
+
+D'après la règle, les niveaux par taille ne deviennent donc pas le choix par défaut. Ils restent un réglage que l'on peut choisir.
+
+**Ce que l'on apprend :** plus de titres aident à comprendre un passage, mais peuvent gêner son classement. Des passages voisins portent alors les mêmes titres, et se ressemblent davantage. C'est une explication possible, qui n'est pas encore vérifiée.
+
+## Les questions neuves
+
+La personne écrit une vingtaine de questions avec la page où elle a lu la réponse. Claude lit tous les passages de cette page, en plus de ceux trouvés par la recherche. Sans cela, une réponse que la recherche ne trouve pas serait oubliée, et le score serait trop bon. La personne valide ensuite chaque preuve.
