@@ -61,3 +61,28 @@ La commande `juger-oublis` en tire 10. Une personne voit la page du PDF, puis ch
 Claude ne donne pas son avis avant celui de la personne.
 
 **Une erreur corrigée dans l'affichage :** le premier bilan disait `fc013` et `p048` « ratées ». Le code regardait si la question avait toutes ses preuves, au lieu de regarder l'oubli lui-même. Ces deux oublis étaient bien retrouvés ; d'autres preuves de ces questions manquaient.
+
+## Le parcours complet, sur un nouveau document
+
+Écrit le 31 décembre 2026, avant d'écrire la première question.
+
+**Le document :** les conditions générales d'une assurance habitation (Sogessur, 64 pages). Claude l'a choisi pour ses pièges réalistes : des garanties qui changent selon la formule, et des listes « garanti » et « exclu » qui se suivent.
+
+**Les questions :** 30 de travail et 30 cachées. Chaque lot a 10 questions sur des tableaux et 20 sur du texte, car le document a peu de tableaux. Le code tire au sort la ligne ou le bloc, le lot et la formulation (mots du document ou autres mots).
+
+**Deux contrôles avant la personne :**
+
+- Le code vérifie que la réponse est dans l'endroit tiré, et que tous ses nombres sont dans la preuve.
+- Un second appel de Claude répond à la question **sans connaître la réponse attendue**. S'il trouve autre chose, ou si la question manque de précision, la personne voit un avertissement.
+
+**Objectifs :**
+
+1. Au moins 80 % des questions jugées sont acceptées sans changer la question, la réponse ou la première preuve. Retirer un autre endroit proposé n'est pas une correction.
+2. La personne met moins de 45 minutes pour 60 questions. Une pause de plus de 5 minutes ne compte pas.
+
+**Défauts de lecture déjà vus**, gardés tels quels car un vrai document en aura toujours :
+
+- page 5, les colonnes Initiale et Confort du tableau des garanties sont mélangées ;
+- pages 47 et 49, les tableaux de l'assistance sont coupés en deux : les lignes et les formules ne sont plus liées ;
+- « CE QUI EXCLU » (c'est bien écrit ainsi dans le PDF) n'est pas reconnu comme un titre : une exclusion peut donc être coupée de cette mention ;
+- page 14, l'ordre des deux colonnes est en partie mélangé.

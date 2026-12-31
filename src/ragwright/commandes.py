@@ -24,6 +24,7 @@ from ragwright.carte.creer import (
     garder_comparables,
     preparer_donnees,
 )
+from ragwright.commandes_projet import ajouter_commandes
 from ragwright.decoupage.modele import Contexte, Strategie, ecrire_passage
 from ragwright.decoupage.repere import lire_repere
 from ragwright.decoupage.tableaux import Tableaux
@@ -49,6 +50,7 @@ from ragwright.essais.corpus import (
     CACHEES,
     CORPUS,
     DOSSIER_EXTRAITS,
+    DOSSIER_PDF,
     PROPOSITIONS,
     RCP,
     SOURCES,
@@ -79,6 +81,7 @@ from ragwright.essais.oublis import (
     tirer_nouvelles,
 )
 from ragwright.essais.plan import lister_grille, lister_plan
+from ragwright.essais.projets import charger_projets
 from ragwright.essais.recherche import (
     BASES,
     OBJECTIF,
@@ -104,7 +107,6 @@ from ragwright.questions.modele import Preuve, Zone
 from ragwright.questions.validation import creer_validation, ecrire_validation
 
 DOSSIER_LUS = Path("data/documents/lus")
-DOSSIER_PDF = Path("data/documents/pdf")
 FICHIER_QUESTIONS_V1 = Path("data/questions/sources/questions.jsonl")
 
 
@@ -878,6 +880,8 @@ def creer_analyseur() -> argparse.ArgumentParser:
     )
     consignes.set_defaults(fonction=commande_consignes)
 
+    ajouter_commandes(commandes)
+
     oublis = commandes.add_parser(
         "oublis", help="tester la recherche de preuves oubliées sur nos questions"
     )
@@ -933,8 +937,9 @@ def main() -> None:
     """Lit la commande et la lance."""
     # Sans cela, un accent peut arrêter le programme dans un vieux terminal
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    arguments = creer_analyseur().parse_args()
     try:
+        charger_projets(Path.cwd())
+        arguments = creer_analyseur().parse_args()
         arguments.fonction(arguments)
     except (ValueError, FileExistsError, FileNotFoundError, ImportError) as erreur:
         sys.exit(f"Erreur : {erreur}")

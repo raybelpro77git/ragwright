@@ -5,12 +5,11 @@ peut donc pas inventer un texte qui n'est pas dans les documents.
 """
 
 from collections.abc import Iterator
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from importlib.resources import files
 
 from pydantic import Field, ValidationError
 
-from ragwright.agent.llm import Llm
+from ragwright.agent.llm import Llm, traiter_ensemble
 from ragwright.agent.modele import Appel
 from ragwright.decoupage.modele import lire_zone
 from ragwright.documents.modele import Document
@@ -22,8 +21,6 @@ CONSIGNE = (
     files("ragwright.agent").joinpath("consigne_preuves.md").read_text(encoding="utf-8")
 )
 ESSAIS_LLM = 2
-# Questions traitées en même temps
-APPELS_EN_MEME_TEMPS = 4
 
 
 class PreuveTrouvee(Modele):
@@ -72,26 +69,15 @@ class Recherche(Modele):
     appels: list[Appel]
 
 
-def ecrire_message(
-    question: Question,
-    attendu: str,
-    candidats: list[Candidat],
-    documents: dict[str, Document],
+def numeroter_candidats(
+    candidats: list[Candidat], documents: dict[str, Document]
 ) -> tuple[str, dict[int, tuple[str, Zone]], set[int]]:
-    """Écrit les passages avec leurs lignes numérotées.
+    """Écrit des passages avec leurs lignes numérotées.
 
     Returns:
-        Le message, la zone de chaque numéro, et les numéros qui peuvent répondre.
+        Le texte, la zone de chaque numéro, et les numéros qui peuvent répondre.
     """
-    connue = question.preuves[0]
-    document = documents[connue.document]
-    parties = [
-        f"# Question\n\n{question.texte}",
-        f"Réponse attendue : {attendu}",
-        f"Endroit déjà connu, dans {document.nom} :\n"
-        f"« {lire_zone(document, connue.reponse)} »",
-        "# Passages",
-    ]
+    parties = []
     zones: dict[int, tuple[str, Zone]] = {}
     reponses = set()
     numeros: dict[tuple[str, Zone], int] = {}
@@ -120,6 +106,31 @@ def ecrire_message(
     return "\n\n".join(parties), zones, reponses
 
 
+def ecrire_message(
+    question: Question,
+    attendu: str,
+    candidats: list[Candidat],
+    documents: dict[str, Document],
+) -> tuple[str, dict[int, tuple[str, Zone]], set[int]]:
+    """Écrit la question, sa réponse et les passages à relire.
+
+    Returns:
+        Le message, la zone de chaque numéro, et les numéros qui peuvent répondre.
+    """
+    connue = question.preuves[0]
+    document = documents[connue.document]
+    passages, zones, reponses = numeroter_candidats(candidats, documents)
+    parties = [
+        f"# Question\n\n{question.texte}",
+        f"Réponse attendue : {attendu}",
+        f"Endroit déjà connu, dans {document.nom} :\n"
+        f"« {lire_zone(document, connue.reponse)} »",
+        "# Passages",
+        passages,
+    ]
+    return "\n\n".join(parties), zones, reponses
+
+
 def chercher_preuves(
     llm: Llm,
     question: Question,
@@ -127,14 +138,11 @@ def chercher_preuves(
     candidats: list[Candidat],
     documents: dict[str, Document],
 ) -> Recherche:
-    """Demande les autres endroits d'une question, et vérifie les numéros.
-
-    Raises:
-        ValueError: Si le LLM donne deux fois une réponse inutilisable.
-    """
+    """Demande les autres endroits d'une question, et vérifie les numéros."""
     message, zones, reponses = ecrire_message(question, attendu, candidats, documents)
     appels = []
     demande = message
+    trouvees: list[PreuveTrouvee] = []
     for _ in range(ESSAIS_LLM):
         reponse = llm(CONSIGNE, demande, ReponsePreuves.model_json_schema())
         appels.append(reponse.appel)
@@ -143,26 +151,25 @@ def chercher_preuves(
         except ValidationError as erreur:
             probleme = str(erreur)
         else:
-            faux = [
-                numero
-                for preuve in trouvees
-                for numero in (preuve.ligne, *preuve.contextes)
-                if numero not in zones
-            ] + [preuve.ligne for preuve in trouvees if preuve.ligne not in reponses]
+            faux = {p.ligne for p in trouvees} - reponses
+            faux |= {n for p in trouvees for n in p.contextes} - set(zones)
             if not faux:
                 break
-            probleme = f"Ces numéros ne sont pas des lignes : {sorted(set(faux))}"
+            probleme = f"Ces numéros ne sont pas des lignes : {sorted(faux)}"
         demande = f"{message}\n\n# Ta réponse a été refusée\n\n{probleme}"
-    else:
-        raise ValueError(f"{question.identifiant} : {probleme}")
 
     proposees = []
     for preuve in trouvees:
+        # Après deux réponses, une ligne qui n'existe pas est ignorée
+        if preuve.ligne not in reponses:
+            continue
         document, zone = zones[preuve.ligne]
         contextes = {
             zones[numero][1]
             for numero in preuve.contextes
-            if zones[numero][0] == document and numero != preuve.ligne
+            if numero in zones
+            and zones[numero][0] == document
+            and numero != preuve.ligne
         }
         proposees.append(
             PreuveProposee(
@@ -186,18 +193,9 @@ def chercher_tout(
     documents: dict[str, Document],
 ) -> Iterator[Recherche]:
     """Traite plusieurs questions en même temps, dans un ordre quelconque."""
-    with ThreadPoolExecutor(APPELS_EN_MEME_TEMPS) as groupe:
-        taches = [
-            groupe.submit(chercher_preuves, llm, question, attendu, liste, documents)
-            for question, attendu, liste in travail
-        ]
-        try:
-            for tache in as_completed(taches):
-                yield tache.result()
-        finally:
-            # Après une erreur, les questions qui attendent ne sont pas lancées
-            for tache in taches:
-                tache.cancel()
+    yield from traiter_ensemble(
+        lambda t: chercher_preuves(llm, *t, documents=documents), travail
+    )
 
 
 def se_touchent(a: Preuve, b: PreuveProposee) -> bool:

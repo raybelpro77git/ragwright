@@ -23,6 +23,7 @@ SOURCES = {
     "pdf": Path("data/sources_pdf.json"),
     "finance": Path("data/sources_finance.json"),
 }
+DOSSIER_PDF = Path("data/documents/pdf")
 DOSSIER_EXTRAITS = Path("data/documents/extraits")
 FICHIER_PROPOSITIONS = Path("data/questions/pdf/propositions.jsonl")
 PROPOSITIONS = {

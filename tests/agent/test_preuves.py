@@ -1,5 +1,3 @@
-import pytest
-
 from ragwright.agent.llm import Reponse
 from ragwright.agent.modele import Appel
 from ragwright.agent.preuves import chercher_preuves
@@ -110,8 +108,8 @@ def test_un_titre_ne_peut_pas_etre_une_reponse():
     recherche, llm = chercher([titre], [])
     assert recherche.proposees == []
     assert "refusée" in llm.messages[1]
-    with pytest.raises(ValueError, match="q1"):
-        chercher([titre], [titre])
+    recherche, _ = chercher([titre], [titre])
+    assert recherche.proposees == []
 
 
 def test_un_indice_est_retire_de_la_reponse():

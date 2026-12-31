@@ -160,7 +160,7 @@ def _situer_reponse(pages: dict[int, Page], texte: str, zone: Zone) -> dict[int,
     return {}
 
 
-def _dessiner(chemin: Path, document: Document, preuve: Preuve) -> list[dict]:
+def dessiner(chemin: Path, document: Document, preuve: Preuve) -> list[dict]:
     """Donne l'image des pages de la preuve, avec ses zones surlignées.
 
     Sur une page en deux colonnes, le PDF mélange les lignes et la réponse peut rester
@@ -264,7 +264,7 @@ def ecrire_validation(
                     "document": document.nom,
                     "reponse": lire(document, preuve.reponse),
                     "contextes": [lire(document, zone) for zone in preuve.contextes],
-                    "images": _dessiner(pdf, document, preuve),
+                    "images": dessiner(pdf, document, preuve),
                 }
             )
         donnees.append(
