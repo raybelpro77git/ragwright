@@ -12,7 +12,12 @@ from typing import Any
 
 import numpy as np
 
-from ragwright.agent.boucle import creer_boucle, ouvrir_memoire, suivre_boucle
+from ragwright.agent.boucle import (
+    creer_boucle,
+    nommer_fil,
+    ouvrir_memoire,
+    suivre_boucle,
+)
 from ragwright.agent.consignes import comparer_consignes, demander_consigne
 from ragwright.agent.jugement import MINIMUM_JUSTES, creer_page, lire_jugements
 from ragwright.agent.llm import creer_llm, lire_cles
@@ -324,7 +329,7 @@ def commande_agent(arguments: argparse.Namespace) -> None:
     atelier = _ouvrir(arguments)
     with ouvrir_memoire(atelier.racine) as memoire, suivre(nom, llm) as llm_suivi:
         boucle = creer_boucle(atelier, llm_suivi, nom, arguments.mode, memoire)
-        etapes = suivre_boucle(boucle, nom)
+        etapes = suivre_boucle(boucle, nommer_fil(atelier.corpus.nom, nom))
         reponse = None
         while True:
             try:

@@ -101,3 +101,21 @@ La personne a aussi signalé des doutes sur les autres endroits proposés. Claud
 - **Une question acceptée était fausse (`q013`).** Le PDF met un point sous Optimale seulement. Docling a fusionné deux colonnes, et la réponse disait « Optimale et Investisseur ». Ni le code, ni la relecture à l'aveugle, ni la personne ne l'avaient vu : les deux contrôles lisent le même texte faux.
 - **Sur 40 autres endroits proposés, 25 ont été retirés** : 2 par la personne pendant la validation, 23 après la relecture. Beaucoup répondaient seulement à moitié, ou parlaient d'une autre garantie.
 - **Le surlignage gênait la validation.** Il tombait au mauvais endroit sur les pages en deux colonnes, et montrait seulement le début d'une réponse en plusieurs lignes. Les deux défauts sont corrigés. Ils ont pu allonger le temps mesuré.
+
+## Essayer ragwright sur ce document
+
+Écrit le 31 décembre 2026, après l'essai de la recette fixe et avant tout essai de l'agent.
+
+**Le point de départ :** la recette fixe trouve 16 questions de travail sur 30. Une personne en avait prévu 22. Sur les 14 échecs, 9 ont perdu un titre et 5 sont classés trop loin.
+
+**L'objectif de l'agent :** 23 sur 30, en 5 essais au maximum. C'est la même règle que sur la finance : récupérer la moitié des questions ratées.
+
+**L'agent :** un seul lancement automatique, avec la même consigne que sur la finance. Il voit seulement les 30 questions de travail.
+
+**La comparaison :** la recette fixe et le réglage choisi par l'agent sont mesurés une seule fois sur les 30 questions cachées.
+
+- L'agent est meilleur s'il est premier dans au moins 90 % des tirages au sort. Une égalité compte pour moitié.
+- La recette est meilleure si l'agent est premier dans 10 % des tirages au maximum.
+- Entre les deux, il n'y a pas de gagnant net.
+
+**La limite :** avec 30 questions sur un seul document, seul un grand écart peut être prouvé.
