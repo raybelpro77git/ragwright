@@ -563,6 +563,7 @@ def commande_parent(arguments: argparse.Namespace) -> None:
 
     def afficher(ligne: Ligne) -> None:
         lu = f"lire {ligne.lecture}" if ligne.lecture else "réglage actuel"
+        lu += " (1er)" if ligne.premiers else ""
         nombres = " / ".join(f"{n:2}" for n in ligne.trouvees.values())
         print(
             f"  {ligne.corpus:10} essai {ligne.essai:2} : chercher {ligne.recherche}, "
@@ -582,12 +583,14 @@ def commande_parent(arguments: argparse.Namespace) -> None:
         )
         return
     corpus = [CORPUS[nom] for nom in arguments.corpus]
-    for resultat in essayer_parent(ouvrir, corpus, Path.cwd()):
+    for resultat in essayer_parent(ouvrir, corpus, Path.cwd(), arguments.premier):
         if isinstance(resultat, Ligne):
             afficher(resultat)
         else:
+            taille = resultat.recherche or "comme l'agent"
+            reste = ", premier passage seulement" if resultat.premiers else ""
             print(
-                f"\nChoix : chercher {resultat.recherche}, lire {resultat.lecture} "
+                f"\nChoix : chercher {taille}, lire {resultat.lecture}{reste} "
                 f"({resultat.trouvees} questions trouvées)"
             )
 
@@ -971,6 +974,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
         choices=sorted(set(CACHEES) & set(CORPUS)),
         default=["finance"],
         help="documents utilisés pour choisir",
+    )
+    parent.add_argument(
+        "--premier",
+        action="store_true",
+        help="agrandir seulement le premier passage",
     )
     parent.add_argument(
         "--final",

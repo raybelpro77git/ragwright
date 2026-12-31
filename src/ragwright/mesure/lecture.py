@@ -93,6 +93,7 @@ class Lecteur:
         habiller: Callable[[str, Zone], Passage],
         tokeniseur: Callable[[str], list[int]],
         taille: int,
+        premiers: int = 0,
     ) -> None:
         """Agrandit chaque passage une seule fois.
 
@@ -103,11 +104,14 @@ class Lecteur:
             habiller: Ajoute ses titres et ses en-têtes à une zone d'un document.
             tokeniseur: Donne le début de chaque token d'un texte.
             taille: Nombre maximal de tokens d'une lecture, sans ses titres.
+            premiers: Nombre de passages à agrandir pour chaque question, en partant du
+                premier. 0 pour tous.
         """
         self.documents = documents
         self.passages = passages
         self.habiller = habiller
         self.tokeniseur = tokeniseur
+        self.premiers = premiers
         unites = {nom: lister_unites(d) for nom, d in documents.items()}
         self.lectures = []
         for indexe in passages:
@@ -143,7 +147,8 @@ class Lecteur:
         faites: list[tuple[str, Zone, int]] = []
         total = 0
         for rang, (numero, _) in enumerate(classement):
-            lecture = self.lectures[numero]
+            petit = self.premiers and rang >= self.premiers
+            lecture = (self.passages if petit else self.lectures)[numero]
             if total >= TOKENS_REUNIS:
                 lectures.append((lecture, rang))
                 continue

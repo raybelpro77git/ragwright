@@ -63,7 +63,7 @@ def test_un_passage_deja_grand_ne_change_pas():
     assert agrandir(zone, UNITES, JETONS, 2) == zone
 
 
-def _creer_lecteur(taille):
+def _creer_lecteur(taille, premiers=0):
     passages = []
     for unite in UNITES:
         passage = habiller(DOCUMENT, unite.zone, Contexte.NOM, Tableaux.TEL_QUEL)
@@ -76,6 +76,7 @@ def _creer_lecteur(taille):
         lambda _, z: habiller(DOCUMENT, z, Contexte.NOM, Tableaux.TEL_QUEL),
         _compter,
         taille,
+        premiers,
     )
 
 
@@ -86,6 +87,13 @@ def test_un_texte_deja_lu_n_est_pas_compte_deux_fois():
     assert lectures[0][0].cout == 7
     # Tout le document est lu une fois : le nom, puis douze mots
     assert sum(lecture.cout for lecture, _ in lectures) == 13
+
+
+def test_seul_le_premier_passage_est_agrandi():
+    lecteur = _creer_lecteur(4, premiers=1)
+    lectures = lecteur.lire([(0, 1.0), (5, 0.9)])
+    textes = [lecture.ecrit.texte for lecture, _ in lectures]
+    assert textes == ["D\n\nun deux\n\ntrois quatre", "D\n\nneuf dix"]
 
 
 def test_le_contexte_voisin_est_retrouve():
@@ -118,4 +126,4 @@ def test_a_egalite_la_lecture_la_plus_courte_gagne():
         ligne(512, 512, 7),
         ligne(256, 1000, 6),
     ]
-    assert choisir(lignes) == (512, 512, 7)
+    assert choisir(lignes) == ((512, 512, 0), 7)

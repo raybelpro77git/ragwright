@@ -19,8 +19,15 @@ from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.tirages import SEUIL, calculer_parts_premier
 
 DOSSIER = Path("essais/parent")
+PREMIER_CHOIX = "choix.json"
+SECOND_CHOIX = "choix-premier-agrandi.json"
 RECHERCHES = (512, 256)
 LECTURES = (512, 768, 1000)
+# Essais ajoutés après les six premiers : seul le premier passage est agrandi
+LECTURES_DU_PREMIER = (512, 768)
+
+# Taille cherchée (None pour celle de l'agent), taille lue, passages agrandis
+Reglage = tuple[int | None, int, int]
 
 
 class Ligne(Modele):
@@ -30,6 +37,7 @@ class Ligne(Modele):
         corpus: Nom du corpus.
         recherche: Taille maximale des passages cherchés.
         lecture: Taille lue autour de chacun, ou 0 pour le passage seul.
+        premiers: Nombre de passages agrandis, ou 0 pour tous.
         essai: Numéro de l'essai.
         questions: Nombre de questions.
         trouvees: Questions trouvées pour chaque limite de tokens.
@@ -38,16 +46,21 @@ class Ligne(Modele):
     corpus: str
     recherche: int
     lecture: int
+    premiers: int = 0
     essai: int
     questions: int
     trouvees: dict[int, int]
 
 
 class Choix(Modele):
-    """Réglage choisi avec les questions de travail."""
+    """Réglage choisi avec les questions de travail.
 
-    recherche: int
+    « recherche » est vide si chaque corpus garde la taille choisie par l'agent.
+    """
+
+    recherche: int | None
     lecture: int
+    premiers: int = 0
     trouvees: int
     corpus: list[str]
     lignes: list[Ligne]
@@ -79,7 +92,11 @@ def lire_base(racine: Path, corpus: Corpus) -> Configuration:
 
 
 def mesurer(
-    atelier: Atelier, corpus: Corpus, recherche: int | None, lecture: int
+    atelier: Atelier,
+    corpus: Corpus,
+    recherche: int | None,
+    lecture: int,
+    premiers: int = 0,
 ) -> tuple[Ligne, dict[str, bool]]:
     """Mesure un réglage. Seules les deux tailles changent.
 
@@ -92,14 +109,17 @@ def mesurer(
     recherche = recherche or base.taille
     fiche = obtenir_essai(
         atelier,
-        base.model_copy(update={"taille": recherche, "lecture": lecture}),
-        f"Chercher avec {recherche} tokens, lire jusqu'à {lecture or 'la fin'}",
+        base.model_copy(
+            update={"taille": recherche, "lecture": lecture, "premiers": premiers}
+        ),
+        f"Chercher avec {recherche} tokens, lire {lecture or 'le passage seul'}",
         None,
     )
     ligne = Ligne(
         corpus=corpus.nom,
         recherche=recherche,
         lecture=lecture,
+        premiers=premiers,
         essai=fiche.numero,
         questions=fiche.resultats.questions,
         trouvees=fiche.resultats.trouvees,
@@ -108,47 +128,72 @@ def mesurer(
     return ligne, {f"{corpus.nom}/{q.question}": q.etat is Etat.TROUVEE for q in etats}
 
 
-def choisir(lignes: list[Ligne]) -> tuple[int, int, int]:
-    """Donne la recherche, la lecture et le total du meilleur réglage.
+def choisir(lignes: list[Ligne]) -> tuple[Reglage, int]:
+    """Donne le meilleur réglage et son total de questions trouvées.
 
     En cas d'égalité, la lecture la plus courte passe d'abord, puis la recherche avec
     les passages les plus grands.
     """
-    totaux: dict[tuple[int, int], int] = {}
+    totaux: dict[Reglage, int] = {}
     for ligne in lignes:
         if ligne.lecture:
-            cle = (ligne.recherche, ligne.lecture)
+            # Le premier est agrandi sans changer la taille cherchée par l'agent
+            recherche = None if ligne.premiers else ligne.recherche
+            cle = (recherche, ligne.lecture, ligne.premiers)
             totaux[cle] = totaux.get(cle, 0) + ligne.trouvees[1000]
-    meilleur = max(totaux, key=lambda c: (totaux[c], -c[1], c[0]))
-    return *meilleur, totaux[meilleur]
+    meilleur = max(totaux, key=lambda c: (totaux[c], -c[1], c[0] or 0))
+    return meilleur, totaux[meilleur]
 
 
 def essayer(
-    ouvrir: Callable[[Corpus], Atelier], corpus: list[Corpus], racine: Path
+    ouvrir: Callable[[Corpus], Atelier],
+    corpus: list[Corpus],
+    racine: Path,
+    du_premier: bool = False,
 ) -> Iterator[Ligne | Choix]:
-    """Lance les six essais sur chaque corpus, puis enregistre le choix.
+    """Lance les essais sur chaque corpus, puis enregistre le choix.
+
+    Args:
+        ouvrir: Prépare les documents et les questions d'un corpus.
+        corpus: Corpus utilisés pour choisir.
+        racine: Dossier du projet.
+        du_premier: Vrai pour les deux essais ajoutés, où seul le premier passage est
+            agrandi. Le choix se fait alors parmi les huit essais.
 
     Yields:
         Chaque résultat, réglage actuel d'abord, puis le choix.
     """
     lignes = []
-    reglages = [(None, 0), *((r, lu) for r in RECHERCHES for lu in LECTURES)]
+    reglages: list[Reglage] = [(None, 0, 0)]
+    if du_premier:
+        reglages += [(None, lu, 1) for lu in LECTURES_DU_PREMIER]
+    else:
+        reglages += [(r, lu, 0) for r in RECHERCHES for lu in LECTURES]
     for un in corpus:
         atelier = ouvrir(un)
         for reglage in reglages:
             ligne, _ = mesurer(atelier, un, *reglage)
             lignes.append(ligne)
             yield ligne
-    recherche, lecture, total = choisir(lignes)
+    if du_premier:
+        lignes = lire_choix(racine / DOSSIER / PREMIER_CHOIX).lignes + lignes
+    (recherche, lecture, premiers), total = choisir(lignes)
     choix = Choix(
         recherche=recherche,
         lecture=lecture,
+        premiers=premiers,
         trouvees=total,
         corpus=[c.nom for c in corpus],
         lignes=lignes,
     )
-    _enregistrer(racine / DOSSIER / "choix.json", choix)
+    nom = SECOND_CHOIX if du_premier else PREMIER_CHOIX
+    _enregistrer(racine / DOSSIER / nom, choix)
     yield choix
+
+
+def lire_choix(chemin: Path) -> Choix:
+    """Relit un choix enregistré."""
+    return Choix.model_validate_json(chemin.read_text(encoding="utf-8"))
 
 
 def comparer(
@@ -162,13 +207,14 @@ def comparer(
     Raises:
         FileNotFoundError: Si aucun réglage n'a encore été choisi.
     """
-    texte = (racine / DOSSIER / "choix.json").read_text(encoding="utf-8")
-    choix = Choix.model_validate_json(texte)
+    second = racine / DOSSIER / SECOND_CHOIX
+    choix = lire_choix(second if second.exists() else racine / DOSSIER / PREMIER_CHOIX)
+    choisi = (choix.recherche, choix.lecture, choix.premiers)
     lignes = []
     trouvees: list[dict[str, bool]] = [{}, {}]
     for nom in choix.corpus:
         atelier = ouvrir(cacher(corpus(nom)))
-        for k, reglage in enumerate(((None, 0), (choix.recherche, choix.lecture))):
+        for k, reglage in enumerate(((None, 0, 0), choisi)):
             ligne, etats = mesurer(atelier, corpus(nom), *reglage)
             lignes.append(ligne)
             trouvees[k] |= etats

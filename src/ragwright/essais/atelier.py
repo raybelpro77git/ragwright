@@ -459,6 +459,7 @@ def preparer_lectures(
         ),
         atelier.tokeniseur,
         configuration.lecture,
+        configuration.premiers,
     )
     resultats = []
     for classement, places in zip(classements, rangs, strict=True):
@@ -539,7 +540,7 @@ def lancer_essai(
                 )
 
         # La taille de lecture ne change pas la recherche : elle n'est pas refaite
-        cle = configuration.model_copy(update={"lecture": 0})
+        cle = configuration.model_copy(update={"lecture": 0, "premiers": 0})
         if cle not in atelier.recherches:
             atelier.recherches[cle] = chercher(
                 atelier,
