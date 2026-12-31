@@ -1,16 +1,19 @@
 """Serveur de l'interface, ouvert seulement sur l'ordinateur de la personne.
 
-Il lit les fichiers et ne modifie rien. Les adresses commencent toutes par « /api » :
-les actions d'une prochaine version pourront s'ajouter à côté, sans changer celles-ci.
+Les adresses commencent toutes par « /api ». Lire ne modifie rien. Une action demande un
+envoi de la page elle-même : un autre site ouvert dans le navigateur est refusé.
 """
 
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.responses import Response
 
 from ragwright.essais.corpus import CORPUS, Corpus
 from ragwright.essais.projets import charger_projets
@@ -30,6 +33,7 @@ from ragwright.interface.resultats import (
     lister_groupes,
     preparer_resultats,
 )
+from ragwright.interface.travaux import Demande, Lanceur, Outils, Travail
 
 DOSSIER_PAGE = Path("interface/dist")
 
@@ -49,11 +53,28 @@ def _expliquer_refus() -> Iterator[None]:
         raise HTTPException(409, str(erreur)) from erreur
 
 
-def creer_application(racine: Path) -> FastAPI:
+async def _refuser_autres_sites(
+    demande: Request, suite: RequestResponseEndpoint
+) -> Response:
+    """Accepte une action seulement si elle vient de la page.
+
+    Un autre site peut envoyer une demande à cet ordinateur. Le navigateur dit alors
+    d'où elle vient, et n'envoie pas de JSON sans demander avant.
+    """
+    if demande.method not in ("GET", "HEAD"):
+        page = f"http://{demande.headers.get('host', '')}"
+        sorte = demande.headers.get("content-type", "").split(";")[0]
+        if demande.headers.get("origin") != page or sorte != "application/json":
+            return JSONResponse({"detail": "Action refusée"}, 403)
+    return await suite(demande)
+
+
+def creer_application(racine: Path, outils: Outils | None = None) -> FastAPI:
     """Crée le serveur.
 
     Args:
         racine: Dossier du projet, avec les essais et la page construite.
+        outils: Modèles à utiliser, ou None pour les vrais.
 
     Raises:
         FileNotFoundError: Si la page n'a pas encore été construite.
@@ -65,6 +86,8 @@ def creer_application(racine: Path) -> FastAPI:
             "« npm install », puis « npm run build »"
         )
     application = FastAPI(title="ragwright", docs_url=None, redoc_url=None)
+    lanceur = Lanceur(racine, outils or Outils())
+    application.middleware("http")(_refuser_autres_sites)
     # Un site ouvert dans le même navigateur ne peut pas lire les résultats
     application.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"]
@@ -105,6 +128,21 @@ def creer_application(racine: Path) -> FastAPI:
         corpus = trouver_corpus(nom)
         with _expliquer_refus():
             return montrer_pages(ouvrir_documents(racine, corpus), question, rang)
+
+    @application.post("/api/groupes/{nom}/essais")
+    def lancer(nom: str, demande: Demande) -> Travail:
+        corpus = trouver_corpus(nom)
+        with _expliquer_refus():
+            return lanceur.lancer(corpus, demande)
+
+    @application.get("/api/travail")
+    def donner_travail() -> Travail | None:
+        return lanceur.lire()
+
+    @application.post("/api/travail/arret")
+    def arreter() -> Travail | None:
+        lanceur.arreter()
+        return lanceur.lire()
 
     application.mount("/", StaticFiles(directory=page, html=True))
     return application

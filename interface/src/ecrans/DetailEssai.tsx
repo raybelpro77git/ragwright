@@ -8,10 +8,11 @@ import type { Essai } from '../api.ts'
 interface Props {
   essai: Essai
   voirQuestions: (essai: number) => void
+  partirDe: (essai: number) => void
 }
 
 /** Tout ce qu'il faut pour comprendre et refaire un essai. */
-export function DetailEssai({ essai, voirQuestions }: Props) {
+export function DetailEssai({ essai, voirQuestions, partirDe }: Props) {
   const { trouvees } = essai
   return (
     <Paper sx={{ p: 3 }}>
@@ -34,9 +35,16 @@ export function DetailEssai({ essai, voirQuestions }: Props) {
         <dt>Pourquoi cet essai</dt>
         <dd>{essai.raison}</dd>
       </Box>
-      <Button variant="contained" color="secondary" onClick={() => voirQuestions(essai.numero)}>
-        Voir ses questions
-      </Button>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+        <Button variant="contained" color="secondary" onClick={() => voirQuestions(essai.numero)}>
+          Voir ses questions
+        </Button>
+        {essai.configuration.strategie !== 'repere' && (
+          <Button variant="outlined" onClick={() => partirDe(essai.numero)}>
+            Partir de cet essai
+          </Button>
+        )}
+      </Box>
     </Paper>
   )
 }

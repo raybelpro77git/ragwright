@@ -35,9 +35,11 @@ def test_un_autre_site_est_refuse(client):
     assert reponse.status_code == 400
 
 
-def test_rien_ne_peut_etre_modifie(client):
-    for action in (client.post, client.put, client.delete):
-        assert action("/api/groupes/habitation/resultats").status_code == 405
+def test_les_resultats_ne_peuvent_pas_etre_modifies(client):
+    page = {"Origin": "http://127.0.0.1", "Content-Type": "application/json"}
+    for action in ("POST", "PUT", "DELETE"):
+        adresse = "/api/groupes/habitation/resultats"
+        assert client.request(action, adresse, headers=page).status_code == 405
 
 
 def test_une_page_absente_est_expliquee(tmp_path):

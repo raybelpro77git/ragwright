@@ -30,6 +30,22 @@ export interface Schema {
   constante: number
 }
 
+/** Réglages bruts d'un essai (src/ragwright/essais/modele.py). */
+export interface Configuration {
+  strategie: 'fixe' | 'recursif' | 'titres' | 'repere'
+  taille: 128 | 256 | 512 | 1024 | null
+  contexte: 'nom' | 'nom_et_titres'
+  tableaux: 'tel_quel' | 'entetes_repetes' | 'lignes_reecrites'
+  recherche: 'sens' | 'mots' | 'fusion'
+  racines: boolean
+  reranker: 'aucun' | 'bge' | 'qwen'
+  combine: boolean
+  consigne: string
+  niveaux: 'lecture' | 'taille'
+  lecture: 0 | 512 | 768 | 1000
+  premiers: 0 | 1
+}
+
 export interface Essai {
   numero: number
   date: string
@@ -38,6 +54,8 @@ export interface Essai {
   trouvees: Trouvees
   etats: Partial<Record<Etat, number>>
   schema_rag: Schema
+  configuration: Configuration
+  durees: Record<string, number>
 }
 
 export interface Lancement {
@@ -127,17 +145,33 @@ export interface PageMontree {
   situee: boolean
 }
 
+/** Essai lancé depuis la page. « total » vaut 0 si on ne connaît pas la longueur de l'étape. */
+export interface Travail {
+  groupe: string
+  depart: number
+  etat: 'en_cours' | 'fini' | 'arrete' | 'erreur'
+  etape: string
+  fait: number
+  total: number
+  secondes: number
+  essai: number | null
+  bilan: { trouvees: number; avant: number; gagnees: string[]; perdues: string[]; nette: boolean } | null
+  message: string
+}
+
 /** Lit une adresse du serveur, ou explique pourquoi c'est impossible. */
-async function lire<T>(adresse: string): Promise<T> {
+async function lire<T>(adresse: string, options?: RequestInit): Promise<T> {
   let reponse: Response
   try {
-    reponse = await fetch(adresse)
+    reponse = await fetch(adresse, options)
   } catch {
     throw new Error('Le serveur ne répond plus. Relance « uv run ragwright interface ».')
   }
   if (!reponse.ok) {
     const { detail } = await reponse.json().catch(() => ({ detail: '' }))
-    throw new Error(`${detail || `Le serveur a refusé la demande (${reponse.status})`}.`)
+    // Un réglage inconnu est refusé avec une liste, pas avec une phrase
+    const phrase = typeof detail === 'string' ? detail : ''
+    throw new Error(`${phrase || `Le serveur a refusé la demande (${reponse.status})`}.`)
   }
   return reponse.json()
 }
@@ -158,3 +192,23 @@ export const lirePages = (nom: string, question: string, preuve: number) =>
   lire<PageMontree[]>(
     `${adresser(nom)}/questions/${encodeURIComponent(question)}/preuves/${preuve}/pages`,
   )
+
+const envoyer = <T>(adresse: string, contenu: object) =>
+  lire<T>(adresse, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(contenu),
+  })
+
+export const lireTravail = () => lire<Travail | null>('/api/travail')
+
+export const arreterTravail = () => envoyer<Travail | null>('/api/travail/arret', {})
+
+/** Lance un essai. La consigne de Qwen n'est pas envoyée : le serveur reprend celle du départ. */
+export function lancerEssai(
+  nom: string,
+  { depart, configuration, raison }: { depart: number; configuration: Configuration; raison: string },
+) {
+  const { consigne: _, ...reglages } = configuration
+  return envoyer<Travail>(`${adresser(nom)}/essais`, { depart, reglages, raison })
+}

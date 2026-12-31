@@ -1,13 +1,17 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 
-import type { Resultats } from '../api.ts'
+import type { Configuration, Resultats } from '../api.ts'
 import { EcranResultats } from './Resultats.tsx'
 import { ecrirePart } from './phrases.ts'
 
 afterEach(cleanup)
 
-const vide = { etats: {}, reglages: [], date: '', raison: 'Raison', schema_rag: { passages: 10, recherche: 'sens' as const, reranker: '', relus: 50, combine: false, lecture: 0, premiers: 0, constante: 60 } }
+const configuration: Configuration = {
+  strategie: 'titres', taille: 512, contexte: 'nom', tableaux: 'tel_quel', recherche: 'sens', racines: false,
+  reranker: 'aucun', combine: false, consigne: '', niveaux: 'lecture', lecture: 0, premiers: 0,
+}
+const vide = { configuration, durees: {}, etats: {}, reglages: [], date: '', raison: 'Raison', schema_rag: { passages: 10, recherche: 'sens' as const, reranker: '', relus: 50, combine: false, lecture: 0, premiers: 0, constante: 60 } }
 const changements = [
   { essai: 1, base: null, details: ['Par titres'] },
   { essai: 2, base: 1, details: ['Relecture : Qwen'] },
@@ -36,7 +40,7 @@ const exemple: Resultats = {
 }
 
 test("montre d'abord les essais de l'agent, puis tous les essais", () => {
-  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} />)
+  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} partirDe={() => {}} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
     "L'agent trouve 7 questions sur 10. L'objectif était 8.",
   )
@@ -47,14 +51,14 @@ test("montre d'abord les essais de l'agent, puis tous les essais", () => {
 })
 
 test("un clic sur une ligne montre le réglage de l'essai", () => {
-  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} />)
+  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} partirDe={() => {}} />)
   expect(screen.getByRole('heading', { name: 'Essai 2' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: "Voir le réglage de l'essai 1" }))
   expect(screen.getByRole('heading', { name: 'Essai 1' })).toBeTruthy()
 })
 
 test("la conclusion de l'agent s'ouvre en entier", () => {
-  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} />)
+  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} partirDe={() => {}} />)
   expect(screen.queryByText(/La suite/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Lire la suite' }))
   expect(screen.getByText(/La suite/)).toBeTruthy()

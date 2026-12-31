@@ -1,18 +1,23 @@
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import Typography from '@mui/material/Typography'
+import { useState } from 'react'
 
 import { useEndroit, type Ecran } from './adresse.ts'
 import { lireGroupes, lireResultats } from './api.ts'
 import { EcranArchitecture } from './ecrans/Architecture.tsx'
+import { NOMS_ETAPES } from './ecrans/Avancement.tsx'
+import { EcranNouvelEssai } from './ecrans/NouvelEssai.tsx'
 import { EcranQuestions } from './ecrans/Questions.tsx'
 import { EcranResultats } from './ecrans/Resultats.tsx'
 import { COULEURS } from './theme.ts'
 import { useLecture } from './useLecture.ts'
+import { useTravail } from './useTravail.ts'
 
 /** Barre du haut et écran choisi. */
 export function App() {
@@ -20,7 +25,10 @@ export function App() {
   const listeGroupes = useLecture('groupes', lireGroupes)
   const groupes = listeGroupes.donnees ?? []
   const nom = endroit.groupe || groupes[0]?.nom || ''
-  const lecture = useLecture(nom, () => lireResultats(nom))
+  // Un essai fini change les résultats : on les relit
+  const [version, setVersion] = useState(0)
+  const [travail, suivre] = useTravail(() => setVersion((n) => n + 1))
+  const lecture = useLecture(nom, () => lireResultats(nom), version)
   const resultats = lecture.donnees
   const erreur = listeGroupes.erreur ?? lecture.erreur
 
@@ -53,7 +61,17 @@ export function App() {
           <Tab value="resultats" label="Résultats" />
           <Tab value="questions" label="Questions" />
           <Tab value="architecture" label="Architecture" />
+          <Tab value="nouvel-essai" label="Nouvel essai" />
         </Tabs>
+        {travail?.etat === 'en_cours' && endroit.ecran !== 'nouvel-essai' && (
+          <Button
+            color="secondary"
+            onClick={() => aller({ groupe: travail.groupe, ecran: 'nouvel-essai', essai: travail.depart, question: '' })}
+          >
+            Essai en cours : {(NOMS_ETAPES[travail.etape] ?? travail.etape).toLowerCase()}
+            {travail.total > 0 && ` ${travail.fait}/${travail.total}`}
+          </Button>
+        )}
         {groupes.length > 0 && (
           <Select
             size="small"
@@ -77,6 +95,8 @@ export function App() {
             key={nom}
             resultats={resultats}
             voirQuestions={(essai) => aller({ groupe: nom, ecran: 'questions', essai, question: '' })}
+            demande={endroit.essai}
+            partirDe={(essai) => aller({ groupe: nom, ecran: 'nouvel-essai', essai, question: '' })}
           />
         )}
         {!erreur && resultats && endroit.ecran === 'questions' && (
@@ -96,6 +116,18 @@ export function App() {
             essai={endroit.essai}
             question={endroit.question}
             aller={(changement) => aller({ groupe: nom, ...changement })}
+          />
+        )}
+        {!erreur && resultats && endroit.ecran === 'nouvel-essai' && (
+          <EcranNouvelEssai
+            key={nom}
+            resultats={resultats}
+            depart={endroit.essai}
+            travail={travail}
+            suivre={suivre}
+            choisirDepart={(essai) => aller({ groupe: nom, essai, question: '' })}
+            voirQuestion={(essai, question) => aller({ groupe: nom, ecran: 'questions', essai, question })}
+            voirResultats={(essai) => aller({ groupe: nom, ecran: 'resultats', essai, question: '' })}
           />
         )}
       </Box>

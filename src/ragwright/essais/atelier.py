@@ -74,6 +74,13 @@ PAQUETS = (
 )
 
 Classement = list[tuple[int, float]]
+# Appelé à chaque étape d'un essai : son nom, ce qui est fait et le total, ou 0 s'il
+# n'est pas connu. Il peut lever une erreur pour arrêter l'essai avant l'écriture
+Suivi = Callable[[str, int, int], None]
+
+
+def ne_pas_suivre(etape: str, fait: int, total: int) -> None:
+    """Ne fait rien : dans le terminal, l'avancement n'est pas affiché."""
 
 
 @dataclass(frozen=True)
@@ -108,6 +115,7 @@ class Atelier:
         recherches: Recherches déjà faites, rangées par réglage.
         charger: Charge un reranker, avec sa consigne.
         relecteurs: Rerankers déjà chargés, avec leur consigne.
+        suivre: Prévenu à chaque étape d'un essai.
     """
 
     racine: Path
@@ -121,6 +129,7 @@ class Atelier:
     recherches: dict[Configuration, tuple] = field(default_factory=dict)
     charger: Callable[[Reranker, str], Relecteur] = creer_relecteur
     relecteurs: dict[tuple[Reranker, str], Relecteur] = field(default_factory=dict)
+    suivre: Suivi = ne_pas_suivre
 
     @property
     def essais(self) -> Path:
@@ -375,6 +384,7 @@ def chercher(
     """
     etapes: dict[str, list[Classement]] = {}
     if configuration.recherche is not Recherche.MOTS:
+        atelier.suivre("vecteurs", 0, 0)
         debut = time.perf_counter()
         cache = atelier.racine / DOSSIER_CACHE
         vecteurs = [
@@ -382,10 +392,12 @@ def chercher(
             for liste, consigne in ((textes, None), (questions, CONSIGNE_QUESTION))
         ]
         durees["embeddings"] = time.perf_counter() - debut
+        atelier.suivre("recherche", 0, 0)
         debut = time.perf_counter()
         etapes["harrier"] = classer_passages(*vecteurs)
         durees["recherche"] = time.perf_counter() - debut
     if configuration.recherche is not Recherche.SENS:
+        atelier.suivre("recherche", 0, 0)
         debut = time.perf_counter()
         etapes["bm25"] = classer_par_mots(
             textes, questions, atelier.corpus.langue, configuration.racines
@@ -405,15 +417,18 @@ def chercher(
             for c in finals
         ]
     if configuration.reranker is not Reranker.AUCUN:
+        atelier.suivre("relecture", 0, len(questions))
         relire = atelier.preparer_relecteur(
             configuration.reranker, configuration.consigne
         )
         avant = finals
         debut = time.perf_counter()
-        finals = [
-            reclasser(question, classement, textes, relire)
-            for question, classement in zip(questions, finals, strict=True)
-        ]
+        finals = []
+        for fait, (question, classement) in enumerate(
+            zip(questions, avant, strict=True), start=1
+        ):
+            finals.append(reclasser(question, classement, textes, relire))
+            atelier.suivre("relecture", fait, len(questions))
         durees["reranker"] = time.perf_counter() - debut
         etapes["reranker"] = [c[:PASSAGES_RELUS] for c in finals]
         if configuration.combine:
@@ -515,6 +530,7 @@ def lancer_essai(
         )
 
     date = datetime.now().astimezone()
+    atelier.suivre("decoupage", 0, 0)
     debut = time.perf_counter()
     vue = atelier.preparer_vue(configuration.tableaux, configuration.niveaux)
     decoupage = decouper_tout(atelier, vue, configuration)
@@ -549,6 +565,7 @@ def lancer_essai(
                 [q.texte for q in vue.questions],
                 durees,
             )
+        atelier.suivre("mesure", 0, 0)
         debut = time.perf_counter()
         lus = preparer_lectures(
             atelier, vue, configuration, indexes, *atelier.recherches[cle]

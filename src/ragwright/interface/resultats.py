@@ -107,6 +107,8 @@ class Essai(Modele):
         trouvees: Questions trouvées pour chaque limite de tokens.
         etats: Nombre de questions dans chaque état, à 1 000 tokens.
         schema_rag: Étapes du RAG pour cet essai.
+        configuration: Réglages bruts, pour en faire un nouvel essai.
+        durees: Secondes passées à chaque étape.
     """
 
     numero: int
@@ -116,6 +118,8 @@ class Essai(Modele):
     trouvees: dict[int, int]
     etats: dict[Etat, int]
     schema_rag: Schema
+    configuration: Configuration
+    durees: dict[str, float]
 
 
 class Lancement(Modele):
@@ -302,6 +306,8 @@ def _preparer_essai(fiche: Fiche, journaux: list[Journal]) -> Essai:
         trouvees=fiche.resultats.trouvees,
         etats=fiche.resultats.etats,
         schema_rag=_decrire_schema(fiche),
+        configuration=fiche.configuration,
+        durees=fiche.durees,
     )
 
 
