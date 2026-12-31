@@ -17,7 +17,7 @@ from ragwright.agent.consignes import comparer_consignes, demander_consigne
 from ragwright.agent.jugement import MINIMUM_JUSTES, creer_page, lire_jugements
 from ragwright.agent.llm import creer_llm, lire_cles
 from ragwright.agent.modele import Journal, Reglages
-from ragwright.agent.preuves import chercher_tout
+from ragwright.agent.preuves import PreuveProposee, chercher_tout
 from ragwright.agent.suivi import est_actif, suivre
 from ragwright.carte.creer import (
     creer_carte,
@@ -68,11 +68,15 @@ from ragwright.essais.finale import (
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
 from ragwright.essais.oublis import (
     DOSSIER,
+    FICHIER_JUGEMENT,
+    GROUPES_MESURES,
     OUBLIEES,
+    est_retrouvee,
     garder_recherches,
     lire_recherches,
     noter,
     retirer_indices,
+    tirer_nouvelles,
 )
 from ragwright.essais.plan import lister_grille, lister_plan
 from ragwright.essais.recherche import (
@@ -95,7 +99,9 @@ from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
 from ragwright.questions.candidats import chercher_candidats
-from ragwright.questions.validation import creer_validation
+from ragwright.questions.fichiers import charger_questions
+from ragwright.questions.modele import Preuve, Zone
+from ragwright.questions.validation import creer_validation, ecrire_validation
 
 DOSSIER_LUS = Path("data/documents/lus")
 DOSSIER_PDF = Path("data/documents/pdf")
@@ -431,9 +437,54 @@ def commande_oublis(arguments: argparse.Namespace) -> None:
         f"\nEndroits nouveaux, à vérifier : {bilan.nouvelles}"
         f"\nPrix avec l'API : {cout:.2f} $"
     )
-    for question in OUBLIEES.get(nom, ()):
-        etat = "ratée" if question in bilan.ratees else "retrouvée"
-        print(f"Preuve oubliée au départ, {question} : {etat}")
+    questions = {question.identifiant: question for question in atelier.questions}
+    par_question = {recherche.question: recherche for recherche in recherches}
+    for nom_question, debuts in OUBLIEES.get(nom, {}).items():
+        for debut in debuts:
+            trouvee = est_retrouvee(
+                questions[nom_question], debut, par_question[nom_question]
+            )
+            etat = "retrouvée" if trouvee else "ratée"
+            print(f"Preuve oubliée au départ, {nom_question} : {etat}")
+
+
+def commande_juger_oublis(_: argparse.Namespace) -> None:
+    """Crée la page où une personne juge des endroits nouveaux, tirés au sort."""
+    documents = {}
+    groupes = {}
+    fiches = {}
+    for nom, corpus in GROUPES_MESURES.items():
+        lus = {d.identifiant: d for d in lire_extraits(Path.cwd(), corpus)}
+        chemin = CACHEES[corpus] if nom.endswith("cachees") else PROPOSITIONS[corpus]
+        lignes = chemin.read_text(encoding="utf-8").splitlines()
+        fiches |= {fiche["id"]: fiche for fiche in map(json.loads, lignes)}
+        recherches = lire_recherches(DOSSIER / f"{nom}.jsonl")
+        groupes[nom] = (charger_questions(chemin, lus), recherches)
+        documents |= lus
+    tirage = tirer_nouvelles(groupes, DOSSIER / FICHIER_JUGEMENT)
+    avis = [fiche.get("avis") for fiche in tirage]
+    if None not in avis:
+        print(f"{len(avis) - avis.count('refusée')} endroits justes sur {len(avis)}")
+        return
+    questions = {q.identifiant: q for liste, _ in groupes.values() for q in liste}
+    choisies = []
+    for fiche in tirage:
+        proposee = PreuveProposee.model_validate(fiche["preuve"])
+        preuve = Preuve(
+            proposee.document,
+            Zone(*proposee.reponse),
+            tuple(Zone(*zone) for zone in proposee.contextes),
+        )
+        question = replace(
+            questions[fiche["question"]], identifiant=fiche["id"], preuves=(preuve,)
+        )
+        details = fiches[fiche["question"]] | {"raison": proposee.pourquoi}
+        choisies.append((question, details))
+    sortie = Path.cwd() / "cartes/jugement-oublis.html"
+    print("Préparation des images...")
+    ecrire_validation(choisies, documents, DOSSIER_PDF, sortie)
+    print(f"{len(choisies)} endroits à juger : {sortie}")
+    webbrowser.open(sortie.as_uri())
 
 
 def _afficher_fin(journal: Journal) -> None:
@@ -838,6 +889,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
         "--api", action="store_true", help="payer avec la clé d'API du fichier .env"
     )
     oublis.set_defaults(fonction=commande_oublis)
+
+    juger_oublis = commandes.add_parser(
+        "juger-oublis", help="juger 10 endroits nouveaux, tirés au sort"
+    )
+    juger_oublis.set_defaults(fonction=commande_juger_oublis)
 
     juger = commandes.add_parser(
         "juger", help="juger des explications de l'agent tirées au sort"

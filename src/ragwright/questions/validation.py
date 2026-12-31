@@ -17,7 +17,7 @@ from pdfplumber.page import Page
 
 from ragwright.documents.modele import Document
 from ragwright.questions.fichiers import charger_questions
-from ragwright.questions.modele import Preuve, Zone
+from ragwright.questions.modele import Preuve, Question, Zone
 
 MARQUE_DONNEES = "/*DONNEES*/"
 TAILLE_GROUPE = 40
@@ -230,6 +230,25 @@ def creer_validation(
         for question, fiche in zip(questions, fiches, strict=True)
         if "avis" not in fiche
     ][:TAILLE_GROUPE]
+    ecrire_validation(choisies, documents, dossier_pdf, sortie)
+    return len(choisies)
+
+
+def ecrire_validation(
+    choisies: list[tuple[Question, dict]],
+    documents: dict[str, Document],
+    dossier_pdf: Path,
+    sortie: Path,
+) -> None:
+    """Écrit la page où une personne juge des questions et leurs preuves.
+
+    Args:
+        choisies: Questions, avec leur fiche : réponse attendue, traduction si besoin,
+            et raison donnée par le LLM s'il a proposé la preuve.
+        documents: Documents extraits, rangés par identifiant.
+        dossier_pdf: Dossier des PDF d'origine.
+        sortie: Fichier HTML à écrire.
+    """
 
     def lire(document: Document, zone: Zone) -> str:
         return document.texte[zone.debut : zone.fin]
@@ -254,6 +273,7 @@ def creer_validation(
                 "question": question.texte,
                 "traduction": fiche.get("traduction", ""),
                 "attendu": fiche["attendu"],
+                "raison": fiche.get("raison", ""),
                 "preuves": preuves,
             }
         )
@@ -264,4 +284,3 @@ def creer_validation(
         modele.read_text(encoding="utf-8").replace(MARQUE_DONNEES, texte),
         encoding="utf-8",
     )
-    return len(donnees)

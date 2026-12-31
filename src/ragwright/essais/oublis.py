@@ -4,23 +4,29 @@ Une seule preuve de chaque question est donnée. Les autres servent de corrigé.
 règles sont dans docs/plan-questions.md.
 """
 
+import json
+import random
 import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from ragwright.agent.preuves import Recherche, se_touchent
+from ragwright.agent.preuves import PreuveProposee, Recherche, se_touchent
 from ragwright.essais.modele import Modele
 from ragwright.questions.modele import Preuve, Question
 
 DOSSIER = Path("essais/oublis")
-# Preuves vraiment oubliées au départ, puis ajoutées après un essai. Les corrections
-# d'une preuve trop stricte n'y sont pas : l'endroit était déjà connu
+# Preuves vraiment oubliées au départ, puis ajoutées après un essai, avec le début de
+# leur réponse. Les corrections d'une preuve trop stricte n'y sont pas : l'endroit était
+# déjà connu
 OUBLIEES = {
-    "finance": ("f026", "f035"),
-    "finance-cachees": ("fc013", "fc019"),
-    "pdf": ("p048", "p060"),
+    "finance": {"f026": [75834], "f035": [56616, 94553]},
+    "finance-cachees": {"fc013": [140038], "fc019": [70537]},
+    "pdf": {"p048": [1103657], "p060": [47588]},
 }
-
+GROUPES_MESURES = {"finance-cachees": "finance", "pdf": "pdf"}
+GRAINE = 2026
+NOMBRE_A_JUGER = 10
+FICHIER_JUGEMENT = "jugement.jsonl"
 # Certaines de nos réponses disent où chercher : « (159 dans la note 11.1.4) »
 MOTIF_INDICE = re.compile(r"\s*\([^)]*\b(?:ligne|note)\b[^)]*\)")
 
@@ -92,10 +98,7 @@ def noter(questions: list[Question], recherches: list[Recherche]) -> Bilan:
         retrouvees += sum(trouves)
         if not all(trouves):
             ratees.append(question.identifiant)
-        nouvelles += sum(
-            not any(se_touchent(preuve, proposee) for preuve in question.preuves)
-            for proposee in recherche.proposees
-        )
+        nouvelles += len(lister_nouvelles(question, recherche))
     return Bilan(
         questions=len(questions),
         connues=connues,
@@ -124,3 +127,52 @@ def garder_recherches(
             fichier.write(recherche.model_dump_json() + "\n")
             fichier.flush()
             yield recherche
+
+
+def est_retrouvee(question: Question, debut: int, recherche: Recherche) -> bool:
+    """Dit si une preuve précise, repérée par son début, a été proposée."""
+    preuve = next(p for p in question.preuves if p.reponse.debut == debut)
+    return any(se_touchent(preuve, proposee) for proposee in recherche.proposees)
+
+
+def lister_nouvelles(question: Question, recherche: Recherche) -> list[PreuveProposee]:
+    """Donne les endroits proposés qui ne sont pas dans le corrigé."""
+    return [
+        proposee
+        for proposee in recherche.proposees
+        if not any(se_touchent(preuve, proposee) for preuve in question.preuves)
+    ]
+
+
+def tirer_nouvelles(
+    groupes: dict[str, tuple[list[Question], list[Recherche]]], chemin: Path
+) -> list[dict]:
+    """Tire des endroits nouveaux au sort, ou relit le tirage déjà fait.
+
+    Args:
+        groupes: Questions et résultats de chaque groupe de mesure.
+        chemin: Fichier du tirage. Il n'est écrit qu'une fois, et garde les avis.
+
+    Returns:
+        Une fiche par endroit, avec sa question et son avis s'il existe.
+    """
+    if chemin.exists():
+        return [json.loads(x) for x in chemin.read_text(encoding="utf-8").splitlines()]
+    toutes = []
+    for groupe, (questions, recherches) in groupes.items():
+        par_question = {recherche.question: recherche for recherche in recherches}
+        for question in questions:
+            nouvelles = lister_nouvelles(question, par_question[question.identifiant])
+            toutes += [
+                {
+                    "id": f"{question.identifiant}-{rang}",
+                    "groupe": groupe,
+                    "question": question.identifiant,
+                    "preuve": nouvelle.model_dump(mode="json"),
+                }
+                for rang, nouvelle in enumerate(nouvelles, start=1)
+            ]
+    tirage = random.Random(GRAINE).sample(toutes, NOMBRE_A_JUGER)
+    texte = "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in tirage)
+    chemin.write_text(texte, encoding="utf-8", newline="\n")
+    return tirage

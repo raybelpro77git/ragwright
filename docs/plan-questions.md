@@ -47,3 +47,17 @@ Les questions cachées ont déjà servi à la comparaison finale. Ici, elles ne 
 - **Le corrigé n'est pas parfait.** Claude l'a construit en cherchant surtout le même chiffre, et il peut encore manquer des endroits.
 - **Claude connaît ces oublis** en écrivant la consigne. L'exemple de la valeur arrondie vient de `fc013`.
 - **Les passages sont envoyés à Anthropic.** Il ne faut pas utiliser de document confidentiel.
+
+## Comment juger un endroit nouveau
+
+Écrit le 31 décembre 2026, après les deux mesures, mais avant de tirer les endroits au sort. Claude avait déjà vu la liste des 41 endroits nouveaux.
+
+La commande `juger-oublis` en tire 10. Une personne voit la page du PDF, puis choisit :
+
+- **Accepter :** une personne qui lit seulement la ligne et ses contextes trouve la bonne réponse.
+- **Corriger :** l'endroit répond, mais les contextes sont à changer. Il compte comme juste, car la page de validation permet de le corriger.
+- **Refuser :** l'endroit ne répond pas, ou parle d'autre chose.
+
+Claude ne donne pas son avis avant celui de la personne.
+
+**Une erreur corrigée dans l'affichage :** le premier bilan disait `fc013` et `p048` « ratées ». Le code regardait si la question avait toutes ses preuves, au lieu de regarder l'oubli lui-même. Ces deux oublis étaient bien retrouvés ; d'autres preuves de ces questions manquaient.

@@ -5,7 +5,13 @@ from ragwright.agent.modele import Appel
 from ragwright.agent.preuves import chercher_preuves
 from ragwright.decoupage.modele import Passage
 from ragwright.documents.modele import Bloc, Document, SorteBloc, Titre
-from ragwright.essais.oublis import lister_autres, noter, retirer_indices
+from ragwright.essais.oublis import (
+    est_retrouvee,
+    lister_autres,
+    noter,
+    retirer_indices,
+    tirer_nouvelles,
+)
 from ragwright.questions.candidats import choisir_nombres, preparer_candidat
 from ragwright.questions.modele import Preuve, Question, Zone
 
@@ -111,3 +117,20 @@ def test_un_titre_ne_peut_pas_etre_une_reponse():
 def test_un_indice_est_retire_de_la_reponse():
     assert retirer_indices("160 M€ (159 dans la note 11.1.4)") == "160 M€"
     assert retirer_indices("15 μA (valeur typique)") == "15 μA (valeur typique)"
+
+
+def test_un_oubli_precis_est_verifie():
+    numero = lire_numero("Les stocks valent 1 631 M€.")
+    recherche, _ = chercher([{"ligne": numero, "contextes": [], "pourquoi": "?"}])
+    assert est_retrouvee(QUESTION, PHRASE.debut, recherche)
+    assert not est_retrouvee(QUESTION, LIGNE.debut, recherche)
+
+
+def test_le_tirage_des_nouveaux_est_fait_une_seule_fois(tmp_path, monkeypatch):
+    monkeypatch.setattr("ragwright.essais.oublis.NOMBRE_A_JUGER", 1)
+    numero = lire_numero("Ils montent.")
+    recherche, _ = chercher([{"ligne": numero, "contextes": [], "pourquoi": "?"}])
+    chemin = tmp_path / "jugement.jsonl"
+    premier = tirer_nouvelles({"g": ([QUESTION], [recherche])}, chemin)
+    assert premier[0]["id"] == "q1-1"
+    assert tirer_nouvelles({}, chemin) == premier
