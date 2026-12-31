@@ -1,0 +1,117 @@
+{
+  "numero": 14,
+  "date": "2026-12-31T15:56:11.260044+01:00",
+  "precedent": null,
+  "changement": "pas d'essai précédent",
+  "raison": "Chercher avec 512 tokens, lire 512",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 512,
+    "contexte": "nom_et_titres",
+    "tableaux": "entetes_repetes",
+    "recherche": "sens",
+    "racines": false,
+    "reranker": "qwen",
+    "combine": true,
+    "consigne": "",
+    "niveaux": "lecture",
+    "lecture": 512,
+    "premiers": 1
+  },
+  "versions": {
+    "commit": "f3ca0c00ad46730f8c8ed9c1ead5c1d01191a0d6",
+    "code_modifie": false,
+    "documents": "94b28434df88cb72",
+    "questions": "c25fedf9f8335df6",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "reranker": "Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0",
+      "bm25s": "0.3.18",
+      "PyStemmer": "3.2.1"
+    }
+  },
+  "passages": 414,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 212489,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 414,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 414,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 7,
+      "total": 1134,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 0,
+      "total": 213,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 0,
+      "total": 414,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 1,
+      "total": 414,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 8,
+      "total": 414,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 30,
+    "plafond": 27,
+    "trouvees": {
+      "500": 19,
+      "1000": 22,
+      "2000": 25
+    },
+    "trouvees_sans_titres": {
+      "500": 23,
+      "1000": 26,
+      "2000": 29
+    },
+    "etats": {
+      "trop_loin": 5,
+      "trouvee": 22,
+      "titre_perdu": 3
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 0.68,
+    "embeddings": 0.0,
+    "recherche": 0.17,
+    "reranker": 30.05,
+    "mesure": 1.05
+  }
+}

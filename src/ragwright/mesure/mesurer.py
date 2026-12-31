@@ -35,11 +35,19 @@ class PassageIndexe:
         passage: Positions du passage dans son document.
         ecrit: Texte lu par le modèle.
         debuts: Début de chaque token de ce texte.
+        nouveaux: Tokens qui n'ont pas encore été lus, si une partie de ce texte l'a
+            déjà été. None si tout est nouveau.
     """
 
     passage: Passage
     ecrit: PassageEcrit
     debuts: list[int]
+    nouveaux: int | None = None
+
+    @property
+    def cout(self) -> int:
+        """Nombre de tokens que ce texte ajoute à la lecture."""
+        return len(self.debuts) if self.nouveaux is None else self.nouveaux
 
 
 @dataclass(frozen=True)
@@ -106,6 +114,9 @@ def _compter_tokens(indexe: PassageIndexe, zones: tuple[Zone, ...]) -> int | Non
     fins = [_trouver_fin(indexe.ecrit, zone) for zone in zones]
     if None in fins:
         return None
+    if indexe.nouveaux is not None:
+        # Le texte en plus peut être avant ou après : il faut l'avoir lu en entier
+        return indexe.nouveaux
     # Le token qui contient le dernier caractère doit être lu
     return bisect_left(indexe.debuts, max(fins))
 
@@ -149,7 +160,7 @@ def _lister_lus(
         if total >= BUDGET_PRINCIPAL:
             break
         lus.append(numero)
-        total += len(passages[numero].debuts)
+        total += passages[numero].cout
     return tuple(lus)
 
 
@@ -182,7 +193,7 @@ def mesurer_question(
         if cout is not None:
             place, tokens = rang, deja_lus + cout
             break
-        deja_lus += len(indexe.debuts)
+        deja_lus += indexe.cout
 
     if tokens is not None:
         etat = Etat.TROUVEE if tokens <= BUDGET_PRINCIPAL else Etat.TROP_LOIN

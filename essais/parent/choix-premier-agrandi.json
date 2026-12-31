@@ -1,0 +1,272 @@
+{
+  "recherche": null,
+  "lecture": 512,
+  "premiers": 1,
+  "trouvees": 74,
+  "corpus": [
+    "finance",
+    "habitation"
+  ],
+  "lignes": [
+    {
+      "corpus": "finance",
+      "recherche": 256,
+      "lecture": 0,
+      "premiers": 0,
+      "essai": 24,
+      "questions": 60,
+      "trouvees": {
+        "500": 48,
+        "1000": 54,
+        "2000": 58
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 512,
+      "lecture": 512,
+      "premiers": 0,
+      "essai": 28,
+      "questions": 60,
+      "trouvees": {
+        "500": 39,
+        "1000": 50,
+        "2000": 55
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 512,
+      "lecture": 768,
+      "premiers": 0,
+      "essai": 29,
+      "questions": 60,
+      "trouvees": {
+        "500": 31,
+        "1000": 41,
+        "2000": 53
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 512,
+      "lecture": 1000,
+      "premiers": 0,
+      "essai": 30,
+      "questions": 60,
+      "trouvees": {
+        "500": 17,
+        "1000": 44,
+        "2000": 51
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 256,
+      "lecture": 512,
+      "premiers": 0,
+      "essai": 31,
+      "questions": 60,
+      "trouvees": {
+        "500": 40,
+        "1000": 49,
+        "2000": 55
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 256,
+      "lecture": 768,
+      "premiers": 0,
+      "essai": 32,
+      "questions": 60,
+      "trouvees": {
+        "500": 29,
+        "1000": 41,
+        "2000": 51
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 256,
+      "lecture": 1000,
+      "premiers": 0,
+      "essai": 33,
+      "questions": 60,
+      "trouvees": {
+        "500": 10,
+        "1000": 41,
+        "2000": 50
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 512,
+      "lecture": 0,
+      "premiers": 0,
+      "essai": 4,
+      "questions": 30,
+      "trouvees": {
+        "500": 18,
+        "1000": 20,
+        "2000": 22
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 512,
+      "lecture": 512,
+      "premiers": 0,
+      "essai": 8,
+      "questions": 30,
+      "trouvees": {
+        "500": 19,
+        "1000": 23,
+        "2000": 24
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 512,
+      "lecture": 768,
+      "premiers": 0,
+      "essai": 9,
+      "questions": 30,
+      "trouvees": {
+        "500": 15,
+        "1000": 23,
+        "2000": 27
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 512,
+      "lecture": 1000,
+      "premiers": 0,
+      "essai": 10,
+      "questions": 30,
+      "trouvees": {
+        "500": 10,
+        "1000": 22,
+        "2000": 27
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 256,
+      "lecture": 512,
+      "premiers": 0,
+      "essai": 11,
+      "questions": 30,
+      "trouvees": {
+        "500": 15,
+        "1000": 20,
+        "2000": 25
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 256,
+      "lecture": 768,
+      "premiers": 0,
+      "essai": 12,
+      "questions": 30,
+      "trouvees": {
+        "500": 18,
+        "1000": 22,
+        "2000": 26
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 256,
+      "lecture": 1000,
+      "premiers": 0,
+      "essai": 13,
+      "questions": 30,
+      "trouvees": {
+        "500": 6,
+        "1000": 22,
+        "2000": 25
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 256,
+      "lecture": 0,
+      "premiers": 0,
+      "essai": 24,
+      "questions": 60,
+      "trouvees": {
+        "500": 48,
+        "1000": 54,
+        "2000": 58
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 256,
+      "lecture": 512,
+      "premiers": 1,
+      "essai": 34,
+      "questions": 60,
+      "trouvees": {
+        "500": 40,
+        "1000": 52,
+        "2000": 59
+      }
+    },
+    {
+      "corpus": "finance",
+      "recherche": 256,
+      "lecture": 768,
+      "premiers": 1,
+      "essai": 35,
+      "questions": 60,
+      "trouvees": {
+        "500": 29,
+        "1000": 46,
+        "2000": 57
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 512,
+      "lecture": 0,
+      "premiers": 0,
+      "essai": 4,
+      "questions": 30,
+      "trouvees": {
+        "500": 18,
+        "1000": 20,
+        "2000": 22
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 512,
+      "lecture": 512,
+      "premiers": 1,
+      "essai": 14,
+      "questions": 30,
+      "trouvees": {
+        "500": 19,
+        "1000": 22,
+        "2000": 25
+      }
+    },
+    {
+      "corpus": "habitation",
+      "recherche": 512,
+      "lecture": 768,
+      "premiers": 1,
+      "essai": 15,
+      "questions": 30,
+      "trouvees": {
+        "500": 15,
+        "1000": 24,
+        "2000": 27
+      }
+    }
+  ]
+}

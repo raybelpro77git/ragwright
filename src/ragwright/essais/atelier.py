@@ -11,7 +11,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from ragwright.controles.controler import controler
-from ragwright.decoupage.decouper import decouper_document
+from ragwright.decoupage.decouper import decouper_document, habiller
 from ragwright.decoupage.jetons import Jetons
 from ragwright.decoupage.modele import Passage, Strategie, ecrire_passage
 from ragwright.decoupage.repere import lire_repere
@@ -37,6 +37,7 @@ from ragwright.mesure.embeddings import (
     Vectoriseur,
     vectoriser_avec_cache,
 )
+from ragwright.mesure.lecture import Lecteur
 from ragwright.mesure.mesurer import (
     BUDGET_PRINCIPAL,
     BUDGETS,
@@ -104,6 +105,7 @@ class Atelier:
         vectoriseur: Transforme des textes en vecteurs.
         vues: Vues déjà préparées, rangées par façon d'écrire les tableaux et par
             origine des niveaux de titres.
+        recherches: Recherches déjà faites, rangées par réglage.
         charger: Charge un reranker, avec sa consigne.
         relecteurs: Rerankers déjà chargés, avec leur consigne.
     """
@@ -116,6 +118,7 @@ class Atelier:
     tokeniseur: Callable[[str], list[int]]
     vectoriseur: Vectoriseur
     vues: dict[tuple[bool, Niveaux], Vue] = field(default_factory=dict)
+    recherches: dict[Configuration, tuple] = field(default_factory=dict)
     charger: Callable[[Reranker, str], Relecteur] = creer_relecteur
     relecteurs: dict[tuple[Reranker, str], Relecteur] = field(default_factory=dict)
 
@@ -432,6 +435,52 @@ def chercher(
     return finals, rangs
 
 
+def preparer_lectures(
+    atelier: Atelier,
+    vue: Vue,
+    configuration: Configuration,
+    indexes: list[PassageIndexe],
+    classements: list[Classement],
+    rangs: list[dict[str, dict[int, int]]],
+) -> list[tuple[list[PassageIndexe], Classement, dict[str, dict[int, int]]]]:
+    """Donne ce qui est lu pour chaque question, dans l'ordre.
+
+    Returns:
+        Pour chaque question : les textes, leur classement et leurs rangs.
+    """
+    if not configuration.lecture:
+        return [(indexes, c, r) for c, r in zip(classements, rangs, strict=True)]
+    lecteur = Lecteur(
+        vue.documents,
+        vue.jetons,
+        indexes,
+        lambda nom, zone: habiller(
+            vue.documents[nom], zone, configuration.contexte, configuration.tableaux
+        ),
+        atelier.tokeniseur,
+        configuration.lecture,
+        configuration.premiers,
+    )
+    resultats = []
+    for classement, places in zip(classements, rangs, strict=True):
+        lectures = lecteur.lire(classement)
+        resultats.append(
+            (
+                [lecture for lecture, _ in lectures],
+                [(k, classement[rang][1]) for k, (_, rang) in enumerate(lectures)],
+                {
+                    etape: {
+                        k: numeros[classement[rang][0]]
+                        for k, (_, rang) in enumerate(lectures)
+                        if classement[rang][0] in numeros
+                    }
+                    for etape, numeros in places.items()
+                },
+            )
+        )
+    return resultats
+
+
 def lancer_essai(
     atelier: Atelier, configuration: Configuration, raison: str, precedent: int | None
 ) -> Fiche:
@@ -490,25 +539,31 @@ def lancer_essai(
                     PassageIndexe(passage, ecrit, atelier.tokeniseur(ecrit.texte))
                 )
 
-        classements, rangs = chercher(
-            atelier,
-            configuration,
-            [i.ecrit.texte for i in indexes],
-            [q.texte for q in vue.questions],
-            durees,
-        )
+        # La taille de lecture ne change pas la recherche : elle n'est pas refaite
+        cle = configuration.model_copy(update={"lecture": 0, "premiers": 0})
+        if cle not in atelier.recherches:
+            atelier.recherches[cle] = chercher(
+                atelier,
+                configuration,
+                [i.ecrit.texte for i in indexes],
+                [q.texte for q in vue.questions],
+                durees,
+            )
         debut = time.perf_counter()
+        lus = preparer_lectures(
+            atelier, vue, configuration, indexes, *atelier.recherches[cle]
+        )
         mesures = [
-            mesurer_question(question, indexes, classement)
-            for question, classement in zip(vue.questions, classements, strict=True)
+            mesurer_question(question, passages, classement)
+            for question, (passages, classement, _) in zip(
+                vue.questions, lus, strict=True
+            )
         ]
         durees["mesure"] = time.perf_counter() - debut
         resultats = _resumer(mesures)
         questions = [
-            _noter_question(mesure, indexes, classement, places)
-            for mesure, classement, places in zip(
-                mesures, classements, rangs, strict=True
-            )
+            _noter_question(mesure, passages, classement, places)
+            for mesure, (passages, classement, places) in zip(mesures, lus, strict=True)
         ]
 
     avant = fiches[precedent].configuration if precedent is not None else None

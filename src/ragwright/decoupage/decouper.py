@@ -24,6 +24,23 @@ def _trouver_entetes(document: Document, zone: Zone) -> tuple[Zone, ...]:
     return (entete,) if entete and entete.fin <= zone.debut else ()
 
 
+def habiller(
+    document: Document, zone: Zone, contexte: Contexte, tableaux: Tableaux
+) -> Passage:
+    """Ajoute à une zone ses titres et l'en-tête de son tableau."""
+    contextes: tuple[Zone, ...] = ()
+    if contexte is Contexte.NOM_ET_TITRES:
+        lignes = _trouver_lignes_titres(document)
+        # Un titre déjà au début du passage n'est pas écrit deux fois
+        contextes = tuple(
+            lignes[titre.debut]
+            for titre in document.trouver_titres(zone.debut)
+            if titre.debut < zone.debut
+        )
+    entetes = _trouver_entetes(document, zone) if tableaux is Tableaux.ENTETES else ()
+    return Passage(document.identifiant, (zone,), contextes, entetes)
+
+
 def decouper_document(
     document: Document,
     jetons: Jetons,
@@ -46,19 +63,7 @@ def decouper_document(
     Returns:
         Les passages, dans l'ordre du texte.
     """
-    lignes = _trouver_lignes_titres(document)
-    passages = []
-    for zone in STRATEGIES[strategie](document, jetons, taille):
-        contextes: tuple[Zone, ...] = ()
-        if contexte is Contexte.NOM_ET_TITRES:
-            # Un titre déjà au début du passage n'est pas écrit deux fois
-            contextes = tuple(
-                lignes[titre.debut]
-                for titre in document.trouver_titres(zone.debut)
-                if titre.debut < zone.debut
-            )
-        entetes = (
-            _trouver_entetes(document, zone) if tableaux is Tableaux.ENTETES else ()
-        )
-        passages.append(Passage(document.identifiant, (zone,), contextes, entetes))
-    return passages
+    return [
+        habiller(document, zone, contexte, tableaux)
+        for zone in STRATEGIES[strategie](document, jetons, taille)
+    ]

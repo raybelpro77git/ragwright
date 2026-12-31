@@ -50,7 +50,7 @@ Le document est un contrat d'assurance de 64 pages. Claude a écrit 60 questions
 
 Une question fausse avait pourtant passé tous les contrôles, à cause d'un tableau mal lu. Il faut donc toujours comparer avec l'image de la page.
 
-Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. La [V2.3](docs/rapport-parent.md) lit aussi ce qui entoure le passage trouvé : elle répare des réponses coupées, mais n'en trouve pas plus au total avec 1 000 tokens lus. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
 
 ## Premier bloc : le chunking
 
@@ -74,7 +74,7 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
 - [x] **V2 :** un agent qui comprend les échecs et propose les essais
 - [x] **V2.1 :** une aide pour créer les questions d'un nouveau document
 - [x] **V2.2 :** retrouver les niveaux de titres d'un PDF, et ajouter ses propres questions
-- [ ] **V2.3 :** lire aussi ce qui entoure le passage trouvé
+- [x] **V2.3 :** lire aussi ce qui entoure le passage trouvé
 - [ ] **V3 :** une interface pour suivre les résultats, avec un schéma du RAG où l'on suit une question étape par étape
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
@@ -119,6 +119,7 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright juger` | Juger 10 explications de l'agent, tirées au sort |
 | `uv run ragwright oublis --groupe finance` | Tester la recherche de preuves oubliées |
 | `uv run ragwright niveaux --corpus habitation` | Comparer deux façons de trouver les niveaux de titres |
+| `uv run ragwright parent --corpus finance habitation` | Essayer de lire aussi ce qui entoure les passages trouvés |
 | `uv run ragwright juger-oublis` | Juger 10 nouveaux endroits, tirés au sort |
 | `uv run ragwright consignes` | Comparer trois consignes pour le reranker Qwen |
 

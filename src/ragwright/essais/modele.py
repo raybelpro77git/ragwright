@@ -70,6 +70,9 @@ class Configuration(Modele):
         consigne: Consigne donnée à Qwen, en entier. Vide pour celle d'origine.
         niveaux: D'où viennent les niveaux des titres. Avant la V2.2, toujours de la
             lecture.
+        lecture: Nombre de tokens lus autour de chaque passage trouvé, ou 0 pour lire
+            seulement le passage.
+        premiers: Nombre de passages agrandis, en partant du premier. 0 pour tous.
     """
 
     strategie: Strategie
@@ -82,6 +85,8 @@ class Configuration(Modele):
     combine: bool = False
     consigne: str = ""
     niveaux: Niveaux = Niveaux.LECTURE
+    lecture: Literal[0, 512, 768, 1000] = 0
+    premiers: Literal[0, 1] = 0
 
     @model_validator(mode="after")
     def _verifier_repere(self) -> Self:
@@ -104,6 +109,10 @@ class Configuration(Modele):
             raise ValueError("Les racines ne servent qu'avec BM25")
         if self.combine and self.reranker is Reranker.AUCUN:
             raise ValueError("Il faut un reranker pour combiner")
+        if self.lecture and self.strategie is Strategie.REPERE:
+            raise ValueError("Le repère a déjà ses propres passages")
+        if self.premiers and not self.lecture:
+            raise ValueError("Il faut une taille de lecture pour agrandir le premier")
         if self.consigne and self.reranker is not Reranker.QWEN:
             raise ValueError("Seul Qwen lit une consigne")
         return self
@@ -126,6 +135,9 @@ class Configuration(Modele):
     def nom(self) -> str:
         """Nom à afficher : "Récursif · 256 · nom et titres"."""
         fin = "" if self.recherche_de_base else f" · {self.nom_recherche}"
+        if self.lecture:
+            du = " du premier" if self.premiers else ""
+            fin += f" · lire autour{du} jusqu'à {self.lecture}"
         if self.strategie is Strategie.REPERE:
             return NOMS_STRATEGIES[self.strategie] + fin
         contexte = "nom et titres" if self.contexte is Contexte.NOM_ET_TITRES else "nom"
