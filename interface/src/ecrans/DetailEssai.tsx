@@ -1,11 +1,17 @@
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 
 import type { Essai } from '../api.ts'
 
+interface Props {
+  essai: Essai
+  voirQuestions: (essai: number) => void
+}
+
 /** Tout ce qu'il faut pour comprendre et refaire un essai. */
-export function DetailEssai({ essai }: { essai: Essai }) {
+export function DetailEssai({ essai, voirQuestions }: Props) {
   const { trouvees } = essai
   return (
     <Paper sx={{ p: 3 }}>
@@ -28,6 +34,9 @@ export function DetailEssai({ essai }: { essai: Essai }) {
         <dt>Pourquoi cet essai</dt>
         <dd>{essai.raison}</dd>
       </Box>
+      <Button variant="contained" color="secondary" onClick={() => voirQuestions(essai.numero)}>
+        Voir ses questions
+      </Button>
     </Paper>
   )
 }

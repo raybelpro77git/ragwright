@@ -10,15 +10,19 @@ import { ComparaisonFinale } from './ComparaisonFinale.tsx'
 import { Conclusion } from './Conclusion.tsx'
 import { DetailEssai } from './DetailEssai.tsx'
 import { TableauEssais } from './TableauEssais.tsx'
-import { choisirEssai, ecrireTitre, nommerLancement } from './phrases.ts'
+import { choisirEssai, ecrireTitre, lancementParDefaut, nommerLancement } from './phrases.ts'
 
 const TOUS = 'tous'
 
+interface Props {
+  resultats: Resultats
+  voirQuestions: (essai: number) => void
+}
+
 /** Écran Résultats : les essais, le réglage choisi et la mesure finale. */
-export function EcranResultats({ resultats }: { resultats: Resultats }) {
+export function EcranResultats({ resultats, voirQuestions }: Props) {
   const { lancements, essais, finales } = resultats
-  const autos = lancements.filter((l) => l.mode === 'auto')
-  const [vue, setVue] = useState((autos[0] ?? lancements[0])?.nom ?? TOUS)
+  const [vue, setVue] = useState(lancementParDefaut(lancements)?.nom ?? TOUS)
   const [clique, setClique] = useState<number | null>(null)
 
   const lancement = lancements.find((l) => l.nom === vue)
@@ -90,7 +94,7 @@ export function EcranResultats({ resultats }: { resultats: Resultats }) {
           </Paper>
           {lancement && <Conclusion key={lancement.nom} lancement={lancement} />}
         </Box>
-        <DetailEssai essai={montre} />
+        <DetailEssai essai={montre} voirQuestions={voirQuestions} />
       </Box>
 
       {finales.map((finale) => (

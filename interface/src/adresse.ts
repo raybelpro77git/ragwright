@@ -1,20 +1,43 @@
 import { useEffect, useState } from 'react'
 
-/** Lit le groupe dans l'adresse : « #/habitation » donne « habitation ». */
-function lireAdresse(): string {
-  return decodeURIComponent(window.location.hash.replace(/^#\/?/, ''))
+export type Ecran = 'resultats' | 'questions'
+
+/** Ce que la page montre. Tout est dans l'adresse : recharger ou revenir en arrière le garde. */
+export interface Endroit {
+  groupe: string
+  ecran: Ecran
+  essai: number | null
+  question: string
 }
 
-/** Le groupe affiché est dans l'adresse : recharger la page ou revenir en arrière le garde. */
-export function useGroupe(): [string, (nom: string) => void] {
-  const [groupe, setGroupe] = useState(lireAdresse)
+/** « #/habitation/questions/4/q087 » donne le groupe, l'écran, l'essai et la question. */
+export function lireAdresse(ancre: string): Endroit {
+  const [groupe = '', ecran, essai, question = ''] = ancre
+    .replace(/^#\/?/, '')
+    .split('/')
+    .map(decodeURIComponent)
+  return {
+    groupe,
+    ecran: ecran === 'questions' ? 'questions' : 'resultats',
+    essai: Number(essai) || null,
+    question,
+  }
+}
+
+export function ecrireAdresse({ groupe, ecran, essai, question }: Endroit): string {
+  const parties = [groupe, ecran, ...(essai ? [String(essai)] : []), ...(essai && question ? [question] : [])]
+  return `#/${parties.map(encodeURIComponent).join('/')}`
+}
+
+export function useEndroit(): [Endroit, (changement: Partial<Endroit>) => void] {
+  const [endroit, setEndroit] = useState(() => lireAdresse(window.location.hash))
   useEffect(() => {
-    const suivre = () => setGroupe(lireAdresse())
+    const suivre = () => setEndroit(lireAdresse(window.location.hash))
     window.addEventListener('hashchange', suivre)
     return () => window.removeEventListener('hashchange', suivre)
   }, [])
-  const changer = (nom: string) => {
-    window.location.hash = `/${encodeURIComponent(nom)}`
+  const aller = (changement: Partial<Endroit>) => {
+    window.location.hash = ecrireAdresse({ ...endroit, ...changement })
   }
-  return [groupe, changer]
+  return [endroit, aller]
 }

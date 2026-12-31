@@ -36,7 +36,7 @@ const exemple: Resultats = {
 }
 
 test("montre d'abord les essais de l'agent, puis tous les essais", () => {
-  render(<EcranResultats resultats={exemple} />)
+  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} />)
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
     "L'agent trouve 7 questions sur 10. L'objectif était 8.",
   )
@@ -47,14 +47,14 @@ test("montre d'abord les essais de l'agent, puis tous les essais", () => {
 })
 
 test("un clic sur une ligne montre le réglage de l'essai", () => {
-  render(<EcranResultats resultats={exemple} />)
+  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} />)
   expect(screen.getByRole('heading', { name: 'Essai 2' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: "Voir le réglage de l'essai 1" }))
   expect(screen.getByRole('heading', { name: 'Essai 1' })).toBeTruthy()
 })
 
 test("la conclusion de l'agent s'ouvre en entier", () => {
-  render(<EcranResultats resultats={exemple} />)
+  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} />)
   expect(screen.queryByText(/La suite/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Lire la suite' }))
   expect(screen.getByText(/La suite/)).toBeTruthy()

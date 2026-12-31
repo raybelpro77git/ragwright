@@ -9,7 +9,9 @@ export const COULEURS = {
   gris: '#8b98a5',
   jaune: '#ffd84d',
   jaunePale: '#fff6cf',
+  bleu: '#c3dafb',
   rouge: '#8f1d14',
+  vert: '#145c43',
 }
 
 export const theme = createTheme({
@@ -31,6 +33,9 @@ export const theme = createTheme({
     button: { textTransform: 'none', fontWeight: 600 },
   },
   components: {
+    MuiButtonBase: {
+      styleOverrides: { root: { fontFamily: 'inherit', fontSize: 15, lineHeight: 1.45 } },
+    },
     MuiPaper: { defaultProps: { elevation: 0 } },
     MuiTableCell: {
       styleOverrides: {

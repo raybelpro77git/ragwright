@@ -5,38 +5,23 @@ import Select from '@mui/material/Select'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
 
-import { useGroupe } from './adresse.ts'
-import { lireGroupes, lireResultats, type Groupe, type Resultats } from './api.ts'
+import { useEndroit, type Ecran } from './adresse.ts'
+import { lireGroupes, lireResultats } from './api.ts'
+import { EcranQuestions } from './ecrans/Questions.tsx'
 import { EcranResultats } from './ecrans/Resultats.tsx'
 import { COULEURS } from './theme.ts'
+import { useLecture } from './useLecture.ts'
 
 /** Barre du haut et écran choisi. */
 export function App() {
-  const [groupe, changerGroupe] = useGroupe()
-  const [groupes, setGroupes] = useState<Groupe[]>([])
-  const [resultats, setResultats] = useState<Resultats | null>(null)
-  const [erreur, setErreur] = useState('')
-  const nom = groupe || groupes[0]?.nom || ''
-
-  useEffect(() => {
-    lireGroupes().then(setGroupes, (e: Error) => setErreur(e.message))
-  }, [])
-
-  useEffect(() => {
-    if (!nom) return
-    // Une réponse lente ne doit pas remplacer celle d'un groupe choisi après
-    let actuel = true
-    setErreur('')
-    lireResultats(nom).then(
-      (lus) => actuel && setResultats(lus),
-      (e: Error) => actuel && setErreur(e.message),
-    )
-    return () => {
-      actuel = false
-    }
-  }, [nom])
+  const [endroit, aller] = useEndroit()
+  const listeGroupes = useLecture('groupes', lireGroupes)
+  const groupes = listeGroupes.donnees ?? []
+  const nom = endroit.groupe || groupes[0]?.nom || ''
+  const lecture = useLecture(nom, () => lireResultats(nom))
+  const resultats = lecture.donnees
+  const erreur = listeGroupes.erreur ?? lecture.erreur
 
   return (
     <>
@@ -54,7 +39,8 @@ export function App() {
       >
         <Typography sx={{ fontSize: 19, fontWeight: 700 }}>ragwright</Typography>
         <Tabs
-          value="resultats"
+          value={endroit.ecran}
+          onChange={(_, ecran: Ecran) => aller({ groupe: nom, ecran, essai: null, question: '' })}
           variant="scrollable"
           aria-label="Écrans"
           slotProps={{ indicator: { sx: { display: 'none' } } }}
@@ -65,14 +51,14 @@ export function App() {
           }}
         >
           <Tab value="resultats" label="Résultats" />
-          <Tab value="questions" label="Questions (bientôt)" disabled />
+          <Tab value="questions" label="Questions" />
           <Tab value="architecture" label="Architecture (bientôt)" disabled />
         </Tabs>
         {groupes.length > 0 && (
           <Select
             size="small"
             value={groupes.some((g) => g.nom === nom) ? nom : ''}
-            onChange={(e) => changerGroupe(e.target.value)}
+            onChange={(e) => aller({ groupe: e.target.value, essai: null, question: '' })}
             inputProps={{ 'aria-label': 'Documents' }}
             sx={{ ml: { md: 'auto' }, my: 1, bgcolor: '#fff', minWidth: 230 }}
           >
@@ -86,8 +72,21 @@ export function App() {
       </Box>
       <Box component="main" sx={{ px: { xs: 2, md: 4 }, pt: 3.5, pb: 5 }}>
         {erreur && <Alert severity="error">{erreur}</Alert>}
-        {!erreur && resultats?.nom === nom && (
-          <EcranResultats key={resultats.nom} resultats={resultats} />
+        {!erreur && resultats && endroit.ecran === 'resultats' && (
+          <EcranResultats
+            key={nom}
+            resultats={resultats}
+            voirQuestions={(essai) => aller({ groupe: nom, ecran: 'questions', essai, question: '' })}
+          />
+        )}
+        {!erreur && resultats && endroit.ecran === 'questions' && (
+          <EcranQuestions
+            key={nom}
+            resultats={resultats}
+            essai={endroit.essai}
+            question={endroit.question}
+            aller={(changement) => aller({ groupe: nom, ...changement })}
+          />
         )}
       </Box>
     </>

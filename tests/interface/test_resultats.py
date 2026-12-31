@@ -7,10 +7,10 @@ import pytest
 
 from ragwright.essais.corpus import CORPUS
 from ragwright.essais.projets import charger_projets
+from ragwright.interface.journaux import renumeroter
 from ragwright.interface.resultats import (
     lister_groupes,
     preparer_resultats,
-    renumeroter,
 )
 
 RACINE = Path(__file__).parents[2]

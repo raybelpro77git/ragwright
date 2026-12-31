@@ -6,7 +6,6 @@ pourraient influencer un prochain réglage.
 """
 
 import json
-import re
 from datetime import datetime
 from pathlib import Path
 
@@ -25,6 +24,7 @@ from ragwright.essais.modele import (
     Modele,
     Niveaux,
 )
+from ragwright.interface.journaux import lire_journaux, lister_essais, renumeroter
 from ragwright.mesure.mesurer import BUDGET_PRINCIPAL, Etat
 from ragwright.mesure.methodes import Reranker
 from ragwright.mesure.tirages import SEUIL
@@ -39,8 +39,6 @@ NOMS_TABLEAUX = {
     "entetes_repetes": "en-têtes répétés",
     "lignes_reecrites": "lignes réécrites",
 }
-# « essai 3 », « essais 3 et 5 », « essais 1, 2 et 4 »
-MOTIF_ESSAIS = re.compile(r"\bessais? \d+(?:(?:, | et | ou )\d+)*")
 
 
 class Groupe(Modele):
@@ -247,45 +245,12 @@ def _decrire_changements(fiches: list[Fiche]) -> list[Changement]:
     return changements
 
 
-def renumeroter(texte: str, essais: list[int]) -> str:
-    """Remplace les numéros de l'agent par ceux des fiches.
-
-    L'agent compte ses essais à partir de 0, sans voir ceux des autres. Son
-    « essai 3 » peut donc être la fiche 4.
-    """
-
-    def changer(trouve: re.Match) -> str:
-        def lire(nombre: re.Match) -> str:
-            rang = int(nombre[0])
-            return str(essais[rang]) if rang < len(essais) else nombre[0]
-
-        return re.sub(r"\d+", lire, trouve[0])
-
-    return MOTIF_ESSAIS.sub(changer, texte)
-
-
-def _lire_journaux(dossier: Path) -> list[Journal]:
-    """Lit les lancements de l'agent, du plus ancien au plus récent."""
-    journaux = [
-        Journal.model_validate_json(chemin.read_text(encoding="utf-8"))
-        for motif in ("auto-*.json", "guide-*.json")
-        for chemin in (dossier / "agent").glob(motif)
-    ]
-    return sorted(journaux, key=lambda journal: journal.date)
-
-
-def _lister_essais(journal: Journal) -> list[int]:
-    """Donne les fiches d'un lancement, dans l'ordre où l'agent les compte."""
-    faits = [tour.essai for tour in journal.tours if tour.essai is not None]
-    return [journal.depart, *faits]
-
-
 def _preparer_essai(fiche: Fiche, journaux: list[Journal]) -> Essai:
     """Prépare un essai, avec sa raison dans la numérotation des fiches."""
     raison = fiche.raison
     for journal in journaux:
         if raison.startswith(f"Agent {journal.nom},"):
-            raison = renumeroter(raison, _lister_essais(journal))
+            raison = renumeroter(raison, lister_essais(journal))
     return Essai(
         numero=fiche.numero,
         date=fiche.date,
@@ -300,7 +265,7 @@ def _preparer_lancement(
     journal: Journal, fiches: list[Fiche], objectif: int | None
 ) -> Lancement:
     """Résume un lancement de l'agent."""
-    essais = _lister_essais(journal)
+    essais = lister_essais(journal)
     par_numero = {fiche.numero: fiche for fiche in fiches}
     siennes = [par_numero[numero] for numero in essais if numero in par_numero]
     choisie = par_numero.get(journal.essai_choisi)
@@ -371,7 +336,7 @@ def preparer_resultats(racine: Path, corpus: Corpus) -> Resultats:
     dossier = racine / corpus.essais
     fiches = lire_fiches(dossier)
     gardees = garder_comparables(fiches)
-    journaux = _lire_journaux(dossier)
+    journaux = lire_journaux(dossier)
     objectif = lire_objectif(dossier)
     but = objectif.trouvees if objectif else None
     return Resultats(
