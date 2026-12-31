@@ -9,15 +9,15 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
-import { lancerEssai, type Configuration, type Resultats, type Travail } from '../api.ts'
+import { lancerEssai, type Configuration, type ModeleEmbeddings, type Resultats, type Travail } from '../api.ts'
 import { COULEURS } from '../theme.ts'
 import { Avancement } from './Avancement.tsx'
 import { essaiParDefaut } from './phrases.ts'
 import {
+  creerLignes,
   estChoisi,
   estimerDuree,
   estUtile,
-  LIGNES,
   trouverChangements,
   trouverPareil,
   type Ligne,
@@ -74,16 +74,18 @@ function decrireChangements(nombre: number): string {
 
 interface Props {
   resultats: Resultats
+  modeles: ModeleEmbeddings[]
   depart: number | null
   travail: Travail | null
   suivre: () => void
   choisirDepart: (essai: number) => void
   voirQuestion: (essai: number, question: string) => void
   voirResultats: (essai: number) => void
+  voirModeles: () => void
 }
 
 /** Écran Nouvel essai : partir d'un essai, changer un réglage, et le lancer. */
-export function EcranNouvelEssai({ resultats, depart, travail, suivre, choisirDepart, voirQuestion, voirResultats }: Props) {
+export function EcranNouvelEssai({ resultats, modeles, depart, travail, suivre, choisirDepart, voirQuestion, voirResultats, voirModeles }: Props) {
   // Le repère a ses propres passages, écrits à la main : ses réglages ne se changent pas
   const essais = resultats.essais.filter((e) => e.configuration.strategie !== 'repere')
   const numero = depart ?? essaiParDefaut(resultats)
@@ -98,7 +100,8 @@ export function EcranNouvelEssai({ resultats, depart, travail, suivre, choisirDe
     return <Typography>Il faut un premier essai, lancé depuis le terminal, pour pouvoir en partir.</Typography>
 
   const configuration = { ...base.configuration, ...changes }
-  const modifiees = trouverChangements(base.configuration, configuration)
+  const lignes = creerLignes(modeles)
+  const modifiees = trouverChangements(lignes, base.configuration, configuration)
   const pareil = trouverPareil(resultats.essais, configuration)
   const occupe = travail?.etat === 'en_cours'
 
@@ -161,7 +164,7 @@ export function EcranNouvelEssai({ resultats, depart, travail, suivre, choisirDe
           <Typography color="textSecondary" sx={{ my: 1.5 }} aria-live="polite">
             {decrireChangements(modifiees.length)}
           </Typography>
-          {LIGNES.filter((ligne) => (avances || !ligne.avance || modifiees.includes(ligne)) && estUtile(ligne, configuration)).map(
+          {lignes.filter((ligne) => (avances || !ligne.avance || modifiees.includes(ligne)) && estUtile(ligne, configuration)).map(
             (ligne) => (
               <LigneReglage
                 key={ligne.titre}
@@ -176,6 +179,7 @@ export function EcranNouvelEssai({ resultats, depart, travail, suivre, choisirDe
             <Button onClick={() => setAvances(!avances)} aria-expanded={avances}>
               {avances ? 'Moins de réglages' : 'Plus de réglages'}
             </Button>
+            <Button onClick={voirModeles}>Ajouter un modèle</Button>
           </Box>
           <TextField
             fullWidth
@@ -212,7 +216,7 @@ export function EcranNouvelEssai({ resultats, depart, travail, suivre, choisirDe
           </Box>
         </Paper>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-          {travail && travail.groupe === resultats.nom && (
+          {travail?.sorte === 'essai' && travail.groupe === resultats.nom && (
             <Avancement
               // Un nouveau travail repart d'un bouton « Arrêter » tout neuf
               key={travail.etat}
@@ -222,7 +226,9 @@ export function EcranNouvelEssai({ resultats, depart, travail, suivre, choisirDe
             />
           )}
           {occupe && travail.groupe !== resultats.nom && (
-            <Alert severity="info">Un essai tourne déjà sur d'autres documents. Attends sa fin.</Alert>
+            <Alert severity="info">
+              {travail.sorte === 'modele' ? "Un modèle est en train d'être ajouté." : "Un essai tourne déjà sur d'autres documents."} Attends sa fin.
+            </Alert>
           )}
           <Paper sx={{ p: 3, bgcolor: COULEURS.encre, color: '#fff' }}>
             <Typography variant="h2">Attention au hasard</Typography>

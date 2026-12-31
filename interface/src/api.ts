@@ -21,6 +21,8 @@ export interface Changement {
 /** Étapes du RAG. « lecture » : tokens lus autour d'un passage, ou 0. « constante » est ajoutée à chaque rang quand deux classements sont réunis. */
 export interface Schema {
   passages: number
+  /** Nom court du modèle qui cherche par le sens. */
+  embeddings: string
   recherche: 'sens' | 'mots' | 'fusion'
   reranker: string
   relus: number
@@ -44,6 +46,7 @@ export interface Configuration {
   niveaux: 'lecture' | 'taille'
   lecture: 0 | 512 | 768 | 1000
   premiers: 0 | 1
+  embeddings: string
 }
 
 export interface Essai {
@@ -145,10 +148,12 @@ export interface PageMontree {
   situee: boolean
 }
 
-/** Essai lancé depuis la page. « total » vaut 0 si on ne connaît pas la longueur de l'étape. */
+/** Essai ou ajout d'un modèle, lancé depuis la page. « total » vaut 0 si on ne connaît pas la longueur de l'étape. */
 export interface Travail {
+  sorte: 'essai' | 'modele'
   groupe: string
-  depart: number
+  depart: number | null
+  modele: string
   etat: 'en_cours' | 'fini' | 'arrete' | 'erreur'
   etape: string
   fait: number
@@ -157,6 +162,35 @@ export interface Travail {
   essai: number | null
   bilan: { trouvees: number; avant: number; gagnees: string[]; perdues: string[]; nette: boolean } | null
   message: string
+}
+
+/** Modèle qui cherche par le sens (src/ragwright/mesure/modeles.py). Tailles en octets. */
+export interface ModeleEmbeddings {
+  nom: string
+  version: string
+  licence: string
+  poids: number
+  longueur: number
+  ajoute: string | null
+  memoire: number
+  vitesse: number
+}
+
+export interface Carte {
+  nom: string
+  totale: number
+  libre: number
+}
+
+/** Ce que ragwright a lu d'un modèle avant de le télécharger. « refus » vide : on peut l'ajouter. */
+export interface Examen {
+  modele: ModeleEmbeddings
+  telechargement: number
+  texte_question: string
+  texte_passage: string
+  place: number
+  refus: string[]
+  avertissements: string[]
 }
 
 /** Lit une adresse du serveur, ou explique pourquoi c'est impossible. */
@@ -212,3 +246,9 @@ export function lancerEssai(
   const { consigne: _, ...reglages } = configuration
   return envoyer<Travail>(`${adresser(nom)}/essais`, { depart, reglages, raison })
 }
+
+export const lireModeles = () => lire<{ carte: Carte | null; modeles: ModeleEmbeddings[] }>('/api/modeles')
+
+export const examinerModele = (nom: string) => lire<Examen>(`/api/modeles/examen?nom=${encodeURIComponent(nom)}`)
+
+export const ajouterModele = ({ nom, version }: ModeleEmbeddings) => envoyer<Travail>('/api/modeles', { nom, version })

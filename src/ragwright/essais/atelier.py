@@ -30,11 +30,11 @@ from ragwright.essais.modele import (
     Resultats,
     Versions,
 )
+from ragwright.mesure.catalogue import liberer_carte
 from ragwright.mesure.embeddings import (
-    CONSIGNE_QUESTION,
     MODELE,
-    VERSION_MODELE,
     Vectoriseur,
+    creer_vectoriseur,
     vectoriser_avec_cache,
 )
 from ragwright.mesure.lecture import Lecteur
@@ -48,6 +48,13 @@ from ragwright.mesure.mesurer import (
     nettoyer_preuves,
 )
 from ragwright.mesure.methodes import Recherche, Reranker
+from ragwright.mesure.modeles import (
+    HARRIER,
+    ModeleEmbeddings,
+    lire_modeles,
+    trouver_modele,
+    verifier_taille,
+)
 from ragwright.mesure.mots import classer_par_mots, fusionner
 from ragwright.mesure.recherche import classer_passages
 from ragwright.mesure.rerankers import (
@@ -113,6 +120,9 @@ class Atelier:
         vues: Vues déjà préparées, rangées par façon d'écrire les tableaux et par
             origine des niveaux de titres.
         recherches: Recherches déjà faites, rangées par réglage.
+        charger_embeddings: Charge un autre modèle d'embeddings que harrier.
+        autres: Dernier de ces modèles, gardé chargé. Un seul à la fois : la carte
+            graphique est petite.
         charger: Charge un reranker, avec sa consigne.
         relecteurs: Rerankers déjà chargés, avec leur consigne.
         suivre: Prévenu à chaque étape d'un essai.
@@ -127,6 +137,8 @@ class Atelier:
     vectoriseur: Vectoriseur
     vues: dict[tuple[bool, Niveaux], Vue] = field(default_factory=dict)
     recherches: dict[Configuration, tuple] = field(default_factory=dict)
+    charger_embeddings: Callable[[ModeleEmbeddings], Vectoriseur] = creer_vectoriseur
+    autres: dict[str, Vectoriseur] = field(default_factory=dict)
     charger: Callable[[Reranker, str], Relecteur] = creer_relecteur
     relecteurs: dict[tuple[Reranker, str], Relecteur] = field(default_factory=dict)
     suivre: Suivi = ne_pas_suivre
@@ -135,6 +147,16 @@ class Atelier:
     def essais(self) -> Path:
         """Dossier des fiches de ce corpus."""
         return self.racine / self.corpus.essais
+
+    def preparer_vectoriseur(self, modele: ModeleEmbeddings) -> Vectoriseur:
+        """Donne un modèle d'embeddings, et libère le précédent s'il a changé."""
+        if modele.nom == MODELE:
+            return self.vectoriseur
+        if modele.nom not in self.autres:
+            self.autres.clear()
+            liberer_carte()
+            self.autres[modele.nom] = self.charger_embeddings(modele)
+        return self.autres[modele.nom]
 
     def preparer_relecteur(self, reranker: Reranker, consigne: str) -> Relecteur:
         """Donne un reranker, chargé une seule fois par consigne."""
@@ -230,8 +252,12 @@ def _lire_commit(racine: Path) -> tuple[str, bool]:
         return "inconnu", True
 
 
-def _lire_versions(atelier: Atelier, reranker: Reranker = Reranker.AUCUN) -> Versions:
-    """Note le code, les données, le modèle et les bibliothèques utilisés."""
+def _lire_versions(
+    atelier: Atelier,
+    reranker: Reranker = Reranker.AUCUN,
+    embeddings: ModeleEmbeddings = HARRIER,
+) -> Versions:
+    """Note le code, les données, les modèles et les bibliothèques utilisés."""
     commit, code_modifie = _lire_commit(atelier.racine)
     paquets = {}
     for nom in PAQUETS:
@@ -246,7 +272,7 @@ def _lire_versions(atelier: Atelier, reranker: Reranker = Reranker.AUCUN) -> Ver
             [d.empreinte for _, d in sorted(atelier.documents.items())]
         ),
         questions=atelier.empreinte_questions,
-        modele=f"{MODELE}@{VERSION_MODELE}",
+        modele=f"{embeddings.nom}@{embeddings.version}",
         mesure=VERSION_MESURE,
         reranker="@".join(MODELES.get(reranker, ())),
         paquets=paquets,
@@ -260,13 +286,15 @@ def garder_a_jour(atelier: Atelier, fiches: list[Fiche]) -> list[Fiche]:
     une ancienne règle de mesure est à refaire.
     """
     actuelles = _lire_versions(atelier)
+    modeles = {m.nom: f"{m.nom}@{m.version}" for m in lire_modeles(atelier.racine)}
     return [
         fiche
         for fiche in fiches
         if fiche.resultats
+        and fiche.versions.modele == modeles.get(fiche.configuration.embeddings)
         and all(
             getattr(fiche.versions, nom) == getattr(actuelles, nom)
-            for nom in ("documents", "questions", "modele", "mesure")
+            for nom in ("documents", "questions", "mesure")
         )
     ]
 
@@ -387,14 +415,20 @@ def chercher(
         atelier.suivre("vecteurs", 0, 0)
         debut = time.perf_counter()
         cache = atelier.racine / DOSSIER_CACHE
+        modele = trouver_modele(atelier.racine, configuration.embeddings)
+        vectoriser = atelier.preparer_vectoriseur(modele)
         vecteurs = [
-            vectoriser_avec_cache(liste, consigne, atelier.vectoriseur, cache)
-            for liste, consigne in ((textes, None), (questions, CONSIGNE_QUESTION))
+            vectoriser_avec_cache(liste, consigne, vectoriser, cache, modele.version)
+            for liste, consigne in (
+                (textes, modele.consigne_passage),
+                (questions, modele.consigne_question),
+            )
         ]
         durees["embeddings"] = time.perf_counter() - debut
         atelier.suivre("recherche", 0, 0)
         debut = time.perf_counter()
-        etapes["harrier"] = classer_passages(*vecteurs)
+        sens = "harrier" if configuration.embeddings == MODELE else "sens"
+        etapes[sens] = classer_passages(*vecteurs)
         durees["recherche"] = time.perf_counter() - debut
     if configuration.recherche is not Recherche.SENS:
         atelier.suivre("recherche", 0, 0)
@@ -405,8 +439,8 @@ def chercher(
         durees["bm25"] = time.perf_counter() - debut
     if configuration.recherche is Recherche.FUSION:
         etapes["fusion"] = [
-            fusionner(sens, mots)
-            for sens, mots in zip(etapes["harrier"], etapes["bm25"], strict=True)
+            fusionner(par_sens, par_mots)
+            for par_sens, par_mots in zip(etapes[sens], etapes["bm25"], strict=True)
         ]
 
     finals = list(etapes.values())[-1]
@@ -514,10 +548,13 @@ def lancer_essai(
         La fiche, déjà enregistrée.
 
     Raises:
-        ValueError: Si l'essai précédent n'existe pas, ou si l'objectif n'est pas
+        ValueError: Si l'essai précédent ou le modèle n'existe pas, si le modèle ne
+            peut pas lire des passages de cette taille, ou si l'objectif n'est pas
             écrit alors qu'un premier résultat est déjà connu.
     """
     dossier = atelier.essais
+    modele = trouver_modele(atelier.racine, configuration.embeddings)
+    verifier_taille(modele, configuration.taille)
     fiches = {fiche.numero: fiche for fiche in lire_fiches(dossier)}
     if precedent is not None and precedent not in fiches:
         raise ValueError(f"L'essai {precedent} n'existe pas")
@@ -591,7 +628,7 @@ def lancer_essai(
         changement=decrire_changement(avant, configuration),
         raison=raison,
         configuration=configuration,
-        versions=_lire_versions(atelier, configuration.reranker),
+        versions=_lire_versions(atelier, configuration.reranker, modele),
         passages=sum(map(len, decoupage.values())),
         controles=[
             FicheControle(

@@ -9,9 +9,9 @@ afterEach(cleanup)
 
 const configuration: Configuration = {
   strategie: 'titres', taille: 512, contexte: 'nom', tableaux: 'tel_quel', recherche: 'sens', racines: false,
-  reranker: 'aucun', combine: false, consigne: '', niveaux: 'lecture', lecture: 0, premiers: 0,
+  reranker: 'aucun', combine: false, consigne: '', niveaux: 'lecture', lecture: 0, premiers: 0, embeddings: 'microsoft/harrier-oss-v1-0.6b',
 }
-const vide = { configuration, durees: {}, etats: {}, reglages: [], date: '', raison: 'Raison', schema_rag: { passages: 10, recherche: 'sens' as const, reranker: '', relus: 50, combine: false, lecture: 0, premiers: 0, constante: 60 } }
+const vide = { configuration, durees: {}, etats: {}, reglages: [], date: '', raison: 'Raison', schema_rag: { passages: 10, recherche: 'sens' as const, reranker: '', relus: 50, combine: false, lecture: 0, premiers: 0, embeddings: 'microsoft/harrier-oss-v1-0.6b', constante: 60 } }
 const changements = [
   { essai: 1, base: null, details: ['Par titres'] },
   { essai: 2, base: 1, details: ['Relecture : Qwen'] },

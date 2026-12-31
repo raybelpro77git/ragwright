@@ -1,6 +1,8 @@
-import type { Configuration, Essai } from '../api.ts'
+import type { Configuration, Essai, ModeleEmbeddings } from '../api.ts'
 
-export type NomReglage = Exclude<keyof Configuration, 'consigne' | 'strategie'> | 'strategie'
+/** Modèle d'origine, toujours présent. */
+export const HARRIER = 'microsoft/harrier-oss-v1-0.6b'
+const SENS = 'Modèle du sens'
 
 export interface Choix {
   nom: string
@@ -15,8 +17,7 @@ export interface Ligne {
   avance?: boolean
 }
 
-/** Tous les réglages de la page, dans l'ordre des étapes du RAG. */
-export const LIGNES: Ligne[] = [
+const AVANT: Ligne[] = [
   {
     titre: 'Découpage',
     aide: 'où couper le texte',
@@ -55,11 +56,14 @@ export const LIGNES: Ligne[] = [
     titre: 'Recherche',
     aide: 'par le sens ou les mots',
     choix: [
-      { nom: 'harrier', valeurs: { recherche: 'sens', racines: false } },
-      { nom: 'BM25', valeurs: { recherche: 'mots', racines: true } },
+      { nom: 'par le sens', valeurs: { recherche: 'sens', racines: false } },
+      { nom: 'par les mots (BM25)', valeurs: { recherche: 'mots', racines: true, embeddings: HARRIER } },
       { nom: 'les deux', valeurs: { recherche: 'fusion', racines: true } },
     ],
   },
+]
+
+const APRES: Ligne[] = [
   {
     titre: 'Relecture',
     aide: 'les 50 premiers passages',
@@ -108,22 +112,33 @@ export const LIGNES: Ligne[] = [
   },
 ]
 
+/** Nom court d'un modèle : « Qwen3-Embedding-0.6B ». */
+export const nommerModele = (nom: string) => (nom === HARRIER ? 'harrier' : nom.split('/')[1])
+
+/** Donne tous les réglages de la page, dans l'ordre des étapes du RAG. */
+export function creerLignes(modeles: ModeleEmbeddings[]): Ligne[] {
+  const choix = modeles.map(({ nom }) => ({ nom: nommerModele(nom), valeurs: { embeddings: nom } }))
+  return [...AVANT, { titre: SENS, aide: 'compare le sens des textes', choix }, ...APRES]
+}
+
 /** Dit si une ligne a un effet avec ces réglages. */
 export function estUtile(ligne: Ligne, c: Configuration): boolean {
   if (ligne.titre === 'Ordre final') return c.reranker !== 'aucun'
+  if (ligne.titre === SENS) return c.recherche !== 'mots'
   if (ligne.titre === 'Mots de BM25') return c.recherche !== 'sens'
   return true
 }
 
 export function estChoisi({ valeurs }: Choix, c: Configuration): boolean {
   const cles = Object.keys(valeurs) as (keyof Configuration)[]
-  // « racines » a sa propre ligne : la recherche reste choisie si on la change
-  return cles.every((cle) => (cle === 'racines' && cles.length > 1) || (cle === 'combine' && cles.length > 1) || c[cle] === valeurs[cle])
+  // Le premier réglage dit le choix. Les suivants ont leur propre ligne
+  const suivants = ['racines', 'combine', 'embeddings']
+  return cles.every((cle, i) => (i > 0 && suivants.includes(cle)) || c[cle] === valeurs[cle])
 }
 
 /** Donne les lignes dont le choix n'est plus celui de l'essai de départ. */
-export function trouverChangements(depart: Configuration, c: Configuration): Ligne[] {
-  return LIGNES.filter((ligne) => {
+export function trouverChangements(lignes: Ligne[], depart: Configuration, c: Configuration): Ligne[] {
+  return lignes.filter((ligne) => {
     if (!estUtile(ligne, c)) return false
     // « Ordre final » apparaît avec la relecture : ce n'est pas un second changement
     if (!estUtile(ligne, depart)) return false
@@ -138,7 +153,8 @@ export function trouverPareil(essais: Essai[], c: Configuration): Essai | undefi
   return essais.find((e) => cles.every((cle) => e.configuration[cle] === voulu[cle]))
 }
 
-const DECOUPAGE = ['strategie', 'taille', 'contexte', 'tableaux', 'niveaux'] as const
+/** Réglages qui changent les vecteurs. */
+const VECTEURS = ['strategie', 'taille', 'contexte', 'tableaux', 'niveaux', 'embeddings'] as const
 
 /** Estime la durée d'un essai, à partir des essais déjà faits sur ces documents. */
 export function estimerDuree(essais: Essai[], c: Configuration): string {
@@ -147,7 +163,7 @@ export function estimerDuree(essais: Essai[], c: Configuration): string {
   const connue = c.reranker === 'aucun' || relecture > 0
   const nouveaux =
     c.recherche !== 'mots' &&
-    !essais.some((e) => e.configuration.recherche !== 'mots' && DECOUPAGE.every((cle) => e.configuration[cle] === c[cle]))
+    !essais.some((e) => e.configuration.recherche !== 'mots' && VECTEURS.every((cle) => e.configuration[cle] === c[cle]))
   const vecteurs = nouveaux ? ', plus le temps de calculer de nouveaux vecteurs' : ''
   if (!connue) return `Durée inconnue : ce modèle n'a jamais été utilisé ici${vecteurs}.`
   const secondes = Math.max(5, Math.ceil(relecture / 10) * 10)

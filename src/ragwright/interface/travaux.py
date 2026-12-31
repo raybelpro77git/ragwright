@@ -1,7 +1,7 @@
-"""Lance un essai depuis l'interface et suit son avancement.
+"""Lance un essai ou l'ajout d'un modèle depuis l'interface, et suit son avancement.
 
-Un seul essai tourne à la fois : la carte graphique n'a pas la place pour deux. Il est
-fait par la même fonction que dans le terminal, donc avec le même résultat.
+Un seul travail tourne à la fois : la carte graphique n'a pas la place pour deux. Un
+essai est fait par la même fonction que dans le terminal, donc avec le même résultat.
 """
 
 import threading
@@ -26,6 +26,18 @@ from ragwright.essais.atelier import (
 from ragwright.essais.corpus import Corpus
 from ragwright.essais.fichiers import lire_fiches, lire_questions
 from ragwright.essais.modele import Configuration, Fiche, Modele, Niveaux
+from ragwright.mesure.catalogue import (
+    Carte,
+    Depot,
+    Examen,
+    Suivi,
+    essayer,
+    juger,
+    lire_carte,
+    lire_depot,
+    nettoyer_nom,
+    telecharger,
+)
 from ragwright.mesure.embeddings import (
     Vectoriseur,
     creer_tokeniseur,
@@ -33,6 +45,13 @@ from ragwright.mesure.embeddings import (
 )
 from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.methodes import Recherche, Reranker
+from ragwright.mesure.modeles import (
+    ModeleEmbeddings,
+    ajouter_modele,
+    lire_modeles,
+    trouver_modele,
+    verifier_taille,
+)
 from ragwright.mesure.rerankers import Relecteur, creer_relecteur
 from ragwright.mesure.tirages import comparer_deux
 
@@ -51,6 +70,7 @@ class Reglages(Modele):
     niveaux: Niveaux
     lecture: Literal[0, 512, 768, 1000]
     premiers: Literal[0, 1]
+    embeddings: str
 
 
 class Demande(Modele):
@@ -67,6 +87,13 @@ class Demande(Modele):
     raison: str = Field(min_length=3, max_length=1000)
 
 
+class DemandeModele(Modele):
+    """Modèle à ajouter, dans la version que la page a montrée."""
+
+    nom: str
+    version: str
+
+
 class Bilan(Modele):
     """Nouvel essai comparé à son point de départ, question par question.
 
@@ -81,11 +108,13 @@ class Bilan(Modele):
 
 
 class Travail(Modele):
-    """Avancement d'un essai, tel que la page le montre.
+    """Avancement d'un travail, tel que la page le montre.
 
     Attributes:
-        groupe: Groupe de documents.
-        depart: Essai de départ.
+        sorte: Essai, ou ajout d'un modèle.
+        groupe: Groupe de documents d'un essai, ou vide.
+        depart: Essai de départ, ou None.
+        modele: Modèle à ajouter, ou vide.
         etat: Où en est le travail.
         etape: Étape en cours, ou dernière étape commencée.
         fait: Ce qui est fini dans cette étape.
@@ -96,8 +125,10 @@ class Travail(Modele):
         message: Ce qui a mal tourné, ou vide.
     """
 
-    groupe: str
-    depart: int
+    sorte: Literal["essai", "modele"]
+    groupe: str = ""
+    depart: int | None = None
+    modele: str = ""
     etat: Literal["en_cours", "fini", "arrete", "erreur"] = "en_cours"
     etape: str = "preparation"
     fait: int = 0
@@ -108,21 +139,21 @@ class Travail(Modele):
     message: str = ""
 
 
-class EssaiArrete(Exception):
-    """La personne a demandé d'arrêter l'essai."""
-
-
-class DejaFait(ValueError):
-    """Cet essai existe déjà, avec les mêmes données."""
+class TravailArrete(Exception):
+    """La personne a demandé d'arrêter le travail."""
 
 
 @dataclass(frozen=True)
 class Outils:
-    """Modèles utilisés par les essais. Les tests les remplacent par des faux."""
+    """Modèles, site et carte graphique. Les tests les remplacent par des faux."""
 
     creer_tokeniseur: Callable[[], Callable[[str], list[int]]] = creer_tokeniseur
-    creer_vectoriseur: Callable[[], Vectoriseur] = creer_vectoriseur
+    creer_vectoriseur: Callable[..., Vectoriseur] = creer_vectoriseur
     creer_relecteur: Callable[[Reranker, str], Relecteur] = creer_relecteur
+    lire_depot: Callable[[str], Depot] = lire_depot
+    lire_carte: Callable[[], Carte | None] = lire_carte
+    telecharger: Callable[[Depot, Suivi], None] = telecharger
+    essayer: Callable[..., ModeleEmbeddings] = essayer
 
 
 def preparer_configuration(depart: Fiche, reglages: Reglages) -> Configuration:
@@ -168,7 +199,7 @@ def comparer(dossier: Path, avant: int, apres: Fiche) -> Bilan:
 
 @dataclass
 class Lanceur:
-    """Fait un essai à la fois, à côté de la page.
+    """Fait un travail à la fois, à côté de la page.
 
     Les modèles restent chargés entre deux essais : seul le premier attend.
     """
@@ -203,21 +234,60 @@ class Lanceur:
         """
         fiches = {f.numero: f for f in lire_fiches(self.racine / corpus.essais)}
         configuration = preparer_configuration(fiches[demande.depart], demande.reglages)
+        modele = trouver_modele(self.racine, configuration.embeddings)
+        verifier_taille(modele, configuration.taille)
+        travail = Travail(sorte="essai", groupe=corpus.nom, depart=demande.depart)
+        return self._commencer(
+            travail, lambda: self._faire_essai(corpus, demande, configuration)
+        )
+
+    def examiner(self, nom: str) -> Examen:
+        """Lit la fiche d'un modèle et dit si on peut l'ajouter.
+
+        Raises:
+            ValueError: Si le nom est faux ou si le site ne répond pas.
+        """
+        depot = self.outils.lire_depot(nettoyer_nom(nom))
+        return self._juger(depot)
+
+    def _juger(self, depot: Depot) -> Examen:
+        """Juge un dépôt, avec les modèles déjà ajoutés."""
+        examen = juger(depot, self.outils.lire_carte())
+        if depot.nom in {modele.nom for modele in lire_modeles(self.racine)}:
+            refus = [*examen.refus, "Il est déjà dans ta liste."]
+            return examen.model_copy(update={"refus": refus})
+        return examen
+
+    def ajouter(self, demande: DemandeModele) -> Travail:
+        """Commence à télécharger un modèle, sans attendre la fin.
+
+        Le modèle est examiné une seconde fois ici : la page ne décide de rien.
+
+        Raises:
+            ValueError: Si le modèle est refusé ou a changé, ou si un travail tourne.
+        """
+        depot = self.outils.lire_depot(nettoyer_nom(demande.nom))
+        examen = self._juger(depot)
+        if examen.refus:
+            raise ValueError(" ".join(examen.refus))
+        if depot.version != demande.version:
+            raise ValueError("Ce modèle vient de changer : vérifie-le encore une fois")
+        travail = Travail(sorte="modele", modele=depot.nom)
+        return self._commencer(travail, lambda: self._faire_ajout(depot, examen.modele))
+
+    def _commencer(self, travail: Travail, faire: Callable[[], None]) -> Travail:
+        """Fait un travail dans un fil à part : la page continue de répondre."""
         with self._verrou:
             if self._travail and self._travail.etat == "en_cours":
-                raise ValueError("Un essai est déjà en cours : attends sa fin")
-            self._travail = Travail(groupe=corpus.nom, depart=demande.depart)
+                raise ValueError("Un travail est déjà en cours : attends sa fin")
+            self._travail = travail
             self._debut = time.monotonic()
             self._arreter.clear()
-            travail = self._travail
-        # Un fil à part : la page continue de répondre pendant l'essai
-        threading.Thread(
-            target=self._travailler, args=(corpus, demande, configuration), daemon=True
-        ).start()
+        threading.Thread(target=self._travailler, args=(faire,), daemon=True).start()
         return travail
 
     def arreter(self) -> None:
-        """Demande l'arrêt. L'essai s'arrête à la fin de la question en cours."""
+        """Demande l'arrêt. Un essai s'arrête à la fin de la question en cours."""
         self._arreter.set()
 
     def _noter(self, **changements: object) -> None:
@@ -229,9 +299,9 @@ class Lanceur:
             )
 
     def _suivre(self, etape: str, fait: int, total: int) -> None:
-        """Note une étape, ou arrête l'essai si la personne l'a demandé."""
+        """Note une étape, ou arrête le travail si la personne l'a demandé."""
         if self._arreter.is_set():
-            raise EssaiArrete
+            raise TravailArrete
         self._noter(etape=etape, fait=fait, total=total)
 
     def _ouvrir(self, corpus: Corpus) -> Atelier:
@@ -245,50 +315,66 @@ class Lanceur:
         connu = self._ateliers.get(corpus.nom)
         if connu and connu[0] == modifie:
             return connu[1]
-        relecteurs = {}
+        relecteurs, autres = {}, {}
         if self._ateliers:
-            relecteurs = next(iter(self._ateliers.values()))[1].relecteurs
+            premier = next(iter(self._ateliers.values()))[1]
+            relecteurs, autres = premier.relecteurs, premier.autres
         atelier = replace(
             ouvrir_atelier(self.racine, *self._modeles, corpus),
             charger=self.outils.creer_relecteur,
+            charger_embeddings=self.outils.creer_vectoriseur,
+            autres=autres,
             relecteurs=relecteurs,
             suivre=self._suivre,
         )
         self._ateliers[corpus.nom] = (modifie, atelier)
         return atelier
 
-    def _travailler(
-        self, corpus: Corpus, demande: Demande, configuration: Configuration
-    ) -> None:
-        """Fait l'essai. Toute erreur est montrée dans la page."""
+    def _travailler(self, faire: Callable[[], None]) -> None:
+        """Fait le travail. Toute erreur est montrée dans la page."""
         try:
             self._suivre("preparation", 0, 0)
-            atelier = self._ouvrir(corpus)
-            a_jour = garder_a_jour(atelier, lire_fiches(atelier.essais))
-            if demande.depart not in {fiche.numero for fiche in a_jour}:
-                raise ValueError(
-                    "Les documents ou les questions ont changé depuis l'essai de "
-                    "départ : choisis-en un autre"
-                )
-            for fiche in a_jour:
-                if fiche.configuration == configuration:
-                    raise DejaFait(f"C'est déjà l'essai {fiche.numero}")
-            fiche = lancer_essai(
-                atelier, configuration, demande.raison.strip(), demande.depart
-            )
-            if fiche.resultats is None:
-                self._noter(
-                    etat="erreur",
-                    essai=fiche.numero,
-                    message=f"Un contrôle a arrêté l'essai : {fiche.arret}",
-                )
-                return
-            bilan = comparer(atelier.essais, demande.depart, fiche)
-            self._noter(etat="fini", essai=fiche.numero, bilan=bilan)
-        except EssaiArrete:
+            faire()
+        except TravailArrete:
             self._noter(etat="arrete")
         except Exception as erreur:
             # Le détail reste dans le terminal, pour pouvoir chercher la cause
             if not isinstance(erreur, ValueError):
                 traceback.print_exc()
             self._noter(etat="erreur", message=str(erreur) or type(erreur).__name__)
+
+    def _faire_essai(
+        self, corpus: Corpus, demande: Demande, configuration: Configuration
+    ) -> None:
+        """Fait un essai et le compare à son départ."""
+        atelier = self._ouvrir(corpus)
+        a_jour = garder_a_jour(atelier, lire_fiches(atelier.essais))
+        if demande.depart not in {fiche.numero for fiche in a_jour}:
+            raise ValueError(
+                "Les documents ou les questions ont changé depuis l'essai de départ : "
+                "choisis-en un autre"
+            )
+        for fiche in a_jour:
+            if fiche.configuration == configuration:
+                raise ValueError(f"C'est déjà l'essai {fiche.numero}")
+        fiche = lancer_essai(
+            atelier, configuration, demande.raison.strip(), demande.depart
+        )
+        if fiche.resultats is None:
+            self._noter(
+                etat="erreur",
+                essai=fiche.numero,
+                message=f"Un contrôle a arrêté l'essai : {fiche.arret}",
+            )
+            return
+        bilan = comparer(atelier.essais, demande.depart, fiche)
+        self._noter(etat="fini", essai=fiche.numero, bilan=bilan)
+
+    def _faire_ajout(self, depot: Depot, modele: ModeleEmbeddings) -> None:
+        """Télécharge un modèle, vérifie qu'il marche, puis l'ajoute à la liste."""
+        self.outils.telecharger(depot, self._suivre)
+        self._suivre("verification", 0, 0)
+        verifie = self.outils.essayer(modele, self.outils.creer_vectoriseur)
+        self._suivre("verification", 0, 0)
+        ajouter_modele(self.racine, verifie)
+        self._noter(etat="fini")

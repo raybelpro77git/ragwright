@@ -95,7 +95,8 @@ def trouver_cause(ligne: FicheQuestion) -> Cause | None:
     rangs = ligne.meilleur.rangs
     rang = ligne.place
     if rangs:
-        rang = rangs.get("fusion") or rangs.get("harrier") or rangs.get("bm25")
+        noms = ("fusion", "harrier", "sens", "bm25")
+        rang = next((rangs[nom] for nom in noms if nom in rangs), None)
     absente = rang is None or rang > PASSAGES_RELUS
     return Cause.ABSENTE if absente else Cause.MAL_CLASSEE
 

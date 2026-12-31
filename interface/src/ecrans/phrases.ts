@@ -8,9 +8,9 @@ export const NOMS_ETATS: Record<Etat, string> = {
 }
 
 const NOMS_ETAPES: Record<string, string> = {
-  harrier: 'harrier',
+  sens: 'sens',
   bm25: 'BM25',
-  fusion: 'harrier et BM25 réunis',
+  fusion: 'sens et BM25 réunis',
   reranker: 'relecture',
   combinaison: 'combinaison',
 }
@@ -61,12 +61,16 @@ export function essaiParDefaut({ essais, lancements }: Resultats): number {
 
 export const ordinal = (rang: number) => (rang === 1 ? '1er' : `${rang}e`)
 
-/** Écrit la place d'un passage à chaque étape : « harrier : 1er, relecture : 10e ». */
+/** Écrit la place d'un passage à chaque étape : « sens : 1er, relecture : 10e ». */
 export function ecrireRangs(rangs: Record<string, number>): string {
   return Object.entries(rangs)
     .map(([etape, rang]) => `${NOMS_ETAPES[etape] ?? etape} : ${ordinal(rang)}`)
     .join(', ')
 }
+
+/** Écrit une taille : 1 191 586 416 octets donnent « 1,2 Go ». */
+export const ecrireGo = (octets: number) =>
+  `${(octets / 1e9).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Go`
 
 const nombre = (n: number) => n.toLocaleString('fr-FR')
 

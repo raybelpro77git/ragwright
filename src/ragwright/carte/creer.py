@@ -30,8 +30,10 @@ def garder_comparables(fiches: list[Fiche]) -> list[Fiche]:
     """Garde les essais qu'on a le droit de comparer.
 
     Un essai est comparable s'il est allé au bout, avec les mêmes documents, les
-    mêmes questions, le même modèle et la même règle de mesure que le dernier
-    essai. Si une configuration a été lancée plusieurs fois, seule la dernière
+    mêmes questions et la même règle de mesure que le dernier essai. Son modèle
+    d'embeddings peut être différent, car c'est un réglage comme un autre. Mais un
+    modèle qui a changé de version rend ses anciens essais incomparables. Si une
+    configuration a été lancée plusieurs fois, seule la dernière
     compte.
     """
     finis = [fiche for fiche in fiches if fiche.resultats]
@@ -43,12 +45,17 @@ def garder_comparables(fiches: list[Fiche]) -> list[Fiche]:
         return (
             versions.documents,
             versions.questions,
-            versions.modele,
             versions.mesure,
         )
 
     base = lire_base(finis[-1])
-    derniers = {f.configuration: f for f in finis if lire_base(f) == base}
+    finis = [fiche for fiche in finis if lire_base(fiche) == base]
+    versions = {f.configuration.embeddings: f.versions.modele for f in finis}
+    derniers = {
+        f.configuration: f
+        for f in finis
+        if f.versions.modele == versions[f.configuration.embeddings]
+    }
     return sorted(derniers.values(), key=lambda fiche: fiche.numero)
 
 

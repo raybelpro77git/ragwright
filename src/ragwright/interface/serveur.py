@@ -16,6 +16,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
 from ragwright.essais.corpus import CORPUS, Corpus
+from ragwright.essais.modele import Modele
 from ragwright.essais.projets import charger_projets
 from ragwright.interface.questions import (
     DetailQuestion,
@@ -33,7 +34,15 @@ from ragwright.interface.resultats import (
     lister_groupes,
     preparer_resultats,
 )
-from ragwright.interface.travaux import Demande, Lanceur, Outils, Travail
+from ragwright.interface.travaux import (
+    Demande,
+    DemandeModele,
+    Lanceur,
+    Outils,
+    Travail,
+)
+from ragwright.mesure.catalogue import Carte, Examen
+from ragwright.mesure.modeles import ModeleEmbeddings, lire_modeles
 
 DOSSIER_PAGE = Path("interface/dist")
 
@@ -51,6 +60,13 @@ def _expliquer_refus() -> Iterator[None]:
         ) from erreur
     except ValueError as erreur:
         raise HTTPException(409, str(erreur)) from erreur
+
+
+class Modeles(Modele):
+    """Écran Modèles : la carte graphique et les modèles disponibles."""
+
+    carte: Carte | None
+    modeles: list[ModeleEmbeddings]
 
 
 async def _refuser_autres_sites(
@@ -134,6 +150,20 @@ def creer_application(racine: Path, outils: Outils | None = None) -> FastAPI:
         corpus = trouver_corpus(nom)
         with _expliquer_refus():
             return lanceur.lancer(corpus, demande)
+
+    @application.get("/api/modeles")
+    def donner_modeles() -> Modeles:
+        return Modeles(carte=lanceur.outils.lire_carte(), modeles=lire_modeles(racine))
+
+    @application.get("/api/modeles/examen")
+    def examiner(nom: str) -> Examen:
+        with _expliquer_refus():
+            return lanceur.examiner(nom)
+
+    @application.post("/api/modeles")
+    def ajouter(demande: DemandeModele) -> Travail:
+        with _expliquer_refus():
+            return lanceur.ajouter(demande)
 
     @application.get("/api/travail")
     def donner_travail() -> Travail | None:

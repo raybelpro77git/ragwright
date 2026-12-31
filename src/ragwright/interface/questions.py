@@ -264,6 +264,20 @@ def _nommer_passage(note: PassageNote, document: Document) -> str:
     return ligne if len(ligne) <= LONGUEUR_TITRE else ligne[:LONGUEUR_TITRE] + "…"
 
 
+def _lire_rangs(note: PassageNote) -> dict[str, int]:
+    """Donne la place d'un passage à chaque étape, la recherche par le sens d'abord.
+
+    Les fiches notent « harrier » pour lui et « sens » pour les autres modèles : la
+    page n'a besoin que d'un nom.
+    """
+    if not note.rangs:
+        # Avec harrier seul, la fiche ne note que la place finale : c'est la sienne
+        return {"sens": note.place}
+    return {
+        "sens" if nom == "harrier" else nom: rang for nom, rang in note.rangs.items()
+    }
+
+
 def _preparer_passage(
     note: PassageNote, gardes: int, question: Question, vue: Vue
 ) -> PassageLu:
@@ -276,8 +290,7 @@ def _preparer_passage(
         document=document.nom,
         tokens=note.tokens,
         gardes=gardes,
-        # Avec harrier seul, la fiche ne note que la place finale : c'est la sienne
-        rangs=note.rangs or {"harrier": note.place},
+        rangs=_lire_rangs(note),
         morceaux=_colorier(ecrit, document, question.preuves),
         reponse=any(
             preuve.document == note.document and _contient(ecrit, preuve.reponse)

@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
 import { arreterTravail, type Travail } from '../api.ts'
+import { ecrireGo } from './phrases.ts'
 
 export const NOMS_ETAPES: Record<string, string> = {
   preparation: 'Préparation',
@@ -15,15 +16,24 @@ export const NOMS_ETAPES: Record<string, string> = {
   recherche: 'Recherche',
   relecture: 'Relecture',
   mesure: 'Mesure',
+  telechargement: 'Téléchargement',
+  verification: 'Vérification sur ta carte',
 }
-const ORDRE = Object.keys(NOMS_ETAPES)
+const ORDRES = {
+  essai: ['preparation', 'decoupage', 'vecteurs', 'recherche', 'relecture', 'mesure'],
+  modele: ['preparation', 'telechargement', 'verification'],
+}
+
+const compter = ({ etape, fait, total }: Travail) =>
+  etape === 'telechargement' ? `${ecrireGo(fait)} sur ${ecrireGo(total)}` : `${fait} questions sur ${total}`
 
 /** Étapes de l'essai en cours. Celles qui ne servent pas sont simplement passées. */
 function Etapes({ travail }: { travail: Travail }) {
-  const rang = ORDRE.indexOf(travail.etape)
+  const ordre = ORDRES[travail.sorte]
+  const rang = ordre.indexOf(travail.etape)
   return (
     <Box component="ol" sx={{ listStyle: 'none', m: 0, mt: 1.5, p: 0, display: 'grid', gap: 1.25 }}>
-      {ORDRE.map((etape, i) => (
+      {ordre.map((etape, i) => (
         <Box component="li" key={etape} aria-current={i === rang ? 'step' : undefined}>
           <Box
             sx={{
@@ -36,7 +46,7 @@ function Etapes({ travail }: { travail: Travail }) {
           >
             <span>{NOMS_ETAPES[etape]}</span>
             <span>
-              {i < rang ? 'fini' : i > rang ? 'à venir' : travail.total ? `${travail.fait} questions sur ${travail.total}` : 'en cours'}
+              {i < rang ? 'fini' : i > rang ? 'à venir' : travail.total ? compter(travail) : 'en cours'}
             </span>
           </Box>
           {i === rang && (
@@ -56,18 +66,19 @@ function Etapes({ travail }: { travail: Travail }) {
 
 interface Props {
   travail: Travail
-  voirQuestion: (essai: number, question: string) => void
-  voirResultats: (essai: number) => void
+  voirQuestion?: (essai: number, question: string) => void
+  voirResultats?: (essai: number) => void
 }
 
 /** Ce que devient l'essai lancé : son avancement, puis son résultat. */
 export function Avancement({ travail, voirQuestion, voirResultats }: Props) {
   const [arret, setArret] = useState(false)
   const { bilan, essai } = travail
+  const modele = travail.sorte === 'modele'
   if (travail.etat === 'en_cours')
     return (
       <Paper sx={{ p: 3 }}>
-        <Typography variant="h2">Essai en cours</Typography>
+        <Typography variant="h2">{modele ? `Ajout de ${travail.modele}` : 'Essai en cours'}</Typography>
         <Typography color="textSecondary">Depuis {Math.round(travail.secondes)} secondes</Typography>
         <Etapes travail={travail} />
         <Button
@@ -82,13 +93,18 @@ export function Avancement({ travail, voirQuestion, voirResultats }: Props) {
           {arret ? 'Arrêt demandé…' : 'Arrêter'}
         </Button>
         <Typography color="textSecondary" sx={{ mt: 1.5 }}>
-          Tu peux changer d'écran : l'essai continue. Un essai arrêté n'est pas enregistré.
+          {modele
+            ? "Tu peux changer d'écran : le travail continue. Un téléchargement arrêté reprendra où il en était."
+            : "Tu peux changer d'écran : l'essai continue. Un essai arrêté n'est pas enregistré."}
         </Typography>
       </Paper>
     )
-  if (travail.etat === 'arrete') return <Alert severity="info">Essai arrêté. Rien n'a été enregistré.</Alert>
+  if (travail.etat === 'arrete') 
+    return <Alert severity="info">{modele ? "Ajout arrêté. Le modèle n'est pas dans ta liste." : "Essai arrêté. Rien n'a été enregistré."}</Alert>
+  if (modele && travail.etat === 'fini')
+    return <Alert severity="success">{travail.modele} est prêt. Il marche sur ton ordinateur et il est dans ta liste.</Alert>
   if (travail.etat === 'erreur' || !bilan || essai === null)
-    return <Alert severity="error">{travail.message || "L'essai n'a pas pu finir."}</Alert>
+    return <Alert severity="error">{travail.message || "Le travail n'a pas pu finir."}</Alert>
   const ecart = bilan.trouvees - bilan.avant
   const listes = [
     ['Trouvées en plus', bilan.gagnees],
@@ -110,7 +126,7 @@ export function Avancement({ travail, voirQuestion, voirResultats }: Props) {
           </b>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
             {noms.map((nom) => (
-              <Button key={nom} size="small" variant="outlined" onClick={() => voirQuestion(essai, nom)}>
+              <Button key={nom} size="small" variant="outlined" onClick={() => voirQuestion?.(essai, nom)}>
                 {nom}
               </Button>
             ))}
@@ -122,7 +138,7 @@ export function Avancement({ travail, voirQuestion, voirResultats }: Props) {
           ? "L'écart est net sur ces questions. Il reste à le vérifier sur des questions cachées."
           : 'Cet écart peut venir du hasard : on ne peut pas dire que le réglage est meilleur ou moins bon.'}
       </Typography>
-      <Button variant="contained" color="secondary" onClick={() => voirResultats(essai)} sx={{ mt: 2 }}>
+      <Button variant="contained" color="secondary" onClick={() => voirResultats?.(essai)} sx={{ mt: 2 }}>
         Voir dans les résultats
       </Button>
     </Paper>

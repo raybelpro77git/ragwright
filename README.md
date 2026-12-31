@@ -111,7 +111,7 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
   - [x] **V3.3 :** suivre une question étape par étape dans le schéma du RAG
 - [ ] **V4 :** agir depuis l'interface ([plan](docs/plan-actions.md))
   - [x] **V4.1 :** changer un réglage et lancer un essai
-  - [ ] **V4.2 :** ajouter un modèle et le comparer
+  - [x] **V4.2 :** ajouter un modèle d'embeddings de Hugging Face et le comparer
   - [ ] **V4.3 :** déposer un PDF et créer ses questions
 - [ ] **V5 :** un LLM qui répond à partir des passages trouvés, un autre qui juge ses réponses, et le nombre de tokens lus réglable
 - [ ] **V6 :** un agent qui essaie de nouvelles stratégies, comme améliorer les consignes des modèles ou reformuler la question, avec des questions gardées à part contre le surapprentissage
@@ -148,7 +148,7 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright recherche` | Comparer les recherches sur tous les documents, puis appliquer la règle de décision |
 | `uv run ragwright recalculer` | Refaire les résultats d'une autre façon et montrer les désaccords |
 | `uv run ragwright comparer 20 22` | Comparer deux essais, question par question |
-| `uv run ragwright interface` | Comparer les essais, comprendre chaque question, la suivre dans le schéma du RAG et lancer un nouvel essai |
+| `uv run ragwright interface` | Comparer les essais, comprendre chaque question, la suivre dans le schéma du RAG, lancer un nouvel essai et ajouter un modèle |
 | `uv run ragwright carte` | Voir chaque question, dans chaque essai |
 | `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
 | `uv run ragwright agent --corpus finance` | Laisser l'agent proposer des essais, avec ton accord à chaque fois |

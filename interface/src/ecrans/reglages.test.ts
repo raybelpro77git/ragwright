@@ -1,15 +1,17 @@
 import { expect, test } from 'vitest'
 
-import type { Configuration, Essai } from '../api.ts'
-import { estimerDuree, estUtile, LIGNES, trouverChangements, trouverPareil } from './reglages.ts'
+import type { Configuration, Essai, ModeleEmbeddings } from '../api.ts'
+import { creerLignes, estimerDuree, estUtile, HARRIER, trouverChangements, trouverPareil } from './reglages.ts'
 
 const depart: Configuration = {
   strategie: 'titres', taille: 512, contexte: 'nom_et_titres', tableaux: 'entetes_repetes', recherche: 'sens',
   racines: false, reranker: 'qwen', combine: true, consigne: '', niveaux: 'lecture', lecture: 0, premiers: 0,
+  embeddings: HARRIER,
 }
+const LIGNES = creerLignes([HARRIER, 'auteur/autre'].map((nom) => ({ nom }) as ModeleEmbeddings))
 const essai = (numero: number, c: Partial<Configuration>, durees = {}) =>
   ({ numero, configuration: { ...depart, ...c }, durees }) as unknown as Essai
-const noms = (c: Partial<Configuration>) => trouverChangements(depart, { ...depart, ...c }).map((l) => l.titre)
+const noms = (c: Partial<Configuration>) => trouverChangements(LIGNES, depart, { ...depart, ...c }).map((l) => l.titre)
 
 test('un clic ne compte que pour un changement', () => {
   expect(noms({})).toEqual([])
@@ -18,6 +20,13 @@ test('un clic ne compte que pour un changement', () => {
   expect(noms({ reranker: 'aucun', combine: false })).toEqual(['Relecture'])
   expect(noms({ recherche: 'fusion', racines: true })).toEqual(['Recherche'])
   expect(noms({ taille: 256, reranker: 'bge' })).toEqual(['Taille maximale', 'Relecture'])
+})
+
+test('changer de modèle est un seul changement', () => {
+  expect(noms({ embeddings: 'auteur/autre' })).toEqual(['Modèle du sens'])
+  expect(noms({ recherche: 'mots', racines: true })).toEqual(['Recherche'])
+  const essais = [essai(4, {}, { reranker: 30 })]
+  expect(estimerDuree(essais, { ...depart, embeddings: 'auteur/autre' })).toContain('nouveaux vecteurs')
 })
 
 test("un réglage sans effet n'est pas montré", () => {

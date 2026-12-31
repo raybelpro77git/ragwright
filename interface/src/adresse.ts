@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const ECRANS = ['resultats', 'questions', 'architecture', 'nouvel-essai'] as const
+const ECRANS = ['resultats', 'questions', 'architecture', 'nouvel-essai', 'modeles'] as const
 export type Ecran = (typeof ECRANS)[number]
 
 /** Ce que la page montre. Tout est dans l'adresse : recharger ou revenir en arrière le garde. */

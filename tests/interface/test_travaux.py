@@ -4,6 +4,7 @@ import json
 import shutil
 import threading
 import time
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -26,6 +27,8 @@ from ragwright.essais.fichiers import (
 from ragwright.essais.modele import Configuration, Objectif
 from ragwright.interface.serveur import creer_application
 from ragwright.interface.travaux import Outils
+from ragwright.mesure.catalogue import Depot
+from ragwright.mesure.modeles import HARRIER
 from ragwright.questions.fichiers import enregistrer_questions
 from ragwright.questions.modele import Preuve, Question, Zone
 
@@ -171,6 +174,88 @@ def test_une_panne_est_montree(racine, tokeniseur):
     client.post(ESSAIS, json=demander(reranker="bge"))
     travail = attendre(client)
     assert (travail["etat"], travail["message"]) == ("erreur", "mémoire pleine")
+
+
+DEPOT = Depot(
+    nom="auteur/modele",
+    version="abc",
+    licence="mit",
+    accord=False,
+    fichiers={"config.json": 1, "model.safetensors": 1_000_000_000},
+    reglages={"config.json": {"max_position_embeddings": 512}, "modules.json": []},
+)
+AJOUT = {"nom": "auteur/modele", "version": "abc"}
+
+
+def ouvrir_avec_site(racine, tokeniseur, depot=DEPOT, telecharger=lambda *_: None):
+    """Page avec un faux site, un faux téléchargement et aucune carte graphique."""
+    outils = Outils(
+        lambda: tokeniseur,
+        lambda *_: vectoriser,
+        lambda *_: relire,
+        lire_depot=lambda nom: depot,
+        lire_carte=lambda: None,
+        telecharger=telecharger,
+        essayer=lambda modele, _: modele.model_copy(update={"vitesse": 10}),
+    )
+    return TestClient(
+        creer_application(racine, outils), base_url="http://127.0.0.1", headers=PAGE
+    )
+
+
+def test_un_modele_ajoute_sert_dans_un_essai(racine, tokeniseur):
+    client = ouvrir_avec_site(racine, tokeniseur)
+    examen = client.get("/api/modeles/examen", params={"nom": "auteur/modele"}).json()
+    assert examen["refus"] == []
+    refus = client.post(ESSAIS, json=demander(embeddings="auteur/modele"))
+    assert (refus.status_code, "pas été ajouté" in refus.text) == (409, True)
+
+    client.post("/api/modeles", json=AJOUT)
+    assert attendre(client)["etat"] == "fini"
+    noms = [m["nom"] for m in client.get("/api/modeles").json()["modeles"]]
+    assert noms == [HARRIER.nom, "auteur/modele"]
+
+    client.post(ESSAIS, json=demander(embeddings="auteur/modele"))
+    assert attendre(client)["etat"] == "fini"
+    fiche = lire_fiches(racine / DOSSIER_ESSAIS)[-1]
+    assert fiche.versions.modele == "auteur/modele@abc"
+    # Les deux modèles se comparent dans le même tableau
+    essais = client.get("/api/groupes/rcp/resultats").json()["essais"]
+    assert [e["schema_rag"]["embeddings"] for e in essais] == ["harrier", "modele"]
+    question = client.get(f"{ESSAIS}/2/questions/q1").json()
+    assert question["lus"][0]["rangs"] == {"sens": 1}
+
+    # Ce modèle lit au plus 512 tokens
+    long = demander(embeddings="auteur/modele", taille=512)
+    assert "plus petite" in client.post(ESSAIS, json=long).json()["detail"]
+
+
+def test_la_page_ne_decide_pas_si_un_modele_est_sur(racine, tokeniseur):
+    code = {"config.json": {"auto_map": {}}, "modules.json": []}
+    client = ouvrir_avec_site(racine, tokeniseur, replace(DEPOT, reglages=code))
+    reponse = client.post("/api/modeles", json=AJOUT)
+    assert (reponse.status_code, "code" in reponse.text) == (409, True)
+    client = ouvrir_avec_site(racine, tokeniseur)
+    reponse = client.post("/api/modeles", json=AJOUT | {"version": "ancienne"})
+    assert "changer" in reponse.json()["detail"]
+    assert client.get("/api/travail").json() is None
+
+
+def test_un_telechargement_arrete_n_ajoute_rien(racine, tokeniseur):
+    commence, continuer = threading.Event(), threading.Event()
+
+    def telecharger(depot, suivre):
+        commence.set()
+        continuer.wait(5)
+        suivre("telechargement", 1, 2)
+
+    client = ouvrir_avec_site(racine, tokeniseur, telecharger=telecharger)
+    client.post("/api/modeles", json=AJOUT)
+    assert commence.wait(5)
+    client.post("/api/travail/arret", json={})
+    continuer.set()
+    assert attendre(client)["etat"] == "arrete"
+    assert len(client.get("/api/modeles").json()["modeles"]) == 1
 
 
 @pytest.mark.parametrize(

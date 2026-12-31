@@ -16,7 +16,6 @@ from ragwright.essais.corpus import CORPUS, SOURCES, Corpus
 from ragwright.essais.fichiers import lire_fiches, lire_objectif
 from ragwright.essais.finale import AGENT, FICHIER_COMPARAISON, FICHIER_CORRIGE, Bilan
 from ragwright.essais.modele import (
-    NOMS_RECHERCHES,
     NOMS_RERANKERS,
     NOMS_STRATEGIES,
     Configuration,
@@ -77,7 +76,8 @@ class Schema(Modele):
 
     Attributes:
         passages: Nombre de passages après le découpage.
-        recherche: « sens » (harrier), « mots » (BM25) ou « fusion » (les deux).
+        recherche: « sens », « mots » (BM25) ou « fusion » (les deux).
+        embeddings: Nom court du modèle qui cherche par le sens.
         reranker: Nom du modèle qui relit, ou vide.
         relus: Nombre de passages relus au maximum.
         combine: Vrai si la recherche compte encore après la relecture.
@@ -88,6 +88,7 @@ class Schema(Modele):
 
     passages: int
     recherche: Recherche
+    embeddings: str
     reranker: str
     relus: int
     combine: bool
@@ -210,7 +211,7 @@ def decrire_reglages(configuration: Configuration) -> list[Reglage]:
     decoupage = NOMS_STRATEGIES[c.strategie].lower()
     if c.taille:
         decoupage += f", {c.taille} tokens au maximum"
-    recherche = NOMS_RECHERCHES[c.recherche]
+    recherche = c.nom_methode
     if c.racines:
         recherche += " (mots réduits à leur racine)"
     relecture = "aucune"
@@ -283,6 +284,7 @@ def _decrire_schema(fiche: Fiche) -> Schema:
     return Schema(
         passages=fiche.passages,
         recherche=c.recherche,
+        embeddings=c.nom_embeddings,
         reranker=NOMS_RERANKERS[c.reranker].removeprefix(" → "),
         relus=PASSAGES_RELUS,
         combine=c.combine,

@@ -9,10 +9,10 @@ const essai = (schema: Partial<Essai['schema_rag']>) =>
 
 test('le schéma suit les réglages de chaque essai', () => {
   const noms = (e: Essai) => construireSchema(e).etapes.map((etape) => etape.nom)
-  expect(noms(essai({}))).toEqual(['document', 'decoupage', 'vecteurs', 'question', 'harrier', 'lecture'])
+  expect(noms(essai({}))).toEqual(['document', 'decoupage', 'vecteurs', 'question', 'sens', 'lecture'])
   expect(noms(essai({ recherche: 'mots' }))).not.toContain('vecteurs')
   expect(noms(essai({ recherche: 'fusion', reranker: 'Qwen', combine: true })).slice(-6)).toEqual([
-    'harrier', 'bm25', 'fusion', 'reranker', 'combinaison', 'lecture',
+    'sens', 'bm25', 'fusion', 'reranker', 'combinaison', 'lecture',
   ])
 })
 
@@ -30,7 +30,7 @@ test('le calcul de la combinaison est celui des fiches', () => {
 })
 
 test("un passage non relu et un titre perdu sont signalés", () => {
-  const passage = { rangs: { harrier: 69 }, gardes: 0, tokens: 36 } as unknown as PassageLu
+  const passage = { rangs: { sens: 69 }, gardes: 0, tokens: 36 } as unknown as PassageLu
   const question = { etat: 'titre_perdu' } as Question
   expect(marquer('reranker', passage, question, false)).toEqual({ texte: 'pas relu', ton: 'mal' })
   expect(marquer('decoupage', passage, question, false)?.ton).toBe('mal')

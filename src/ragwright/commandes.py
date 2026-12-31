@@ -106,7 +106,11 @@ from ragwright.essais.regles import Parcours, suivre_regles
 from ragwright.essais.titres import comparer_niveaux, prendre_miennes
 from ragwright.extraction.controle import creer_controle
 from ragwright.interface.commande import ajouter_commande as ajouter_interface
-from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
+from ragwright.mesure.embeddings import (
+    MODELE,
+    creer_tokeniseur,
+    creer_vectoriseur,
+)
 from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.recalculer import retrouver_reponse
@@ -269,6 +273,7 @@ def commande_essai(arguments: argparse.Namespace) -> None:
             racines=arguments.racines,
             reranker=arguments.reranker,
             combine=arguments.combine,
+            embeddings=arguments.embeddings,
         )
     )
     afficher_fiche(
@@ -918,6 +923,11 @@ def creer_analyseur() -> argparse.ArgumentParser:
     )
     essai.add_argument(
         "--combine", action="store_true", help="fusionner recherche et reranker"
+    )
+    essai.add_argument(
+        "--embeddings",
+        default=MODELE,
+        help="modèle qui cherche par le sens, ajouté depuis l'interface",
     )
     _ajouter_corpus(essai)
     essai.add_argument("--precedent", type=int, help="numéro de l'essai à comparer")

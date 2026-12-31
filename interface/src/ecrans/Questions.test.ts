@@ -53,5 +53,5 @@ test("l'adresse retrouve la même question", () => {
 })
 
 test('les places sont écrites en français', () => {
-  expect(ecrireRangs({ harrier: 1, reranker: 10 })).toBe('harrier : 1er, relecture : 10e')
+  expect(ecrireRangs({ sens: 1, reranker: 10 })).toBe('sens : 1er, relecture : 10e')
 })
