@@ -8,11 +8,14 @@ import pytest
 
 from ragwright.questions.avis import (
     Avis,
+    Correction,
     appliquer_avis,
     compter_secondes,
+    corriger,
     creer_serveur,
     est_intacte,
     lire_avis,
+    lire_corrections,
 )
 
 FICHE = {
@@ -102,3 +105,27 @@ def test_un_autre_site_ne_peut_pas_repondre(site):
     assert envoyer(adresse, corps, Origin="http://autre.example") == 403
     assert envoyer(adresse, corps, Host="autre.example") == 403
     assert not chemin.exists()
+
+
+def test_une_correction_garde_le_premier_avis():
+    avis = creer_avis(avis="à corriger", remarque="doute")
+    correction = Correction(
+        id="q001",
+        preuves_retirees=[1],
+        contextes_ajoutes={0: [(13, 15)]},
+        raison="L'autre endroit ne répond pas.",
+    )
+    fiche, corrige = corriger(FICHE, avis, correction)
+    [preuve] = appliquer_avis(fiche, corrige)["preuves"]
+    assert preuve["contextes"] == [[6, 8], [9, 12], [13, 15]]
+    assert avis.avis == "à corriger"
+    assert len(FICHE["preuves"][0]["contextes"]) == 2
+
+
+def test_une_correction_peut_refuser_une_question(tmp_path):
+    chemin = tmp_path / "corrections.jsonl"
+    assert lire_corrections(chemin) == {}
+    correction = Correction(id="q001", refusee=True, raison="Réponse fausse.")
+    chemin.write_text(correction.model_dump_json() + "\n", encoding="utf-8")
+    lues = lire_corrections(chemin)
+    assert corriger(FICHE, creer_avis(), lues["q001"])[1].avis == "refusée"

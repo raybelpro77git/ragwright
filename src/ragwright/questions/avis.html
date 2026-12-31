@@ -44,10 +44,10 @@ textarea.change{outline:2px solid var(--accent)}
 label.titre2{display:block;font-weight:700;margin:14px 0 4px}
 .zone.doute{border-color:var(--non)}
 .preuve{border:1px solid var(--trait);border-radius:8px;padding:8px 12px;margin:12px 0}
-.preuve.retiree{opacity:.45}.preuve.retiree .zone,.contexte.retire{text-decoration:line-through}
+.preuve.retiree{opacity:.45}.preuve.retiree .zone,.contexte.retire,.suite.retire{text-decoration:line-through}
 .preuve h3{margin:0 0 6px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .petit{font-size:13px;padding:4px 10px}
-.contexte{display:flex;gap:10px;justify-content:space-between;align-items:start}
+.contexte,.suite{display:flex;gap:10px;justify-content:space-between;align-items:start}
 body{height:100vh;display:flex;flex-direction:column}main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}.col{height:auto;min-height:0}
 #points{order:5;width:100%}#points button{width:24px;height:24px;font-size:11px;border-radius:4px}
 @media(max-width:900px){body{height:auto;display:block}.col{max-height:80vh}}
@@ -125,9 +125,11 @@ function montrerPreuve(v, n) {
     h.append(b);
   }
   d.append(h);
+  const suites = [];
   v.contextes.forEach((texte, k) => {
+    const suite = v.suites[k];
     const retire = (contextes[n] || []).includes(k);
-    const c = el("div", undefined, "zone contexte" + (retire ? " retire" : ""));
+    const c = el("div", undefined, "zone " + (suite ? "reponse suite" : "contexte") + (retire ? " retire" : ""));
     c.append(el("p", texte));
     const b = el("button", retire ? "Remettre" : "Inutile", "petit");
     b.addEventListener("click", () => {
@@ -135,9 +137,9 @@ function montrerPreuve(v, n) {
       dessinerPreuves();
     });
     c.append(b);
-    d.append(c);
+    suite ? suites.push(c) : d.append(c);
   });
-  d.append(zone("Partie qui répond", v.reponse, "reponse"));
+  d.append(zone("Partie qui répond", v.reponse, "reponse"), ...suites);
   if (v.pourquoi) d.append(el("p", v.pourquoi, "note"));
   return d;
 }

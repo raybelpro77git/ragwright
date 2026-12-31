@@ -40,15 +40,17 @@ from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.questions.avis import (
     appliquer_avis,
     compter_secondes,
+    corriger,
     creer_serveur,
     est_intacte,
     lire_avis,
+    lire_corrections,
     ouvrir_site,
 )
 from ragwright.questions.candidats import chercher_candidats
 from ragwright.questions.modele import Preuve, Question, Zone
 from ragwright.questions.tirer import LOTS
-from ragwright.questions.validation import dessiner
+from ragwright.questions.validation import dessiner, trouver_suites
 
 FICHIERS = {"travail": "questions.jsonl", "cache": "cachees.jsonl"}
 
@@ -163,7 +165,10 @@ def commande_proposer(arguments: argparse.Namespace) -> None:
     recherche = Etape(dossier / "2-preuves.jsonl", Recherche)
     relecture = Etape(dossier / "3-relecture.jsonl", Relecture)
     avis = lire_avis(projet.dossier / "avis.jsonl")
-    refusees = {a.id for a in avis.values() if a.avis == "refusée"}
+    corrections = lire_corrections(projet.dossier / "corrections.jsonl")
+    refusees = {a.id for a in avis.values() if a.avis == "refusée"} | {
+        c.id for c in corrections.values() if c.refusee
+    }
 
     endroits = tirer_endroits(documents, projet)
     voulu = len(LOTS) * (projet.tableaux + projet.textes)
@@ -317,6 +322,7 @@ def commande_valider(arguments: argparse.Namespace) -> None:
                     "document": document.nom,
                     "reponse": lire_zone(document, place.reponse),
                     "contextes": [lire_zone(document, zone) for zone in zones],
+                    "suites": trouver_suites(document.texte, place),
                     "pourquoi": preuve["pourquoi"],
                     "images": dessiner(
                         DOSSIER_PDF / f"{document.identifiant}.pdf", document, place
@@ -342,14 +348,18 @@ def commande_valider(arguments: argparse.Namespace) -> None:
 def resumer_avis(projet: Projet, fiches: dict[str, dict], chemin: Path) -> None:
     """Enregistre les questions acceptées et montre le bilan."""
     avis = {nom: a for nom, a in lire_avis(chemin).items() if nom in fiches}
-    acceptees = {nom: a for nom, a in avis.items() if a.avis == "acceptée"}
+    corrections = lire_corrections(projet.dossier / "corrections.jsonl")
+    corrigees = {
+        nom: corriger(fiches[nom], a, corrections.get(nom)) for nom, a in avis.items()
+    }
+    acceptees = {n: c for n, c in corrigees.items() if c[1].avis == "acceptée"}
     for lot, nom_fichier in FICHIERS.items():
         _ecrire_lignes(
             projet.dossier / nom_fichier,
             [
                 {
                     cle: valeur
-                    for cle, valeur in appliquer_avis(fiche, acceptees[nom]).items()
+                    for cle, valeur in appliquer_avis(*acceptees[nom]).items()
                     if cle not in ("lot", "doutes")
                 }
                 for nom, fiche in fiches.items()
@@ -359,11 +369,14 @@ def resumer_avis(projet: Projet, fiches: dict[str, dict], chemin: Path) -> None:
     compte = Counter(a.avis for a in avis.values())
     intactes = sum(est_intacte(fiches[nom], a) for nom, a in avis.items())
     lots = Counter(fiches[nom]["lot"] for nom in acceptees)
+    a_revoir = [n for n, c in corrigees.items() if c[1].avis == "à corriger"]
     print(
         f"\nJugées : {len(avis)} sur {len(fiches)}"
         f"\nAcceptées : {compte['acceptée']}, dont {intactes} sans correction"
         f"\nÀ revoir : {compte['à corriger']} ; refusées : {compte['refusée']}"
-        f"\nQuestions de travail : {lots['travail']} ; cachées : {lots['cache']}"
+        f"\nCorrigées ensuite : {len(corrections.keys() & avis.keys())} ; "
+        f"encore à revoir : {len(a_revoir)}"
+        f"\nPrêtes : {lots['travail']} de travail et {lots['cache']} cachées"
         f"\nTemps passé : {compter_secondes(chemin) / 60:.0f} min"
     )
     if len(avis) < len(fiches):

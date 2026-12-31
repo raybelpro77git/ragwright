@@ -48,6 +48,59 @@ class Avis(Modele):
     date: datetime
 
 
+class Correction(Modele):
+    """Correction d'une question, décidée après la première validation.
+
+    Les premiers avis ne changent jamais : le premier bilan reste vrai.
+
+    Attributes:
+        id: Identifiant de la question.
+        refusee: Vrai si la question est finalement refusée.
+        preuves_retirees: Places des autres preuves à retirer, à partir de 0.
+        contextes_ajoutes: Pour chaque preuve, zones à ajouter aux contextes.
+        raison: Pourquoi cette correction.
+    """
+
+    id: str
+    refusee: bool = False
+    preuves_retirees: list[int] = []
+    contextes_ajoutes: dict[int, list[tuple[int, int]]] = {}
+    raison: str = Field(min_length=1)
+
+
+def lire_corrections(chemin: Path) -> dict[str, Correction]:
+    """Donne les corrections de chaque question, s'il y en a."""
+    if not chemin.exists():
+        return {}
+    lignes = chemin.read_text(encoding="utf-8").splitlines()
+    corrections = [Correction.model_validate_json(ligne) for ligne in lignes]
+    return {c.id: c for c in corrections}
+
+
+def corriger(
+    fiche: dict, avis: Avis, correction: Correction | None
+) -> tuple[dict, Avis]:
+    """Donne la fiche et l'avis d'une question après sa correction."""
+    if correction is None:
+        return fiche, avis
+    preuves = [
+        {
+            **preuve,
+            # À la fin, pour ne pas changer la place des contextes déjà jugés
+            "contextes": [
+                *preuve["contextes"],
+                *map(list, correction.contextes_ajoutes.get(place, [])),
+            ],
+        }
+        for place, preuve in enumerate(fiche["preuves"])
+    ]
+    retirees = sorted({*avis.preuves_retirees, *correction.preuves_retirees})
+    decision = "refusée" if correction.refusee else "acceptée"
+    return {**fiche, "preuves": preuves}, avis.model_copy(
+        update={"avis": decision, "preuves_retirees": retirees}
+    )
+
+
 def lire_avis(chemin: Path) -> dict[str, Avis]:
     """Donne le dernier avis de chaque question."""
     if not chemin.exists():

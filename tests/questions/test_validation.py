@@ -7,7 +7,12 @@ import pytest
 from ragwright.documents.pdf import lire_pdf
 from ragwright.questions.fichiers import enregistrer_questions
 from ragwright.questions.modele import Preuve, Question, Zone
-from ragwright.questions.validation import _lire_mots, creer_validation, situer
+from ragwright.questions.validation import (
+    _lire_mots,
+    creer_validation,
+    situer,
+    trouver_suites,
+)
 
 EXEMPLE = Path(__file__).parents[1] / "documents/exemple.pdf"
 
@@ -32,7 +37,7 @@ def zone(document, texte):
 )
 def test_situer_une_preuve(document, numero, texte, haut):
     with pdfplumber.open(EXEMPLE) as pdf:
-        trouve, bas, _ = situer(
+        trouve, bas, *_ = situer(
             pdf.pages[numero - 1], document.texte, zone(document, texte)
         )
     assert trouve == pytest.approx(haut, abs=4)
@@ -85,3 +90,17 @@ def test_milliers_reunis():
 def test_milliers_en_deux_mots():
     # D'autres PDF écrivent « 1 » puis « 134,0 »
     assert _lire_mots("| Italie | 1 134,0 |", False) == ["italie", "1", "1340"]
+
+
+def test_une_coche_compte_comme_un_mot():
+    assert _lire_mots("| Hébergement | ● |  |", False) == ["hébergement", "■"]
+
+
+def test_les_lignes_qui_suivent_sont_la_suite_de_la_reponse():
+    texte = "Titre\n\nPris en charge :\n- secours,\n- déblai.\n\nNote\n\nAutre"
+    zones = [
+        Zone(texte.index(mot), texte.index(mot) + len(mot))
+        for mot in ("Titre", "- secours,", "- déblai.", "Autre")
+    ]
+    preuve = Preuve("d", Zone(7, 23), tuple(zones))
+    assert trouver_suites(texte, preuve) == [False, True, True, False]

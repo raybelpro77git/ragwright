@@ -1,0 +1,16 @@
+{"id":"c004","refusee":false,"preuves_retirees":[1],"contextes_ajoutes":{},"raison":"L'autre endroit ne dit pas quand commencent les 10 jours."}
+{"id":"c011","refusee":false,"preuves_retirees":[1],"contextes_ajoutes":{},"raison":"L'autre endroit parle seulement des incendies et des dégâts des eaux."}
+{"id":"c085","refusee":false,"preuves_retirees":[1],"contextes_ajoutes":{},"raison":"L'autre endroit est la suite de la même preuve. La page montre maintenant toute la réponse en jaune."}
+{"id":"c088","refusee":false,"preuves_retirees":[1],"contextes_ajoutes":{},"raison":"Même montant, mais pour la responsabilité dans la vie privée, pas pour la maison."}
+{"id":"c089","refusee":false,"preuves_retirees":[1],"contextes_ajoutes":{},"raison":"Autre garantie : elle ne concerne pas les violences conjugales."}
+{"id":"c095","refusee":false,"preuves_retirees":[1,2,3,4,5],"contextes_ajoutes":{"6":[[266204,266222],[266224,266280]]},"raison":"« Non surtaxé » ne dit pas « coût d'un appel local ». L'endroit 6 reçoit le nom et le numéro qui lui manquaient."}
+{"id":"c098","refusee":false,"preuves_retirees":[2,3,4,5],"contextes_ajoutes":{},"raison":"Ces endroits ne parlent pas de prestataires."}
+{"id":"c101","refusee":false,"preuves_retirees":[1],"contextes_ajoutes":{},"raison":"Même phrase, mais pour les dégâts des eaux et le gel."}
+{"id":"c103","refusee":false,"preuves_retirees":[],"contextes_ajoutes":{},"raison":"La preuve est bonne : l'adresse est coupée entre deux lignes. La page montre maintenant toute la réponse en jaune."}
+{"id":"q010","refusee":false,"preuves_retirees":[1],"contextes_ajoutes":{},"raison":"L'autre endroit parle seulement d'un bâtiment en construction."}
+{"id":"q013","refusee":true,"preuves_retirees":[],"contextes_ajoutes":{},"raison":"Réponse fausse : page 52, le point est seulement sous Optimale. La lecture du PDF a fusionné deux colonnes."}
+{"id":"q085","refusee":false,"preuves_retirees":[2,3,4],"contextes_ajoutes":{"1":[[16387,16403],[16890,16912]]},"raison":"Ces endroits ne nomment pas les deux sociétés. L'endroit 1 reçoit leurs noms, écrits juste au-dessus."}
+{"id":"q087","refusee":false,"preuves_retirees":[],"contextes_ajoutes":{},"raison":"La preuve est bonne. La page montre maintenant toute la réponse en jaune."}
+{"id":"q089","refusee":false,"preuves_retirees":[1],"contextes_ajoutes":{},"raison":"L'autre endroit donne un plafond, sans parler de fuite d'eau."}
+{"id":"q090","refusee":false,"preuves_retirees":[],"contextes_ajoutes":{},"raison":"La preuve est bonne. La page montre maintenant toute la réponse en jaune."}
+{"id":"q096","refusee":false,"preuves_retirees":[2,3,4],"contextes_ajoutes":{},"raison":"Ces endroits donnent des exemples, sans répondre directement."}

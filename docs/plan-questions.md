@@ -86,3 +86,18 @@ Claude ne donne pas son avis avant celui de la personne.
 - pages 47 et 49, les tableaux de l'assistance sont coupés en deux : les lignes et les formules ne sont plus liées ;
 - « CE QUI EXCLU » (c'est bien écrit ainsi dans le PDF) n'est pas reconnu comme un titre : une exclusion peut donc être coupée de cette mention ;
 - page 14, l'ordre des deux colonnes est en partie mélangé.
+
+## Résultat de la première validation
+
+Le 31 décembre 2026, une personne a jugé les 60 questions.
+
+| Objectif | Résultat | |
+|---|---|---|
+| Au moins 80 % acceptées sans correction | 55 sur 60 (92 %) | atteint |
+| Moins de 45 minutes | 52 minutes | raté |
+
+La personne a aussi signalé des doutes sur les autres endroits proposés. Claude a donc relu toutes les questions, puis elle a validé ses propositions. Elles sont dans `corrections.jsonl`, avec leur raison. Les premiers avis ne changent pas.
+
+- **Une question acceptée était fausse (`q013`).** Le PDF met un point sous Optimale seulement. Docling a fusionné deux colonnes, et la réponse disait « Optimale et Investisseur ». Ni le code, ni la relecture à l'aveugle, ni la personne ne l'avaient vu : les deux contrôles lisent le même texte faux.
+- **Sur 40 autres endroits proposés, 25 ont été retirés** : 2 par la personne pendant la validation, 23 après la relecture. Beaucoup répondaient seulement à moitié, ou parlaient d'une autre garantie.
+- **Le surlignage gênait la validation.** Il tombait au mauvais endroit sur les pages en deux colonnes, et montrait seulement le début d'une réponse en plusieurs lignes. Les deux défauts sont corrigés. Ils ont pu allonger le temps mesuré.
