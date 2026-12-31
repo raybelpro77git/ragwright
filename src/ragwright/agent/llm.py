@@ -16,6 +16,8 @@ from pathlib import Path
 from ragwright.agent.modele import Appel
 
 MODELE_LLM = "claude-sonnet-5-6"
+# Nom montré à la personne : à changer avec le modèle
+NOM_LLM = "Claude Sonnet 5.6"
 # Une réponse dans la mauvaise forme est redemandée par le SDK, dans le même appel
 TOURS_MAXIMUM = 6
 APPELS_EN_MEME_TEMPS = 4
@@ -69,6 +71,8 @@ def _preparer_environnement(avec_api: bool) -> dict[str, str]:
     Raises:
         ValueError: Si l'API est demandée sans clé.
     """
+    # Claude Code garde Haiku, moins cher, pour ses petites tâches de fond, comme donner
+    # un titre à la session. La demande d'accord de l'interface le dit
     environnement = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
     if not avec_api:
         # Une clé présente sur la machine serait utilisée, et payée, sans le dire
@@ -135,8 +139,8 @@ def creer_llm(avec_api: bool = False) -> Llm:
                 raise ValueError(f"Claude ne répond pas : {erreur}") from erreur
         if limite or (resultat and resultat.api_error_status == 429):
             raise ValueError(
-                "La limite de Claude est atteinte. Relance la même commande plus "
-                "tard : l'agent reprendra au même endroit"
+                "La limite de Claude est atteinte. Recommence plus tard : le travail "
+                "reprendra au même endroit"
             )
         if resultat is None or resultat.is_error or not resultat.structured_output:
             detail = resultat and (resultat.errors or resultat.result)

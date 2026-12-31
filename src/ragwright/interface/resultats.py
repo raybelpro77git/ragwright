@@ -193,7 +193,10 @@ def nommer(racine: Path, corpus: Corpus) -> str:
 
 
 def lister_groupes(racine: Path) -> list[Groupe]:
-    """Donne les groupes de documents qui ont au moins un essai, projets d'abord."""
+    """Donne les projets, puis les groupes fournis qui ont au moins un essai.
+
+    Un projet sans essai vient après les autres projets : il reste à préparer.
+    """
     groupes = [
         Groupe(
             nom=corpus.nom,
@@ -202,7 +205,10 @@ def lister_groupes(racine: Path) -> list[Groupe]:
         )
         for corpus in CORPUS.values()
     ]
-    return sorted((g for g in groupes if g.essais), key=lambda g: g.nom in TITRES)
+    return sorted(
+        (g for g in groupes if g.essais or g.nom not in TITRES),
+        key=lambda g: (g.nom in TITRES, not g.essais),
+    )
 
 
 def decrire_reglages(configuration: Configuration) -> list[Reglage]:

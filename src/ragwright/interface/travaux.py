@@ -1,4 +1,6 @@
-"""Lance un essai ou l'ajout d'un modèle depuis l'interface, et suit son avancement.
+"""Lance les travaux longs depuis l'interface, et suit leur avancement.
+
+Ce sont les essais, l'ajout d'un modèle et la préparation d'un projet.
 
 Un seul travail tourne à la fois : la carte graphique n'a pas la place pour deux. Un
 essai est fait par la même fonction que dans le terminal, donc avec le même résultat.
@@ -15,8 +17,10 @@ from typing import Literal
 import numpy as np
 from pydantic import Field, ValidationError
 
+from ragwright.agent.llm import Llm, creer_llm
 from ragwright.decoupage.modele import Contexte
 from ragwright.decoupage.tableaux import Tableaux
+from ragwright.documents.modele import Document
 from ragwright.essais.atelier import (
     Atelier,
     garder_a_jour,
@@ -26,6 +30,8 @@ from ragwright.essais.atelier import (
 from ragwright.essais.corpus import Corpus
 from ragwright.essais.fichiers import lire_fiches, lire_questions
 from ragwright.essais.modele import Configuration, Fiche, Modele, Niveaux
+from ragwright.essais.projets import Projet
+from ragwright.essais.regles import RECETTE
 from ragwright.mesure.catalogue import (
     Carte,
     Depot,
@@ -43,7 +49,7 @@ from ragwright.mesure.embeddings import (
     creer_tokeniseur,
     creer_vectoriseur,
 )
-from ragwright.mesure.mesurer import Etat
+from ragwright.mesure.mesurer import BUDGET_PRINCIPAL, Etat
 from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.modeles import (
     ModeleEmbeddings,
@@ -54,6 +60,9 @@ from ragwright.mesure.modeles import (
 )
 from ragwright.mesure.rerankers import Relecteur, creer_relecteur
 from ragwright.mesure.tirages import comparer_deux
+from ragwright.preparation import lire_documents, proposer_questions
+
+RAISON_RECETTE = "Recette fixe : premier essai du projet"
 
 
 class Reglages(Modele):
@@ -97,22 +106,23 @@ class DemandeModele(Modele):
 class Bilan(Modele):
     """Nouvel essai comparé à son point de départ, question par question.
 
+    Le premier essai d'un projet n'a pas de départ : « avant » vaut None.
     « nette » vaut faux si l'écart peut venir du hasard du choix des questions.
     """
 
     trouvees: int
-    avant: int
-    gagnees: list[str]
-    perdues: list[str]
-    nette: bool
+    avant: int | None = None
+    gagnees: list[str] = []
+    perdues: list[str] = []
+    nette: bool = False
 
 
 class Travail(Modele):
     """Avancement d'un travail, tel que la page le montre.
 
     Attributes:
-        sorte: Essai, ou ajout d'un modèle.
-        groupe: Groupe de documents d'un essai, ou vide.
+        sorte: Essai, ajout d'un modèle, lecture d'un PDF ou écriture des questions.
+        groupe: Groupe de documents, ou vide pour un modèle.
         depart: Essai de départ, ou None.
         modele: Modèle à ajouter, ou vide.
         etat: Où en est le travail.
@@ -125,7 +135,7 @@ class Travail(Modele):
         message: Ce qui a mal tourné, ou vide.
     """
 
-    sorte: Literal["essai", "modele"]
+    sorte: Literal["essai", "modele", "lecture", "questions"]
     groupe: str = ""
     depart: int | None = None
     modele: str = ""
@@ -143,6 +153,17 @@ class TravailArrete(Exception):
     """La personne a demandé d'arrêter le travail."""
 
 
+def lire_pdf(chemin: Path, identifiant: str, nom: str) -> Document:
+    """Lit un PDF avec Docling, chargé seulement ici car il est long à démarrer."""
+    try:
+        from ragwright.documents.lecteur_docling import lire_avec_docling
+    except ImportError as erreur:
+        raise ValueError(
+            "Docling n'est pas installé : uv sync --all-extras"
+        ) from erreur
+    return lire_avec_docling(chemin, identifiant, nom)
+
+
 @dataclass(frozen=True)
 class Outils:
     """Modèles, site et carte graphique. Les tests les remplacent par des faux."""
@@ -154,6 +175,8 @@ class Outils:
     lire_carte: Callable[[], Carte | None] = lire_carte
     telecharger: Callable[[Depot, Suivi], None] = telecharger
     essayer: Callable[..., ModeleEmbeddings] = essayer
+    lire_pdf: Callable[[Path, str, str], Document] = lire_pdf
+    creer_llm: Callable[[], Llm] = creer_llm
 
 
 def preparer_configuration(depart: Fiche, reglages: Reglages) -> Configuration:
@@ -241,6 +264,33 @@ class Lanceur:
             travail, lambda: self._faire_essai(corpus, demande, configuration)
         )
 
+    def lancer_premier(self, corpus: Corpus) -> Travail:
+        """Commence le premier essai d'un projet, avec la recette fixe.
+
+        Raises:
+            ValueError: S'il y a déjà un essai, ou si un travail tourne.
+        """
+        if lire_fiches(self.racine / corpus.essais):
+            raise ValueError("Ce projet a déjà un essai")
+        return self._commencer(
+            Travail(sorte="essai", groupe=corpus.nom),
+            lambda: self._faire_premier(corpus),
+        )
+
+    def lire_projet(self, projet: Projet) -> Travail:
+        """Commence à lire les PDF d'un projet."""
+        return self._commencer(
+            Travail(sorte="lecture", groupe=projet.nom),
+            lambda: self._faire_lecture(projet),
+        )
+
+    def ecrire_questions(self, projet: Projet) -> Travail:
+        """Commence à faire écrire les questions par Claude."""
+        return self._commencer(
+            Travail(sorte="questions", groupe=projet.nom),
+            lambda: self._faire_questions(projet),
+        )
+
     def examiner(self, nom: str) -> Examen:
         """Lit la fiche d'un modèle et dit si on peut l'ajouter.
 
@@ -275,6 +325,16 @@ class Lanceur:
         travail = Travail(sorte="modele", modele=depot.nom)
         return self._commencer(travail, lambda: self._faire_ajout(depot, examen.modele))
 
+    def verifier_libre(self) -> None:
+        """Refuse un travail si un autre tourne.
+
+        Raises:
+            ValueError: Si un travail est en cours.
+        """
+        with self._verrou:
+            if self._travail and self._travail.etat == "en_cours":
+                raise ValueError("Un travail est déjà en cours : attends sa fin")
+
     def _commencer(self, travail: Travail, faire: Callable[[], None]) -> Travail:
         """Fait un travail dans un fil à part : la page continue de répondre."""
         with self._verrou:
@@ -304,13 +364,17 @@ class Lanceur:
             raise TravailArrete
         self._noter(etape=etape, fait=fait, total=total)
 
-    def _ouvrir(self, corpus: Corpus) -> Atelier:
-        """Ouvre les documents, avec des modèles partagés par tous les groupes."""
+    def _donner_modeles(self) -> tuple:
+        """Donne le tokeniseur et le modèle d'embeddings, chargés une seule fois."""
         if self._modeles is None:
             self._modeles = (
                 self.outils.creer_tokeniseur(),
                 self.outils.creer_vectoriseur(),
             )
+        return self._modeles
+
+    def _ouvrir(self, corpus: Corpus) -> Atelier:
+        """Ouvre les documents, avec des modèles partagés par tous les groupes."""
         modifie = (self.racine / corpus.questions).stat().st_mtime_ns
         connu = self._ateliers.get(corpus.nom)
         if connu and connu[0] == modifie:
@@ -320,7 +384,7 @@ class Lanceur:
             premier = next(iter(self._ateliers.values()))[1]
             relecteurs, autres = premier.relecteurs, premier.autres
         atelier = replace(
-            ouvrir_atelier(self.racine, *self._modeles, corpus),
+            ouvrir_atelier(self.racine, *self._donner_modeles(), corpus),
             charger=self.outils.creer_relecteur,
             charger_embeddings=self.outils.creer_vectoriseur,
             autres=autres,
@@ -369,6 +433,29 @@ class Lanceur:
             return
         bilan = comparer(atelier.essais, demande.depart, fiche)
         self._noter(etat="fini", essai=fiche.numero, bilan=bilan)
+
+    def _faire_premier(self, corpus: Corpus) -> None:
+        """Fait le premier essai d'un projet."""
+        fiche = lancer_essai(self._ouvrir(corpus), RECETTE, RAISON_RECETTE, None)
+        if fiche.resultats is None:
+            raise ValueError(f"Un contrôle a arrêté l'essai : {fiche.arret}")
+        trouvees = fiche.resultats.trouvees[BUDGET_PRINCIPAL]
+        self._noter(etat="fini", essai=fiche.numero, bilan=Bilan(trouvees=trouvees))
+
+    def _faire_lecture(self, projet: Projet) -> None:
+        """Lit les PDF d'un projet."""
+        lire_documents(self.racine, projet, self.outils.lire_pdf, self._suivre)
+        self._noter(etat="fini")
+
+    def _faire_questions(self, projet: Projet) -> None:
+        """Fait écrire et relire les questions. Ce qui est fait n'est pas refait."""
+        try:
+            llm = self.outils.creer_llm()
+        except ImportError as erreur:
+            raise ValueError(str(erreur)) from erreur
+        modeles = self._donner_modeles()
+        proposer_questions(self.racine, projet, llm, modeles, self._suivre)
+        self._noter(etat="fini")
 
     def _faire_ajout(self, depot: Depot, modele: ModeleEmbeddings) -> None:
         """Télécharge un modèle, vérifie qu'il marche, puis l'ajoute à la liste."""

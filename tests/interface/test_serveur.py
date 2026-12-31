@@ -21,7 +21,7 @@ def client(tmp_path):
 
 def test_la_page_et_les_resultats_repondent(client):
     assert "ragwright" in client.get("/").text
-    assert [g["nom"] for g in client.get("/api/groupes").json()] == ["habitation"]
+    assert "habitation" in [g["nom"] for g in client.get("/api/groupes").json()]
     ecran = client.get("/api/groupes/habitation/resultats").json()
     assert (ecran["questions"], ecran["objectif"]) == (30, 23)
 

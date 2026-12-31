@@ -150,7 +150,7 @@ export interface PageMontree {
 
 /** Essai ou ajout d'un modèle, lancé depuis la page. « total » vaut 0 si on ne connaît pas la longueur de l'étape. */
 export interface Travail {
-  sorte: 'essai' | 'modele'
+  sorte: 'essai' | 'modele' | 'lecture' | 'questions'
   groupe: string
   depart: number | null
   modele: string
@@ -160,7 +160,7 @@ export interface Travail {
   total: number
   secondes: number
   essai: number | null
-  bilan: { trouvees: number; avant: number; gagnees: string[]; perdues: string[]; nette: boolean } | null
+  bilan: { trouvees: number; avant: number | null; gagnees: string[]; perdues: string[]; nette: boolean } | null
   message: string
 }
 
@@ -191,6 +191,26 @@ export interface Examen {
   place: number
   refus: string[]
   avertissements: string[]
+}
+
+export type EtapeProjet = 'lecture' | 'accord' | 'questions' | 'validation' | 'essai' | 'objectif' | 'pret'
+
+/** Où en est un projet (src/ragwright/interface/projets.py). */
+export interface EtatProjet {
+  nom: string
+  titre: string
+  etape: EtapeProjet
+  documents: { nom: string; pages: number; titres: number; tableaux: number; perdus: number }[]
+  voulues: number
+  ecrites: number
+  jugees: number
+  refusees: number
+  a_revoir: number
+  travail: number
+  cachees: number
+  premier: number | null
+  /** Nom du modèle qui écrit les questions. */
+  llm: string
 }
 
 /** Lit une adresse du serveur, ou explique pourquoi c'est impossible. */
@@ -252,3 +272,26 @@ export const lireModeles = () => lire<{ carte: Carte | null; modeles: ModeleEmbe
 export const examinerModele = (nom: string) => lire<Examen>(`/api/modeles/examen?nom=${encodeURIComponent(nom)}`)
 
 export const ajouterModele = ({ nom, version }: ModeleEmbeddings) => envoyer<Travail>('/api/modeles', { nom, version })
+
+const adresserProjet = (nom: string) => `/api/projets/${encodeURIComponent(nom)}`
+
+/** Donne l'état d'un projet, ou null si ce groupe est fourni avec ragwright. */
+export const lireProjet = (nom: string) => lire<EtatProjet | null>(adresserProjet(nom))
+
+export const agirSurProjet = (nom: string, action: 'lecture' | 'questions' | 'essai') =>
+  envoyer<Travail>(`${adresserProjet(nom)}/${action}`, {})
+
+export const donnerAccord = (nom: string) => envoyer<null>(`${adresserProjet(nom)}/accord`, { accord: true })
+
+export const ecrireObjectif = (nom: string, objectif: { trouvees: number; essais: number; raison: string }) =>
+  envoyer<null>(`${adresserProjet(nom)}/objectif`, objectif)
+
+/** Envoie un PDF au serveur local, qui crée le projet et commence à le lire. */
+export function deposerPdf(pdf: File, choix: { titre: string; langue: string; tableaux: number; textes: number }) {
+  const parametres = new URLSearchParams(Object.entries(choix).map(([nom, valeur]) => [nom, String(valeur)]))
+  return lire<Travail>(`/api/projets?${parametres}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/pdf' },
+    body: pdf,
+  })
+}

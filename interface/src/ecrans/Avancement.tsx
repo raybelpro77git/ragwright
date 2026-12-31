@@ -17,11 +17,32 @@ export const NOMS_ETAPES: Record<string, string> = {
   relecture: 'Relecture',
   mesure: 'Mesure',
   telechargement: 'Téléchargement',
-  verification: 'Vérification sur ta carte',
+  verification: 'Vérification',
+  lecture: 'Lecture du PDF',
+  controle: 'Recherche des mots perdus',
+  ecriture: 'Écriture des questions',
+  passages: 'Recherche des passages proches',
+  preuves: "Recherche d'autres réponses",
 }
 const ORDRES = {
   essai: ['preparation', 'decoupage', 'vecteurs', 'recherche', 'relecture', 'mesure'],
   modele: ['preparation', 'telechargement', 'verification'],
+  lecture: ['preparation', 'lecture', 'controle'],
+  questions: ['preparation', 'ecriture', 'passages', 'preuves', 'verification'],
+}
+
+const ARRETS = {
+  essai: "Essai arrêté. Rien n'a été enregistré.",
+  modele: "Ajout arrêté. Le modèle n'est pas dans ta liste.",
+  lecture: "Lecture arrêtée. Tu peux la relancer.",
+  questions: "Écriture arrêtée. Ce qui est fait est gardé.",
+}
+const TITRES = { essai: 'Essai en cours', modele: '', lecture: 'Lecture en cours', questions: 'Écriture des questions en cours' }
+const CONSEILS = {
+  essai: "Tu peux changer d'écran : l'essai continue. Un essai arrêté n'est pas enregistré.",
+  modele: "Tu peux changer d'écran : le travail continue. Un téléchargement arrêté reprendra où il en était.",
+  lecture: "Tu peux changer d'écran : la lecture continue. Elle peut durer plusieurs minutes, et l'arrêt attend sa fin.",
+  questions: "Tu peux changer d'écran : le travail continue. S'il est arrêté, il reprendra où il en était.",
 }
 
 const compter = ({ etape, fait, total }: Travail) =>
@@ -78,7 +99,7 @@ export function Avancement({ travail, voirQuestion, voirResultats }: Props) {
   if (travail.etat === 'en_cours')
     return (
       <Paper sx={{ p: 3 }}>
-        <Typography variant="h2">{modele ? `Ajout de ${travail.modele}` : 'Essai en cours'}</Typography>
+        <Typography variant="h2">{modele ? `Ajout de ${travail.modele}` : TITRES[travail.sorte]}</Typography>
         <Typography color="textSecondary">Depuis {Math.round(travail.secondes)} secondes</Typography>
         <Etapes travail={travail} />
         <Button
@@ -93,18 +114,25 @@ export function Avancement({ travail, voirQuestion, voirResultats }: Props) {
           {arret ? 'Arrêt demandé…' : 'Arrêter'}
         </Button>
         <Typography color="textSecondary" sx={{ mt: 1.5 }}>
-          {modele
-            ? "Tu peux changer d'écran : le travail continue. Un téléchargement arrêté reprendra où il en était."
-            : "Tu peux changer d'écran : l'essai continue. Un essai arrêté n'est pas enregistré."}
+          {CONSEILS[travail.sorte]}
         </Typography>
       </Paper>
     )
   if (travail.etat === 'arrete') 
-    return <Alert severity="info">{modele ? "Ajout arrêté. Le modèle n'est pas dans ta liste." : "Essai arrêté. Rien n'a été enregistré."}</Alert>
+    return <Alert severity="info">{ARRETS[travail.sorte]}</Alert>
   if (modele && travail.etat === 'fini')
     return <Alert severity="success">{travail.modele} est prêt. Il marche sur ton ordinateur et il est dans ta liste.</Alert>
+  if (travail.etat === 'fini' && travail.sorte === 'lecture') return <Alert severity="success">Le PDF est lu.</Alert>
+  if (travail.etat === 'fini' && travail.sorte === 'questions')
+    return <Alert severity="success">Les questions sont écrites. À toi de les valider.</Alert>
   if (travail.etat === 'erreur' || !bilan || essai === null)
     return <Alert severity="error">{travail.message || "Le travail n'a pas pu finir."}</Alert>
+  if (bilan.avant === null)
+    return (
+      <Alert severity="success">
+        Essai {essai} : {bilan.trouvees} questions trouvées. C'est ton point de départ.
+      </Alert>
+    )
   const ecart = bilan.trouvees - bilan.avant
   const listes = [
     ['Trouvées en plus', bilan.gagnees],

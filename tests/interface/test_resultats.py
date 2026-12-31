@@ -9,6 +9,7 @@ from ragwright.essais.corpus import CORPUS
 from ragwright.essais.projets import charger_projets
 from ragwright.interface.journaux import renumeroter
 from ragwright.interface.resultats import (
+    TITRES,
     lister_groupes,
     preparer_resultats,
 )
@@ -79,7 +80,9 @@ def test_l_agent_utilise_les_numeros_des_fiches():
 
 def test_les_projets_sont_en_premier():
     charger_projets(RACINE)
-    assert [g.nom for g in lister_groupes(RACINE)][0] == "habitation"
+    fournis = [g.nom in TITRES for g in lister_groupes(RACINE)]
+    assert not fournis[0]
+    assert fournis == sorted(fournis)
 
 
 def test_la_raison_d_un_essai_utilise_les_numeros_des_fiches():
@@ -101,7 +104,9 @@ def test_la_combinaison_expliquee_redonne_la_note_enregistree(corpus):
         for ligne in chemin.read_text(encoding="utf-8").splitlines():
             for note in json.loads(ligne)["lus"]:
                 rangs = note["rangs"]
-                avant = rangs["fusion" if schema.recherche == "fusion" else "harrier"]
+                # Un autre modèle que harrier est noté « sens »
+                sens = "harrier" if "harrier" in rangs else "sens"
+                avant = rangs["fusion" if schema.recherche == "fusion" else sens]
                 calcul = sum(
                     1 / (schema.constante + r) for r in (avant, rangs["reranker"])
                 )
