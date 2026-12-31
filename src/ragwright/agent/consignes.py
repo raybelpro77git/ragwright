@@ -103,7 +103,9 @@ def ecrire_message(atelier: Atelier, fiche: Fiche) -> str:
 
     La consigne de la personne n'y est pas.
     """
-    vue = atelier.preparer_vue(fiche.configuration.tableaux)
+    vue = atelier.preparer_vue(
+        fiche.configuration.tableaux, fiche.configuration.niveaux
+    )
     questions = {question.identifiant: question for question in vue.questions}
     echecs = [
         decrire_echec(ligne, questions[ligne.question], vue)

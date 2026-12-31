@@ -1,6 +1,7 @@
 """Forme d'une configuration et d'une fiche d'essai, vérifiée par Pydantic."""
 
 from datetime import datetime
+from enum import StrEnum
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -45,6 +46,13 @@ class Modele(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class Niveaux(StrEnum):
+    """D'où viennent les niveaux des titres."""
+
+    LECTURE = "lecture"  # sommaire du PDF, numéros ou Docling
+    TAILLE = "taille"  # taille des lettres dans le PDF
+
+
 class Configuration(Modele):
     """Réglages d'un découpage et de la recherche.
 
@@ -60,6 +68,8 @@ class Configuration(Modele):
         combine: Vrai si l'ordre final fusionne la recherche et le reranker. Faux si
             le reranker décide seul.
         consigne: Consigne donnée à Qwen, en entier. Vide pour celle d'origine.
+        niveaux: D'où viennent les niveaux des titres. Avant la V2.2, toujours de la
+            lecture.
     """
 
     strategie: Strategie
@@ -71,6 +81,7 @@ class Configuration(Modele):
     reranker: Reranker = Reranker.AUCUN
     combine: bool = False
     consigne: str = ""
+    niveaux: Niveaux = Niveaux.LECTURE
 
     @model_validator(mode="after")
     def _verifier_repere(self) -> Self:
@@ -119,7 +130,8 @@ class Configuration(Modele):
             return NOMS_STRATEGIES[self.strategie] + fin
         contexte = "nom et titres" if self.contexte is Contexte.NOM_ET_TITRES else "nom"
         nom = f"{NOMS_STRATEGIES[self.strategie]} · {self.taille} · {contexte}"
-        return nom + NOMS_TABLEAUX[self.tableaux] + fin
+        niveaux = " · niveaux par taille" if self.niveaux is Niveaux.TAILLE else ""
+        return nom + NOMS_TABLEAUX[self.tableaux] + niveaux + fin
 
 
 REPERE = Configuration(

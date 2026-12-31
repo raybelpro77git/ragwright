@@ -17,13 +17,15 @@ from ragwright.decoupage.modele import Passage, Strategie, ecrire_passage
 from ragwright.decoupage.repere import lire_repere
 from ragwright.decoupage.tableaux import Reecriture, Tableaux, deplacer_question
 from ragwright.documents.modele import Document
-from ragwright.essais.corpus import Corpus
+from ragwright.documents.niveaux import corriger_niveaux
+from ragwright.essais.corpus import DOSSIER_PDF, Corpus
 from ragwright.essais.fichiers import enregistrer_essai, lire_fiches, lire_objectif
 from ragwright.essais.modele import (
     Configuration,
     Fiche,
     FicheControle,
     FicheQuestion,
+    Niveaux,
     PassageNote,
     Resultats,
     Versions,
@@ -100,7 +102,8 @@ class Atelier:
         empreinte_questions: Empreinte du fichier des questions.
         tokeniseur: Donne le début de chaque token d'un texte.
         vectoriseur: Transforme des textes en vecteurs.
-        vues: Vues déjà préparées, rangées par façon d'écrire les tableaux.
+        vues: Vues déjà préparées, rangées par façon d'écrire les tableaux et par
+            origine des niveaux de titres.
         charger: Charge un reranker, avec sa consigne.
         relecteurs: Rerankers déjà chargés, avec leur consigne.
     """
@@ -112,7 +115,7 @@ class Atelier:
     empreinte_questions: str
     tokeniseur: Callable[[str], list[int]]
     vectoriseur: Vectoriseur
-    vues: dict[bool, Vue] = field(default_factory=dict)
+    vues: dict[tuple[bool, Niveaux], Vue] = field(default_factory=dict)
     charger: Callable[[Reranker, str], Relecteur] = creer_relecteur
     relecteurs: dict[tuple[Reranker, str], Relecteur] = field(default_factory=dict)
 
@@ -128,14 +131,22 @@ class Atelier:
             self.relecteurs[cle] = self.charger(reranker, consigne)
         return self.relecteurs[cle]
 
-    def preparer_vue(self, tableaux: Tableaux) -> Vue:
+    def preparer_vue(
+        self, tableaux: Tableaux, niveaux: Niveaux = Niveaux.LECTURE
+    ) -> Vue:
         """Donne les documents et les questions à utiliser pour un essai.
 
-        Les documents ne changent que si les lignes des tableaux sont réécrites.
+        Le texte ne change que si les lignes des tableaux sont réécrites.
         """
         reecrit = tableaux == Tableaux.LIGNES
-        if reecrit not in self.vues:
+        cle = (reecrit, niveaux)
+        if cle not in self.vues:
             documents, questions = self.documents, self.questions
+            if niveaux is Niveaux.TAILLE:
+                documents = {
+                    nom: corriger_niveaux(self.racine / DOSSIER_PDF / f"{nom}.pdf", d)
+                    for nom, d in documents.items()
+                }
             if reecrit:
                 reecritures = {nom: Reecriture(d) for nom, d in documents.items()}
                 questions = [
@@ -145,8 +156,8 @@ class Atelier:
             jetons = {
                 nom: Jetons(d.texte, self.tokeniseur) for nom, d in documents.items()
             }
-            self.vues[reecrit] = Vue(documents, questions, jetons)
-        return self.vues[reecrit]
+            self.vues[cle] = Vue(documents, questions, jetons)
+        return self.vues[cle]
 
 
 def _calculer_empreinte(textes: list[str]) -> str:
@@ -456,7 +467,7 @@ def lancer_essai(
 
     date = datetime.now().astimezone()
     debut = time.perf_counter()
-    vue = atelier.preparer_vue(configuration.tableaux)
+    vue = atelier.preparer_vue(configuration.tableaux, configuration.niveaux)
     decoupage = decouper_tout(atelier, vue, configuration)
     controles = controler(
         vue.documents,

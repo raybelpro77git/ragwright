@@ -187,7 +187,7 @@ def ecrire_dossier(
         if tour.remarque
     ]
 
-    vue = atelier.preparer_vue(lue.configuration.tableaux)
+    vue = atelier.preparer_vue(lue.configuration.tableaux, lue.configuration.niveaux)
     questions = {question.identifiant: question for question in vue.questions}
     echecs = [
         decrire_echec(ligne, questions[ligne.question], vue)
