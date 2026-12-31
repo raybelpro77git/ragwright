@@ -1,0 +1,114 @@
+{
+  "numero": 5,
+  "date": "2026-12-31T10:39:37.949662+01:00",
+  "precedent": 4,
+  "changement": "strategie : titres → recursif, taille : 512 → 256",
+  "raison": "Agent auto-1, essai 4. Problème : Dans la plupart des échecs, le titre ou la phrase d'annonce est dans une section voisine de la réponse. La stratégie « titres » les sépare toujours, et la hiérarchie presque plate des titres ne les remet pas dans le préfixe. Raison : « recursif » peut réunir des petites sections voisines. À 256 tokens, les passages restent assez courts pour en lire au moins trois ou quatre et pour ne pas trop mélanger les sujets. L'essai 1 à 512 tokens était mauvais, peut-être à cause de passages trop longs. Il n'avait ni les titres ni la combinaison.",
+  "configuration": {
+    "strategie": "recursif",
+    "taille": 256,
+    "contexte": "nom_et_titres",
+    "tableaux": "entetes_repetes",
+    "recherche": "sens",
+    "racines": false,
+    "reranker": "qwen",
+    "combine": true,
+    "consigne": ""
+  },
+  "versions": {
+    "commit": "99c5a44f7fa12ff4b7520b89ae10b35efd1f8b79",
+    "code_modifie": false,
+    "documents": "94b28434df88cb72",
+    "questions": "c25fedf9f8335df6",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "reranker": "Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0",
+      "bm25s": "0.3.18",
+      "PyStemmer": "3.2.1"
+    }
+  },
+  "passages": 346,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 212489,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 346,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 346,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 28,
+      "total": 1134,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 0,
+      "total": 213,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 0,
+      "total": 346,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 101,
+      "total": 346,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 0,
+      "total": 346,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 30,
+    "plafond": 15,
+    "trouvees": {
+      "500": 12,
+      "1000": 14,
+      "2000": 14
+    },
+    "trouvees_sans_titres": {
+      "500": 21,
+      "1000": 25,
+      "2000": 28
+    },
+    "etats": {
+      "trop_loin": 1,
+      "titre_perdu": 15,
+      "trouvee": 14
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 0.22,
+    "embeddings": 4.72,
+    "recherche": 0.17,
+    "reranker": 28.57,
+    "mesure": 0.01
+  }
+}

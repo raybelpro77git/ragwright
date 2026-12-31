@@ -8,7 +8,8 @@ import asyncio
 import os
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from ragwright.agent.modele import Appel
 MODELE_LLM = "claude-sonnet-5-6"
 # Une réponse dans la mauvaise forme est redemandée par le SDK, dans le même appel
 TOURS_MAXIMUM = 6
+APPELS_EN_MEME_TEMPS = 4
 
 
 @dataclass(frozen=True)
@@ -157,3 +159,18 @@ def creer_llm(avec_api: bool = False) -> Llm:
             return asyncio.run(appeler(consigne, message, schema, dossier))
 
     return demander
+
+
+def traiter_ensemble[T, R](tache: Callable[[T], R], travail: list[T]) -> Iterator[R]:
+    """Lance plusieurs appels en même temps, et donne les résultats dès qu'ils sont là.
+
+    Après une erreur, les appels qui attendent ne sont pas lancés.
+    """
+    with ThreadPoolExecutor(APPELS_EN_MEME_TEMPS) as groupe:
+        taches = [groupe.submit(tache, element) for element in travail]
+        try:
+            for finie in as_completed(taches):
+                yield finie.result()
+        finally:
+            for reste in taches:
+                reste.cancel()

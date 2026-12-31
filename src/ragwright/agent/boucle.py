@@ -302,6 +302,14 @@ def ouvrir_memoire(racine: Path) -> Iterator[Any]:
         yield memoire
 
 
+def nommer_fil(corpus: str, lancement: str) -> str:
+    """Donne le nom sous lequel la mémoire garde un lancement.
+
+    Les lancements sur la finance ont été gardés avant les projets, sans leur corpus.
+    """
+    return lancement if corpus == "finance" else f"{corpus}/{lancement}"
+
+
 def suivre_boucle(boucle: Any, nom: str) -> Iterator[tuple[str, dict[str, Any]]]:
     """Fait avancer l'agent, ou le fait reprendre là où il s'était arrêté.
 

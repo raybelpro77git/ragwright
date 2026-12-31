@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ragwright – Validation des questions</title>
+<style>
+:root{--fond:#f7f7f5;--carte:#fff;--texte:#1d2125;--doux:#5d6670;--trait:#d3d7dc;--accent:#1f5fbf;--ok:#1b7f5c;--non:#b3261e;--titre:#e9eef7}
+@media(prefers-color-scheme:dark){:root{--fond:#15181b;--carte:#1e2226;--texte:#e8eaed;--doux:#a3abb4;--trait:#3b424a;--accent:#8ab4f8;--ok:#7fdcb4;--non:#f5a29b;--titre:#27303d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--carte);border-bottom:1px solid var(--trait);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+h1{font-size:18px;margin:0}
+button,input{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--trait);border-radius:6px;padding:7px 13px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+button[aria-pressed=true].ok{background:var(--ok);color:var(--carte);font-weight:600}
+button[aria-pressed=true].corr{background:var(--accent);color:var(--carte);font-weight:600}
+#points .corr{background:var(--accent);color:var(--carte)}
+button[aria-pressed=true].non{background:var(--non);color:var(--carte);font-weight:600}
+#points{display:flex;gap:4px;flex-wrap:wrap}
+#points button{width:32px;height:32px;padding:0;font-size:13px}
+#points .ok{background:var(--ok);color:var(--carte)}#points .non{background:var(--non);color:var(--carte)}
+#points [aria-current]{outline:3px solid var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px 20px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--carte);border:1px solid var(--trait);border-radius:8px;overflow:auto;height:calc(100vh - 190px);min-height:400px}
+.col h2{position:sticky;top:0;background:var(--carte);font-size:14px;color:var(--doux);margin:0;padding:8px 14px;border-bottom:1px solid var(--trait)}
+#images img{width:100%;display:block;background:#fff}#images .voisine{opacity:.55}#images p{margin:0;padding:6px 14px;font-weight:600}
+#texte{padding:10px 16px}
+#texte .titre{background:var(--titre);font-weight:700;padding:4px 8px;border-radius:4px;margin:12px 0 6px}
+#texte p,#texte pre{margin:8px 0;white-space:pre-wrap}#texte pre{font:13px/1.5 ui-monospace,Consolas,monospace;border-left:3px solid var(--trait);padding-left:10px}
+#texte table{border-collapse:collapse;font-size:13px;margin:6px 0}
+#texte td,#texte th{border:1px solid var(--trait);padding:3px 7px;text-align:left;vertical-align:top}#texte th{background:var(--titre)}
+.question{font-size:21px;font-weight:700;line-height:1.3}.traduction{color:var(--doux);font-size:17px}
+h3{font-size:15px;margin:22px 0 4px}
+.zone{border-left:5px solid var(--trait);padding:6px 12px;margin:10px 0;background:var(--fond)}.zone p{margin:2px 0}
+.zone.reponse{border-color:#e0b400}.zone.contexte{border-color:#4b8cf5}.zone.attendu{border-color:var(--ok)}.zone.attendu p{font-size:18px}
+.note{color:var(--accent);font-size:13px}
+#avis{padding:0 20px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#remarque{flex:1;min-width:260px}
+textarea{width:100%;font:inherit;color:inherit;background:var(--fond);border:1px solid var(--trait);border-radius:6px;padding:8px 10px;resize:vertical;display:block}
+textarea.question{min-height:84px}textarea.attendu{min-height:52px;border-left:5px solid var(--ok);font-size:17px}
+textarea.change{outline:2px solid var(--accent)}
+label.titre2{display:block;font-weight:700;margin:14px 0 4px}
+.zone.doute{border-color:var(--non)}
+.preuve{border:1px solid var(--trait);border-radius:8px;padding:8px 12px;margin:12px 0}
+.preuve.retiree{opacity:.45}.preuve.retiree .zone,.contexte.retire,.suite.retire{text-decoration:line-through}
+.preuve h3{margin:0 0 6px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.petit{font-size:13px;padding:4px 10px}
+.contexte,.suite{display:flex;gap:10px;justify-content:space-between;align-items:start}
+body{height:100vh;display:flex;flex-direction:column}main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}.col{height:auto;min-height:0}
+#points{order:5;width:100%}#points button{width:24px;height:24px;font-size:11px;border-radius:4px}
+@media(max-width:900px){body{height:auto;display:block}.col{max-height:80vh}}
+#fini{margin-left:auto}#fini.pret{background:var(--ok);color:var(--carte);font-weight:600}
+#etat{color:var(--doux)}#etat.erreur{color:var(--non);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+<h1>Validation</h1><span id="ou"></span><div id="points"></div>
+<span id="etat" aria-live="polite"></span><button id="fini">J'ai fini</button>
+</header>
+<main>
+<section class="col" aria-label="Pages du PDF"><h2>Le PDF : réponse en jaune, contextes en bleu</h2><div id="images"></div></section>
+<section class="col" aria-label="Question"><h2>La question : tu peux la modifier directement</h2><div id="texte"></div></section>
+</main>
+<div id="avis">
+<button class="ok" data-v="acceptée">✓ Accepter (1)</button>
+<button class="corr" data-v="à corriger">✎ À revoir (2)</button>
+<button class="non" data-v="refusée">✗ Refuser (3)</button>
+<input id="remarque" placeholder="Si tu refuses ou si c'est à revoir : pourquoi ?" aria-label="Remarque">
+<button id="avant">← Précédente</button><button id="apres">Suivante →</button>
+</div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const CLASSE = { "acceptée": "ok", "à corriger": "corr", "refusée": "non" };
+let L = [];
+let i = 0;
+let p = null;
+let retirees = new Set();
+let contextes = {};
+const memoire = new Map();
+
+function el(nom, texte, classe) {
+  const e = document.createElement(nom);
+  if (texte !== undefined) e.textContent = texte;
+  if (classe) e.className = classe;
+  return e;
+}
+function zone(titre, texte, classe) {
+  const d = el("div", undefined, "zone " + classe);
+  d.append(el("b", titre), el("p", texte));
+  return d;
+}
+async function lire(id) {
+  if (!memoire.has(id)) {
+    memoire.set(id, fetch("/question/" + id).then((r) => { if (!r.ok) throw new Error("lecture impossible"); return r.json(); }));
+    memoire.get(id).catch(() => memoire.delete(id));
+  }
+  return memoire.get(id);
+}
+function dire(texte, erreur) {
+  $("etat").textContent = texte;
+  $("etat").className = erreur ? "erreur" : "";
+}
+function champ(titre, valeur, original, classe) {
+  const l = el("label", titre, "titre2");
+  const t = el("textarea", undefined, classe);
+  t.id = classe;
+  t.value = valeur;
+  l.htmlFor = classe;
+  const voir = () => t.classList.toggle("change", t.value.trim() !== original);
+  t.addEventListener("input", voir);
+  voir();
+  return [l, t];
+}
+function montrerPreuve(v, n) {
+  const d = el("div", undefined, "preuve" + (retirees.has(n) ? " retiree" : ""));
+  const h = el("h3");
+  h.append(el("span", n === 0 ? "Preuve de départ" : `Autre endroit ${n}`));
+  if (p.preuves.length > 1) {
+    const b = el("button", retirees.has(n) ? "Remettre" : "Retirer : ne répond pas", "petit");
+    b.addEventListener("click", () => { retirees.has(n) ? retirees.delete(n) : retirees.add(n); dessinerPreuves(); });
+    h.append(b);
+  }
+  d.append(h);
+  const suites = [];
+  v.contextes.forEach((texte, k) => {
+    const suite = v.suites[k];
+    const retire = (contextes[n] || []).includes(k);
+    const c = el("div", undefined, "zone " + (suite ? "reponse suite" : "contexte") + (retire ? " retire" : ""));
+    c.append(el("p", texte));
+    const b = el("button", retire ? "Remettre" : "Inutile", "petit");
+    b.addEventListener("click", () => {
+      contextes[n] = retire ? contextes[n].filter((x) => x !== k) : [...(contextes[n] || []), k];
+      dessinerPreuves();
+    });
+    c.append(b);
+    suite ? suites.push(c) : d.append(c);
+  });
+  d.append(zone("Partie qui répond", v.reponse, "reponse"), ...suites);
+  if (v.pourquoi) d.append(el("p", v.pourquoi, "note"));
+  return d;
+}
+function dessinerPreuves() {
+  $("preuves").replaceChildren(...p.preuves.map(montrerPreuve));
+}
+async function afficher() {
+  const r = L[i];
+  const demande = i;
+  $("ou").textContent = `${r.id} : ${i + 1} sur ${L.length}`;
+  $("points").replaceChildren(...L.map((q, n) => {
+    const b = el("button", n + 1, q.avis ? CLASSE[q.avis.avis] : "");
+    if (n === i) b.setAttribute("aria-current", "true");
+    b.setAttribute("aria-label", `Question ${n + 1}, ${q.avis ? q.avis.avis : "pas encore jugée"}`);
+    b.addEventListener("click", () => aller(n));
+    return b;
+  }));
+  $("fini").classList.toggle("pret", L.every((q) => q.avis));
+  let lue;
+  try { lue = await lire(r.id); } catch (e) { dire(`Erreur : ${e.message}. La commande tourne-t-elle encore ?`, true); return; }
+  if (demande !== i) return;
+  p = lue;
+  const a = r.avis || {};
+  retirees = new Set(a.preuves_retirees || []);
+  contextes = Object.fromEntries(Object.entries(a.contextes_retires || {}));
+  $("images").replaceChildren(...p.preuves.flatMap((v, n) => v.images.flatMap((im) => {
+    const img = el("img");
+    img.src = im.image;
+    img.alt = `Page ${im.page} de ${v.document}`;
+    return [el("p", `${n === 0 ? "Preuve de départ" : `Autre endroit ${n}`} – ${v.document}, page ${im.page} du fichier${im.situee ? "" : " – réponse non surlignée, à chercher dans la page"}`), img];
+  })));
+  const preuves = el("div");
+  preuves.id = "preuves";
+  $("texte").replaceChildren(
+    ...champ("Question", a.question || p.question, p.question, "question"),
+    ...champ("Réponse attendue", a.attendu || p.attendu, p.attendu, "attendu"),
+    ...p.doutes.map((d) => zone("À vérifier", d, "doute")),
+    preuves,
+    el("h3", "Avant d'accepter"),
+    el("p", "1. La question est claire et se comprend sans le document.\n2. La réponse est juste et complète.\n3. Chaque partie jaune répond vraiment. Sinon, retire-la.\n4. Il ne manque aucun contexte bleu. S'il en manque un, choisis « À revoir » et dis lequel.", "note"),
+  );
+  dessinerPreuves();
+  document.querySelectorAll(".col").forEach((c) => (c.scrollTop = 0));
+  document.querySelectorAll("#avis [data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === a.avis));
+  $("remarque").value = a.remarque || "";
+  if (i + 1 < L.length) lire(L[i + 1].id).catch(() => {});
+}
+const aller = (n) => { i = Math.max(0, Math.min(L.length - 1, n)); return afficher(); };
+async function juger(avis) {
+  if (!p || p.id !== L[i].id) return;
+  if (avis === "acceptée" && retirees.size === p.preuves.length) { dire("Il ne reste aucune preuve : refuse plutôt la question.", true); return; }
+  const corps = {
+    id: p.id, avis,
+    question: $("question").value.trim(), attendu: $("attendu").value.trim(),
+    preuves_retirees: [...retirees].sort((a, b) => a - b),
+    contextes_retires: Object.fromEntries(Object.entries(contextes).filter(([, v]) => v.length)),
+    remarque: $("remarque").value.trim(),
+  };
+  if (avis !== "acceptée" && !corps.remarque) { dire("Écris d'abord pourquoi, dans la case du bas.", true); $("remarque").focus(); return; }
+  try {
+    const r = await fetch("/avis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    if (!r.ok) throw new Error((await r.json()).erreur);
+  } catch (e) { dire(`Pas enregistré : ${e.message}`, true); return; }
+  L[i].avis = corps;
+  dire(`${p.id} enregistrée`);
+  await aller(i + 1);
+}
+document.querySelectorAll("#avis [data-v]").forEach((b) => b.addEventListener("click", () => juger(b.dataset.v)));
+$("avant").addEventListener("click", () => aller(i - 1));
+$("apres").addEventListener("click", () => aller(i + 1));
+document.addEventListener("keydown", (e) => {
+  if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+  if (e.key === "1") juger("acceptée");
+  if (e.key === "2") juger("à corriger");
+  if (e.key === "3") juger("refusée");
+  if (e.key === "ArrowLeft") aller(i - 1);
+  if (e.key === "ArrowRight") aller(i + 1);
+});
+$("fini").addEventListener("click", async () => {
+  const reste = L.filter((q) => !q.avis).length;
+  if (reste && !confirm(`Il reste ${reste} questions. Arrêter quand même ? Tu pourras reprendre plus tard.`)) return;
+  try { await fetch("/fin", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch { /* le site est déjà arrêté */ }
+  document.body.replaceChildren(el("p", "C'est enregistré. Tu peux fermer cette page et revenir au terminal.", "question"));
+  document.body.style.padding = "40px";
+});
+fetch("/questions").then((r) => r.json()).then((l) => {
+  L = l;
+  const premier = L.findIndex((q) => !q.avis);
+  aller(premier < 0 ? 0 : premier);
+});
+</script>
+</body>
+</html>

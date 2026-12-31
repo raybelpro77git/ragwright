@@ -38,7 +38,7 @@ class Endroit:
     rang: int
 
 
-def _lire_type(document: Document, bloc: Bloc) -> str | None:
+def lire_type(document: Document, bloc: Bloc) -> str | None:
     """Dit si un bloc est assez long pour une question, et de quel type."""
     texte = document.texte[bloc.debut : bloc.fin]
     if bloc.sorte is SorteBloc.TABLEAU:
@@ -66,7 +66,7 @@ def tirer_endroits(document: Document, graine: int) -> list[Endroit]:
         places = [
             place
             for place, bloc in enumerate(document.blocs)
-            if _lire_type(document, bloc) == type_bloc
+            if lire_type(document, bloc) == type_bloc
         ]
         hasard.shuffle(places)
         for position, place in enumerate(places):

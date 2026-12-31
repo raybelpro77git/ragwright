@@ -2,7 +2,7 @@
 
 Aide un ingénieur IA à construire un RAG (un système qui cherche dans des documents avant de répondre), étape par étape, avec des choix mesurés.
 
-> **L'agent de la V2 fonctionne.** ragwright compare des découpages et des recherches, et un agent explique chaque échec puis propose l'essai suivant. Testé sur des notices de médicaments, des PDF techniques et des rapports financiers.
+> **ragwright fonctionne maintenant sur ton propre PDF.** Il t'aide à créer des questions, compare des découpages et des recherches, puis un agent explique chaque échec et propose l'essai suivant. Testé sur des notices de médicaments, des PDF techniques, des rapports financiers et un contrat d'assurance.
 
 ## Résultats
 
@@ -44,7 +44,13 @@ Quatre concurrents ont réglé le même RAG sur cinq rapports financiers. Ils on
 
 Une question d'écart avec les règles, c'est trop peu pour conclure. Une personne a aussi jugé 10 explications de l'agent, tirées au sort : les 10 sont justes. Il en fallait 8 pour dire que l'agent est utile.
 
-Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche) et [V2](docs/rapport-v2.md) (agent). Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
+**Sur un document jamais vu, tout le parcours fonctionne, mais l'agent ne fait pas mieux que la recette fixe.**
+
+Le document est un contrat d'assurance de 64 pages. Claude a écrit 60 questions, et une personne en a accepté 55 sans correction. Sur les 30 questions cachées, la recette et l'agent en trouvent 24 chacun. Les 6 échecs de la recette ont la même cause : le passage a perdu son titre.
+
+Une question fausse avait pourtant passé tous les contrôles, à cause d'un tableau mal lu. Il faut donc toujours comparer avec l'image de la page.
+
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
 
 ## Premier bloc : le chunking
 
@@ -66,7 +72,8 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
 - [x] **Avant la V2 :** lire d'autres mises en page avec [Docling](https://github.com/docling-project/docling), en réparant ses tableaux et ses titres
 - [x] **V1.5 :** la recherche par mots exacts (BM25) et le reclassement des passages
 - [x] **V2 :** un agent qui comprend les échecs et propose les essais
-- [ ] **V2.1 :** une aide pour créer les questions d'un nouveau document
+- [x] **V2.1 :** une aide pour créer les questions d'un nouveau document
+- [ ] **V2.2 :** retrouver les niveaux de titres d'un PDF, et ajouter ses propres questions
 - [ ] **V3 :** une interface pour suivre les résultats, avec un schéma du RAG où l'on suit une question étape par étape
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
@@ -107,11 +114,27 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
 | `uv run ragwright agent --corpus finance` | Laisser l'agent proposer des essais, avec ton accord à chaque fois |
 | `uv run ragwright regles --corpus finance` | Laisser les règles écrites choisir des essais |
-| `uv run ragwright finale` | Comparer les quatre concurrents sur les questions cachées |
+| `uv run ragwright finale` | Comparer les concurrents sur les questions cachées |
 | `uv run ragwright juger` | Juger 10 explications de l'agent, tirées au sort |
+| `uv run ragwright oublis --groupe finance` | Tester la recherche de preuves oubliées |
+| `uv run ragwright juger-oublis` | Juger 10 nouveaux endroits, tirés au sort |
 | `uv run ragwright consignes` | Comparer trois consignes pour le reranker Qwen |
 
-Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent les notices de médicaments. Ajoute `--corpus pdf` pour utiliser les PDF techniques, ou `--corpus finance` pour les rapports financiers.
+Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent les notices de médicaments. Ajoute `--corpus pdf` pour utiliser les PDF techniques, `--corpus finance` pour les rapports financiers, ou le nom de ton projet.
+
+## L'utiliser sur ton propre PDF
+
+Il faut installer Docling et l'agent (voir [Installation](#installation)). Des passages du document sont envoyés à Claude : n'utilise pas de document confidentiel.
+
+1. **Lire le PDF :** `uv run ragwright creer-projet contrat --pdf contrat.pdf --titre "Mon contrat"`
+2. **Écrire les questions :** `uv run ragwright proposer --projet contrat`
+3. **Les valider dans le navigateur :** `uv run ragwright valider --projet contrat`. Compte environ une heure pour 60 questions.
+4. **Mesurer un premier réglage :** `uv run ragwright essai titres --taille 512 --tableaux entetes_repetes --reranker qwen --corpus contrat --raison "Recette fixe"`
+5. **Écrire l'objectif :** `uv run ragwright objectif --corpus contrat --trouvees 23 --essais 5 --raison "..."`. Choisis le nombre d'après ton premier résultat.
+6. **Lancer l'agent :** `uv run ragwright agent --corpus contrat --mode auto`
+7. **Comparer sur les questions cachées, une seule fois :** `uv run ragwright finale --corpus contrat`
+
+Tout est enregistré dans `projets/contrat/`.
 
 ## Limites
 
@@ -119,7 +142,7 @@ Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent l
 - **Les questions sur les PDF** ont été écrites par une IA, puis relues une par une par une personne.
 - **Le lecteur des essais** a été réglé pour des fiches techniques Raspberry Pi.
 - **Le lecteur général** (`lire`) a été testé sur 5 articles scientifiques et 3 rapports. Il ne lit ni les schémas ni les images, et abîme les formules. Dans un document mis en page comme un magazine, il se trompe encore sur des titres.
-- **Les essais de découpage** ne fonctionnent pas encore sur tes propres documents.
+- **Sur un nouveau PDF,** les niveaux de titres sont souvent perdus, et des colonnes de tableau peuvent être fusionnées. L'essai complet n'a été fait que sur un seul document.
 
 ## Projets proches
 

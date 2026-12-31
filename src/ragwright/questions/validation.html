@@ -100,8 +100,9 @@ function afficher() {
       ...(v.contextes.length ? [zone("Contextes nécessaires", v.contextes.join("\n"), "contexte")] : [el("p", "Aucun contexte nécessaire : la réponse se comprend seule.", "note")]),
       zone("Partie qui répond", v.reponse, "reponse"),
     ]),
+    ...(p.raison ? [zone("Raison donnée par Claude", p.raison, "attendu")] : []),
     el("h3", "Avant d'accepter"),
-    el("p", "1. La question est claire et nomme le produit ou l'entreprise.\n2. La partie jaune répond vraiment.\n3. Sans les contextes bleus, on ne comprendrait pas la réponse. Et il n'en manque aucun.", "note"),
+    el("p", p.raison ? "Accepter : une personne qui lit seulement le jaune et le bleu trouve la bonne réponse.\nCorriger : l'endroit répond, mais les contextes bleus sont à changer.\nRefuser : l'endroit ne répond pas, ou parle d'autre chose." : "1. La question est claire et nomme le produit ou l'entreprise.\n2. La partie jaune répond vraiment.\n3. Sans les contextes bleus, on ne comprendrait pas la réponse. Et il n'en manque aucun.", "note"),
   );
   document.querySelectorAll(".col").forEach((c) => (c.scrollTop = 0));
   const r = R[cle(p)] || {};

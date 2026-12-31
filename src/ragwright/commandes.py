@@ -1,26 +1,35 @@
 """Commandes du terminal : uv run ragwright <commande>."""
 
 import argparse
+import json
 import sys
 import webbrowser
 from collections import Counter
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from ragwright.agent.boucle import creer_boucle, ouvrir_memoire, suivre_boucle
+from ragwright.agent.boucle import (
+    creer_boucle,
+    nommer_fil,
+    ouvrir_memoire,
+    suivre_boucle,
+)
 from ragwright.agent.consignes import comparer_consignes, demander_consigne
 from ragwright.agent.jugement import MINIMUM_JUSTES, creer_page, lire_jugements
 from ragwright.agent.llm import creer_llm, lire_cles
 from ragwright.agent.modele import Journal, Reglages
+from ragwright.agent.preuves import PreuveProposee, chercher_tout
 from ragwright.agent.suivi import est_actif, suivre
 from ragwright.carte.creer import (
     creer_carte,
     garder_comparables,
     preparer_donnees,
 )
+from ragwright.commandes_projet import ajouter_commandes
 from ragwright.decoupage.modele import Contexte, Strategie, ecrire_passage
 from ragwright.decoupage.repere import lire_repere
 from ragwright.decoupage.tableaux import Tableaux
@@ -46,6 +55,7 @@ from ragwright.essais.corpus import (
     CACHEES,
     CORPUS,
     DOSSIER_EXTRAITS,
+    DOSSIER_PDF,
     PROPOSITIONS,
     RCP,
     SOURCES,
@@ -57,13 +67,26 @@ from ragwright.essais.fichiers import (
     lire_questions,
 )
 from ragwright.essais.finale import (
-    FINANCE_CACHE,
     LANCEMENTS,
     Bilan,
+    cacher,
     comparer_concurrents,
 )
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
+from ragwright.essais.oublis import (
+    DOSSIER,
+    FICHIER_JUGEMENT,
+    GROUPES_MESURES,
+    OUBLIEES,
+    est_retrouvee,
+    garder_recherches,
+    lire_recherches,
+    noter,
+    retirer_indices,
+    tirer_nouvelles,
+)
 from ragwright.essais.plan import lister_grille, lister_plan
+from ragwright.essais.projets import charger_projets
 from ragwright.essais.recherche import (
     BASES,
     OBJECTIF,
@@ -83,10 +106,12 @@ from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.recalculer import retrouver_reponse
 from ragwright.mesure.tirages import comparer_deux
 from ragwright.mesure.verifier import RATEES_CONNUES, SCORE_CONNU, verifier_mesure
-from ragwright.questions.validation import creer_validation
+from ragwright.questions.candidats import chercher_candidats
+from ragwright.questions.fichiers import charger_questions
+from ragwright.questions.modele import Preuve, Zone
+from ragwright.questions.validation import creer_validation, ecrire_validation
 
 DOSSIER_LUS = Path("data/documents/lus")
-DOSSIER_PDF = Path("data/documents/pdf")
 FICHIER_QUESTIONS_V1 = Path("data/questions/sources/questions.jsonl")
 
 
@@ -304,7 +329,7 @@ def commande_agent(arguments: argparse.Namespace) -> None:
     atelier = _ouvrir(arguments)
     with ouvrir_memoire(atelier.racine) as memoire, suivre(nom, llm) as llm_suivi:
         boucle = creer_boucle(atelier, llm_suivi, nom, arguments.mode, memoire)
-        etapes = suivre_boucle(boucle, nom)
+        etapes = suivre_boucle(boucle, nommer_fil(atelier.corpus.nom, nom))
         reponse = None
         while True:
             try:
@@ -375,6 +400,100 @@ def commande_consignes(arguments: argparse.Namespace) -> None:
             )
 
 
+def commande_oublis(arguments: argparse.Namespace) -> None:
+    """Cherche les autres preuves de nos questions, et compte celles retrouvées."""
+    lire_cles(Path.cwd() / ".env")
+    llm = creer_llm(arguments.api)
+    corpus = CORPUS[arguments.groupe]
+    nom = arguments.groupe
+    if arguments.cachees:
+        if nom not in CACHEES:
+            raise ValueError(f"Pas de questions cachées pour {nom}")
+        corpus = replace(corpus, questions=CACHEES[nom])
+        nom += "-cachees"
+    print("Lecture des documents...")
+    atelier = ouvrir_atelier(
+        Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), corpus
+    )
+    lignes = (Path.cwd() / corpus.questions).read_text(encoding="utf-8").splitlines()
+    attendus = {f["id"]: retirer_indices(f["attendu"]) for f in map(json.loads, lignes)}
+    chemin = Path.cwd() / DOSSIER / f"{nom}.jsonl"
+    recherches = lire_recherches(chemin)
+    faites = {recherche.question for recherche in recherches}
+    reste = [q for q in atelier.questions if q.identifiant not in faites]
+    if reste:
+        print(f"Recherche des passages pour {len(reste)} questions...", flush=True)
+        demandes = [(q, attendus[q.identifiant]) for q in reste]
+        candidats = chercher_candidats(atelier, demandes)
+        travail = [(*d, c) for d, c in zip(demandes, candidats, strict=True)]
+        nouvelles = chercher_tout(llm, travail, atelier.documents)
+        for recherche in garder_recherches(chemin, nouvelles):
+            recherches.append(recherche)
+            print(
+                f"{len(recherches):3} sur {len(atelier.questions)} : "
+                f"{recherche.question}, {len(recherche.proposees)} proposées",
+                flush=True,
+            )
+    bilan = noter(atelier.questions, recherches)
+    cout = sum(a.cout_api or 0 for r in recherches for a in r.appels)
+    print(
+        f"\nAutres endroits connus : {bilan.connues}"
+        f"\nPrésents dans les passages lus : {bilan.lisibles}"
+        f"\nRetrouvés : {bilan.retrouvees} ({bilan.retrouvees / bilan.connues:.0%})"
+        f"\nQuestions où il en manque : {', '.join(bilan.ratees) or 'aucune'}"
+        f"\nEndroits nouveaux, à vérifier : {bilan.nouvelles}"
+        f"\nPrix avec l'API : {cout:.2f} $"
+    )
+    questions = {question.identifiant: question for question in atelier.questions}
+    par_question = {recherche.question: recherche for recherche in recherches}
+    for nom_question, debuts in OUBLIEES.get(nom, {}).items():
+        for debut in debuts:
+            trouvee = est_retrouvee(
+                questions[nom_question], debut, par_question[nom_question]
+            )
+            etat = "retrouvée" if trouvee else "ratée"
+            print(f"Preuve oubliée au départ, {nom_question} : {etat}")
+
+
+def commande_juger_oublis(_: argparse.Namespace) -> None:
+    """Crée la page où une personne juge des endroits nouveaux, tirés au sort."""
+    documents = {}
+    groupes = {}
+    fiches = {}
+    for nom, corpus in GROUPES_MESURES.items():
+        lus = {d.identifiant: d for d in lire_extraits(Path.cwd(), corpus)}
+        chemin = CACHEES[corpus] if nom.endswith("cachees") else PROPOSITIONS[corpus]
+        lignes = chemin.read_text(encoding="utf-8").splitlines()
+        fiches |= {fiche["id"]: fiche for fiche in map(json.loads, lignes)}
+        recherches = lire_recherches(DOSSIER / f"{nom}.jsonl")
+        groupes[nom] = (charger_questions(chemin, lus), recherches)
+        documents |= lus
+    tirage = tirer_nouvelles(groupes, DOSSIER / FICHIER_JUGEMENT)
+    avis = [fiche.get("avis") for fiche in tirage]
+    if None not in avis:
+        print(f"{len(avis) - avis.count('refusée')} endroits justes sur {len(avis)}")
+        return
+    questions = {q.identifiant: q for liste, _ in groupes.values() for q in liste}
+    choisies = []
+    for fiche in tirage:
+        proposee = PreuveProposee.model_validate(fiche["preuve"])
+        preuve = Preuve(
+            proposee.document,
+            Zone(*proposee.reponse),
+            tuple(Zone(*zone) for zone in proposee.contextes),
+        )
+        question = replace(
+            questions[fiche["question"]], identifiant=fiche["id"], preuves=(preuve,)
+        )
+        details = fiches[fiche["question"]] | {"raison": proposee.pourquoi}
+        choisies.append((question, details))
+    sortie = Path.cwd() / "cartes/jugement-oublis.html"
+    print("Préparation des images...")
+    ecrire_validation(choisies, documents, DOSSIER_PDF, sortie)
+    print(f"{len(choisies)} endroits à juger : {sortie}")
+    webbrowser.open(sortie.as_uri())
+
+
 def _afficher_fin(journal: Journal) -> None:
     """Affiche le choix final de l'agent et ce que le LLM a lu et écrit."""
     print(f"\nArrêt : {journal.arret}")
@@ -390,13 +509,14 @@ def _afficher_fin(journal: Journal) -> None:
     )
 
 
-def commande_finale(_: argparse.Namespace) -> None:
-    """Compare les quatre concurrents sur les questions cachées."""
+def commande_finale(arguments: argparse.Namespace) -> None:
+    """Compare les concurrents sur les questions cachées."""
+    corpus = CORPUS[arguments.corpus]
     print("Lecture des documents...")
     atelier = ouvrir_atelier(
-        Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), FINANCE_CACHE
+        Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), cacher(corpus)
     )
-    for resultat in comparer_concurrents(atelier):
+    for resultat in comparer_concurrents(atelier, corpus):
         if isinstance(resultat, Bilan):
             _afficher_bilan(resultat)
         else:
@@ -754,7 +874,13 @@ def creer_analyseur() -> argparse.ArgumentParser:
     agent.set_defaults(fonction=commande_agent)
 
     finale = commandes.add_parser(
-        "finale", help="comparer les quatre concurrents sur les questions cachées"
+        "finale", help="comparer les concurrents sur les questions cachées"
+    )
+    finale.add_argument(
+        "--corpus",
+        choices=sorted(set(CACHEES) & set(CORPUS)),
+        default="finance",
+        help="documents utilisés",
     )
     finale.set_defaults(fonction=commande_finale)
 
@@ -765,6 +891,25 @@ def creer_analyseur() -> argparse.ArgumentParser:
         "--api", action="store_true", help="payer avec la clé d'API du fichier .env"
     )
     consignes.set_defaults(fonction=commande_consignes)
+
+    ajouter_commandes(commandes)
+
+    oublis = commandes.add_parser(
+        "oublis", help="tester la recherche de preuves oubliées sur nos questions"
+    )
+    _ajouter_groupe(oublis)
+    oublis.add_argument(
+        "--cachees", action="store_true", help="utiliser les questions cachées"
+    )
+    oublis.add_argument(
+        "--api", action="store_true", help="payer avec la clé d'API du fichier .env"
+    )
+    oublis.set_defaults(fonction=commande_oublis)
+
+    juger_oublis = commandes.add_parser(
+        "juger-oublis", help="juger 10 endroits nouveaux, tirés au sort"
+    )
+    juger_oublis.set_defaults(fonction=commande_juger_oublis)
 
     juger = commandes.add_parser(
         "juger", help="juger des explications de l'agent tirées au sort"
@@ -804,8 +949,9 @@ def main() -> None:
     """Lit la commande et la lance."""
     # Sans cela, un accent peut arrêter le programme dans un vieux terminal
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    arguments = creer_analyseur().parse_args()
     try:
+        charger_projets(Path.cwd())
+        arguments = creer_analyseur().parse_args()
         arguments.fonction(arguments)
     except (ValueError, FileExistsError, FileNotFoundError, ImportError) as erreur:
         sys.exit(f"Erreur : {erreur}")

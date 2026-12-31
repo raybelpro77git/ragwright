@@ -1,7 +1,8 @@
-"""Compare les quatre concurrents, une seule fois, sur les questions cachées.
+"""Compare les concurrents, une seule fois, sur les questions cachées.
 
 Les réglages viennent des fichiers écrits avant : rien ne peut être choisi ici. Les
-règles de décision sont dans docs/plan-comparaison.md.
+règles de décision sont dans docs/plan-comparaison.md pour la finance, et dans
+docs/plan-questions.md pour un projet.
 """
 
 import json
@@ -12,21 +13,29 @@ from pathlib import Path
 import numpy as np
 
 from ragwright.essais.atelier import Atelier, obtenir_essai
-from ragwright.essais.corpus import CACHEES, FINANCE
+from ragwright.essais.corpus import CACHEES, FINANCE, Corpus
 from ragwright.essais.fichiers import lire_questions
 from ragwright.essais.modele import Configuration, Fiche, Modele
 from ragwright.essais.regles import FICHIER_REGLES, RECETTE
 from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.tirages import SEUIL, calculer_parts_premier
 
-# Ce corpus n'est pas dans CORPUS : aucune autre commande ne peut l'utiliser
-FINANCE_CACHE = replace(
-    FINANCE,
-    nom="finance-cache",
-    questions=CACHEES["finance"],
-    essais=FINANCE.essais / "cachees",
-    objectif=False,
-)
+
+def cacher(corpus: Corpus) -> Corpus:
+    """Donne le corpus avec ses questions cachées.
+
+    Il n'est pas dans CORPUS : aucune autre commande ne peut l'utiliser.
+    """
+    return replace(
+        corpus,
+        nom=f"{corpus.nom}-cache",
+        questions=CACHEES[corpus.nom],
+        essais=corpus.essais / "cachees",
+        objectif=False,
+    )
+
+
+FINANCE_CACHE = cacher(FINANCE)
 FICHIER_COMPARAISON = "comparaison.json"
 # Après la correction d'une preuve. Le premier résultat reste, car il décide
 FICHIER_CORRIGE = "comparaison-corrigee.json"
@@ -77,23 +86,26 @@ class Bilan(Modele):
     verdict: str
 
 
-def lire_choix(racine: Path) -> dict[str, Configuration]:
+def lire_choix(racine: Path, corpus: Corpus = FINANCE) -> dict[str, Configuration]:
     """Lit le réglage choisi par chaque concurrent.
+
+    Sur un projet, il y a seulement la recette fixe et un lancement de l'agent.
 
     Raises:
         FileNotFoundError: Si un concurrent n'a pas encore choisi.
     """
-    dossier = racine / FINANCE.essais
+    dossier = racine / corpus.essais
 
     def lire(chemin: str) -> dict[str, object]:
         return json.loads((dossier / chemin).read_text(encoding="utf-8"))
 
-    choix = {
-        "recette fixe": RECETTE.model_dump(),
-        "règles écrites": lire(FICHIER_REGLES)["configuration"],
-        "personne": lire("choix.json")["personne"]["configuration"],
-    }
-    for numero in LANCEMENTS:
+    choix = {"recette fixe": RECETTE.model_dump()}
+    lancements = LANCEMENTS[:1]
+    if corpus is FINANCE:
+        choix["règles écrites"] = lire(FICHIER_REGLES)["configuration"]
+        choix["personne"] = lire("choix.json")["personne"]["configuration"]
+        lancements = LANCEMENTS
+    for numero in lancements:
         journal = lire(f"agent/auto-{numero}.json")
         choix[f"{AGENT} {numero}"] = journal["configuration"]
     return {nom: Configuration(**reglages) for nom, reglages in choix.items()}
@@ -112,21 +124,34 @@ def decider(duels: list[Duel]) -> str:
     )
 
 
-def comparer_concurrents(atelier: Atelier) -> Iterator[Fiche | Bilan]:
+def decider_projet(duels: list[Duel]) -> str:
+    """Applique la règle d'un projet, écrite avant la mesure."""
+    [duel] = duels
+    if duel.part >= SEUIL:
+        return "L'agent est meilleur que la recette fixe"
+    if duel.part <= round(1 - SEUIL, 4):
+        return "La recette fixe est meilleure que l'agent"
+    return "Pas de gagnant net entre l'agent et la recette fixe"
+
+
+def comparer_concurrents(
+    atelier: Atelier, corpus: Corpus = FINANCE
+) -> Iterator[Fiche | Bilan]:
     """Mesure chaque réglage sur les questions cachées, puis applique la règle.
 
     Un réglage commun à plusieurs concurrents n'est mesuré qu'une fois. Relancer la
     commande relit les mêmes fiches : le résultat ne peut pas changer.
 
     Args:
-        atelier: Atelier ouvert avec FINANCE_CACHE.
+        atelier: Atelier ouvert avec les questions cachées du corpus.
+        corpus: Corpus où les réglages ont été choisis.
 
     Yields:
         Chaque fiche, puis le bilan, déjà enregistré.
     """
     scores = []
     reussites = {}
-    for nom, configuration in lire_choix(atelier.racine).items():
+    for nom, configuration in lire_choix(atelier.racine, corpus).items():
         raison = f"Comparaison finale : {nom}"
         fiche = obtenir_essai(atelier, configuration, raison, None)
         if fiche.numero not in {score.essai for score in scores}:
@@ -159,7 +184,8 @@ def comparer_concurrents(atelier: Atelier) -> Iterator[Fiche | Bilan]:
                     part=round(float(calculer_parts_premier(tableau)[1]), 4),
                 )
             )
-    bilan = Bilan(scores=scores, duels=duels, verdict=decider(duels))
+    verdict = decider(duels) if corpus is FINANCE else decider_projet(duels)
+    bilan = Bilan(scores=scores, duels=duels, verdict=verdict)
     enregistrer_bilan(bilan, atelier.essais)
     yield bilan
 
