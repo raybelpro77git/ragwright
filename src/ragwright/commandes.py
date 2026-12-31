@@ -59,6 +59,7 @@ from ragwright.essais.corpus import (
     PROPOSITIONS,
     RCP,
     SOURCES,
+    Corpus,
     lire_extraits,
 )
 from ragwright.essais.fichiers import (
@@ -85,6 +86,9 @@ from ragwright.essais.oublis import (
     retirer_indices,
     tirer_nouvelles,
 )
+from ragwright.essais.parent import Ligne, decrire_verdict
+from ragwright.essais.parent import comparer as comparer_parent
+from ragwright.essais.parent import essayer as essayer_parent
 from ragwright.essais.plan import lister_grille, lister_plan
 from ragwright.essais.projets import charger_projets
 from ragwright.essais.recherche import (
@@ -548,6 +552,46 @@ def _afficher_bilan(bilan: Bilan) -> None:
     print(f"\n{bilan.verdict}")
 
 
+def commande_parent(arguments: argparse.Namespace) -> None:
+    """Essaie de lire aussi ce qui entoure les passages trouvés."""
+
+    def ouvrir(corpus: Corpus) -> Atelier:
+        print(f"\nLecture des documents : {corpus.nom}", flush=True)
+        return ouvrir_atelier(
+            Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), corpus
+        )
+
+    def afficher(ligne: Ligne) -> None:
+        lu = f"lire {ligne.lecture}" if ligne.lecture else "réglage actuel"
+        nombres = " / ".join(f"{n:2}" for n in ligne.trouvees.values())
+        print(
+            f"  {ligne.corpus:10} essai {ligne.essai:2} : chercher {ligne.recherche}, "
+            f"{lu:14} : {nombres} sur {ligne.questions}",
+            flush=True,
+        )
+
+    print("Questions trouvées à 500 / 1000 / 2000 tokens")
+    if arguments.final:
+        verdict = comparer_parent(ouvrir, CORPUS.__getitem__, cacher, Path.cwd())
+        for ligne in verdict.lignes:
+            afficher(ligne)
+        print(
+            f"\nGagnées : {len(verdict.gagnees)} ; perdues : {len(verdict.perdues)}"
+            f"\nNouveau réglage premier dans {verdict.part:.1%} des tirages"
+            f"\n{decrire_verdict(verdict)}"
+        )
+        return
+    corpus = [CORPUS[nom] for nom in arguments.corpus]
+    for resultat in essayer_parent(ouvrir, corpus, Path.cwd()):
+        if isinstance(resultat, Ligne):
+            afficher(resultat)
+        else:
+            print(
+                f"\nChoix : chercher {resultat.recherche}, lire {resultat.lecture} "
+                f"({resultat.trouvees} questions trouvées)"
+            )
+
+
 def commande_niveaux(arguments: argparse.Namespace) -> None:
     """Compare les niveaux de titres de la lecture et ceux de la taille."""
     corpus = CORPUS[arguments.corpus]
@@ -917,6 +961,23 @@ def creer_analyseur() -> argparse.ArgumentParser:
         help="documents utilisés",
     )
     finale.set_defaults(fonction=commande_finale)
+
+    parent = commandes.add_parser(
+        "parent", help="essayer de lire aussi ce qui entoure les passages trouvés"
+    )
+    parent.add_argument(
+        "--corpus",
+        nargs="+",
+        choices=sorted(set(CACHEES) & set(CORPUS)),
+        default=["finance"],
+        help="documents utilisés pour choisir",
+    )
+    parent.add_argument(
+        "--final",
+        action="store_true",
+        help="comparer le réglage choisi sur les questions cachées",
+    )
+    parent.set_defaults(fonction=commande_parent)
 
     niveaux = commandes.add_parser(
         "niveaux", help="comparer deux façons de trouver les niveaux de titres"
