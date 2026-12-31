@@ -1,0 +1,113 @@
+{
+  "numero": 1,
+  "date": "2026-12-31T10:44:49.719137+01:00",
+  "precedent": null,
+  "changement": "pas d'essai précédent",
+  "raison": "Comparaison finale : recette fixe",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 512,
+    "contexte": "nom",
+    "tableaux": "entetes_repetes",
+    "recherche": "sens",
+    "racines": false,
+    "reranker": "qwen",
+    "combine": false,
+    "consigne": ""
+  },
+  "versions": {
+    "commit": "b9bd1d6d4aa721e4ba79f39984d290de97e6bd78",
+    "code_modifie": false,
+    "documents": "94b28434df88cb72",
+    "questions": "7f5d89f236e6acb3",
+    "modele": "microsoft/harrier-oss-v1-0.6b@f9b9dc8d367d443f2479d27aa5d8d2850c0774ee",
+    "mesure": 2,
+    "reranker": "Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0",
+      "bm25s": "0.3.18",
+      "PyStemmer": "3.2.1"
+    }
+  },
+  "passages": 414,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 212489,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 414,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 414,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 7,
+      "total": 1134,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 0,
+      "total": 213,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 39,
+      "total": 414,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 1,
+      "total": 414,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 8,
+      "total": 414,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 30,
+    "plafond": 24,
+    "trouvees": {
+      "500": 17,
+      "1000": 24,
+      "2000": 24
+    },
+    "trouvees_sans_titres": {
+      "500": 21,
+      "1000": 29,
+      "2000": 29
+    },
+    "etats": {
+      "titre_perdu": 6,
+      "trouvee": 24
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 0.35,
+    "embeddings": 6.2,
+    "recherche": 0.17,
+    "reranker": 29.26,
+    "mesure": 0.01
+  }
+}

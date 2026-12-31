@@ -1,0 +1,60 @@
+{
+  "scores": [
+    {
+      "concurrent": "recette fixe",
+      "essai": 1,
+      "configuration": {
+        "strategie": "titres",
+        "taille": 512,
+        "contexte": "nom",
+        "tableaux": "entetes_repetes",
+        "recherche": "sens",
+        "racines": false,
+        "reranker": "qwen",
+        "combine": false,
+        "consigne": ""
+      },
+      "trouvees": {
+        "500": 17,
+        "1000": 24,
+        "2000": 24
+      }
+    },
+    {
+      "concurrent": "agent 1",
+      "essai": 2,
+      "configuration": {
+        "strategie": "titres",
+        "taille": 512,
+        "contexte": "nom_et_titres",
+        "tableaux": "entetes_repetes",
+        "recherche": "sens",
+        "racines": false,
+        "reranker": "qwen",
+        "combine": true,
+        "consigne": ""
+      },
+      "trouvees": {
+        "500": 17,
+        "1000": 24,
+        "2000": 27
+      }
+    }
+  ],
+  "duels": [
+    {
+      "agent": "agent 1",
+      "contre": "recette fixe",
+      "gagnees": [
+        "c089",
+        "c097"
+      ],
+      "perdues": [
+        "c004",
+        "c094"
+      ],
+      "part": 0.5052
+    }
+  ],
+  "verdict": "Pas de gagnant net entre l'agent et la recette fixe"
+}
