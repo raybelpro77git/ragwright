@@ -89,7 +89,7 @@ export function expliquer(question: Question): string {
   if (etat === 'reponse_coupee')
     return "aucun passage ne contient la réponse en entier : le découpage l'a coupée."
   const debut = non_lu
-    ? `la réponse est dans le passage ${meilleur}, qui n'est pas lu.`
+    ? `la réponse est dans le passage ${meilleur}, qui est classé trop loin pour être lu.`
     : `la réponse est lue dans le passage ${meilleur}.`
   const manques = preuves[choisie].elements
     .filter((e) => !e.present)
@@ -98,5 +98,7 @@ export function expliquer(question: Question): string {
         ? `${citer(e.texte)} (lu à part, dans ${reunir(e.lu_dans)})`
         : `${citer(e.texte)} (jamais lu)`,
     )
-  return `${debut} Mais ce passage ne contient pas : ${manques.join(', ')}.`
+  // Deux problèmes à la fois : on dit lequel empêche de réussir dans tous les cas
+  const fin = non_lu ? " Même bien classé, il n'aurait donc pas suffi." : ''
+  return `${debut} Mais ce passage ne contient pas : ${manques.join(', ')}.${fin}`
 }

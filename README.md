@@ -4,6 +4,36 @@ Aide un ingénieur IA à construire un RAG (un système qui cherche dans des doc
 
 > **ragwright fonctionne maintenant sur ton propre PDF.** Il t'aide à créer des questions, compare des découpages et des recherches, puis un agent explique chaque échec et propose l'essai suivant. Testé sur des notices de médicaments, des PDF techniques, des rapports financiers et un contrat d'assurance.
 
+## L'interface
+
+Elle montre où chaque question réussit ou échoue. Voici ses trois écrans, sur un contrat d'assurance. Les deux derniers suivent la même question, raccourcie ici :
+
+> « Je loue l'appartement où j'habite : quelle formule dois-je prendre pour que les blessures physiques soient couvertes ? »
+
+### 1. Résultats : quel essai est le meilleur ?
+
+![Écran Résultats : six essais comparés, avec le nombre de questions trouvées et les causes d'échec](docs/images/resultats.png)
+
+Chaque ligne est un essai, avec ce qui a changé. L'agent garde l'essai 4 : il trouve 20 questions sur 30, mais l'objectif était 23. Les colonnes de droite disent pourquoi les autres échouent. Le plus souvent, le passage a perdu son titre.
+
+### 2. Questions : que s'est-il passé ?
+
+![Écran Questions : les passages lus, le bon passage non lu, et la page du PDF surlignée](docs/images/questions.png)
+
+La réponse est en jaune, et ce qu'il faut pour la comprendre est en bleu. Le bon passage est complet, mais il est 5e : il faudrait lire 1 085 tokens, et la limite est 1 000.
+
+### 3. Architecture : à quelle étape ?
+
+![Écran Architecture : le schéma du RAG, avec la place du bon passage à chaque étape](docs/images/architecture.png)
+
+Le découpage a bien marché. harrier, qui cherche par le sens, place le bon passage 13e. Qwen le relit et le remonte 5e, mais cela ne suffit pas. **C'est donc la recherche qu'il faut améliorer pour cette question.**
+
+Le schéma change selon les réglages de l'essai, et le mode pas à pas explique chaque étape.
+
+Avec cette interface, une personne a trouvé la bonne cause de 8 échecs sur 10, en 4 minutes au plus. C'est un petit test, fait par quelqu'un qui connaît le projet : voir le [rapport](docs/rapport-interface.md).
+
+*Dans l'image du deuxième écran, la page du contrat est floutée, sauf autour de la réponse. L'interface la montre en entier.*
+
 ## Résultats
 
 **Sur deux types de documents très différents, couper à chaque titre donne le meilleur résultat.**
@@ -50,7 +80,7 @@ Le document est un contrat d'assurance de 64 pages. Claude a écrit 60 questions
 
 Une question fausse avait pourtant passé tous les contrôles, à cause d'un tableau mal lu. Il faut donc toujours comparer avec l'image de la page.
 
-Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. La [V2.3](docs/rapport-parent.md) lit aussi ce qui entoure le passage trouvé : elle répare des réponses coupées, mais n'en trouve pas plus au total avec 1 000 tokens lus. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. La [V2.3](docs/rapport-parent.md) lit aussi ce qui entoure le passage trouvé : elle répare des réponses coupées, mais n'en trouve pas plus au total avec 1 000 tokens lus. La [V3](docs/rapport-interface.md) est l'interface. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
 
 ## Premier bloc : le chunking
 
@@ -75,7 +105,7 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
 - [x] **V2.1 :** une aide pour créer les questions d'un nouveau document
 - [x] **V2.2 :** retrouver les niveaux de titres d'un PDF, et ajouter ses propres questions
 - [x] **V2.3 :** lire aussi ce qui entoure le passage trouvé
-- [ ] **V3 :** une interface pour suivre les résultats ([plan](docs/plan-interface.md))
+- [x] **V3 :** une interface pour suivre les résultats
   - [x] **V3.1 :** comparer les essais
   - [x] **V3.2 :** comprendre l'échec d'une question, avec la page du PDF
   - [x] **V3.3 :** suivre une question étape par étape dans le schéma du RAG

@@ -27,6 +27,13 @@ test('un titre perdu est nommé, avec le passage où il est lu', () => {
   )
 })
 
+test('un titre perdu et trop loin dit que bien classer ne suffirait pas', () => {
+  const nonLu = { ...passage, place: 8, reponse: true, gardes: 0 }
+  const texte = expliquer({ ...question, lus: [], non_lu: nonLu, meilleur: 8 })
+  expect(texte).toContain('dans le passage 8, qui est classé trop loin')
+  expect(texte).toContain("Même bien classé, il n'aurait donc pas suffi.")
+})
+
 test('un tableau garde ses cellules et ses couleurs', () => {
   const lignes = rangerLignes([
     { texte: '# Titre\n| a | b |\n|---|---|\n', sorte: 'texte' },
