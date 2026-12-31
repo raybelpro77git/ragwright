@@ -33,7 +33,7 @@ Les résultats sont dans plus de 300 fichiers, des rapports et des pages sépar�
 
 ## Ce qui vient après
 
-La V4 ajoutera les actions : déposer un document, ajouter ou changer un modèle, et lancer un essai depuis la page. Le serveur MCP viendra ensuite, en V5. Les deux utiliseront les mêmes fonctions.
+La V4 ajoutera les actions : déposer un document, ajouter ou changer un modèle, et lancer un essai depuis la page. Un serveur MCP viendra plus tard. Les deux utiliseront les mêmes fonctions.
 
 ## La limite connue d'avance
 

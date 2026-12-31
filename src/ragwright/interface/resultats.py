@@ -16,7 +16,6 @@ from ragwright.essais.corpus import CORPUS, SOURCES, Corpus
 from ragwright.essais.fichiers import lire_fiches, lire_objectif
 from ragwright.essais.finale import AGENT, FICHIER_COMPARAISON, FICHIER_CORRIGE, Bilan
 from ragwright.essais.modele import (
-    NOMS_RECHERCHES,
     NOMS_RERANKERS,
     NOMS_STRATEGIES,
     Configuration,
@@ -77,7 +76,8 @@ class Schema(Modele):
 
     Attributes:
         passages: Nombre de passages après le découpage.
-        recherche: « sens » (harrier), « mots » (BM25) ou « fusion » (les deux).
+        recherche: « sens », « mots » (BM25) ou « fusion » (les deux).
+        embeddings: Nom court du modèle qui cherche par le sens.
         reranker: Nom du modèle qui relit, ou vide.
         relus: Nombre de passages relus au maximum.
         combine: Vrai si la recherche compte encore après la relecture.
@@ -88,6 +88,7 @@ class Schema(Modele):
 
     passages: int
     recherche: Recherche
+    embeddings: str
     reranker: str
     relus: int
     combine: bool
@@ -107,6 +108,8 @@ class Essai(Modele):
         trouvees: Questions trouvées pour chaque limite de tokens.
         etats: Nombre de questions dans chaque état, à 1 000 tokens.
         schema_rag: Étapes du RAG pour cet essai.
+        configuration: Réglages bruts, pour en faire un nouvel essai.
+        durees: Secondes passées à chaque étape.
     """
 
     numero: int
@@ -116,6 +119,8 @@ class Essai(Modele):
     trouvees: dict[int, int]
     etats: dict[Etat, int]
     schema_rag: Schema
+    configuration: Configuration
+    durees: dict[str, float]
 
 
 class Lancement(Modele):
@@ -188,7 +193,10 @@ def nommer(racine: Path, corpus: Corpus) -> str:
 
 
 def lister_groupes(racine: Path) -> list[Groupe]:
-    """Donne les groupes de documents qui ont au moins un essai, projets d'abord."""
+    """Donne les projets, puis les groupes fournis qui ont au moins un essai.
+
+    Un projet sans essai vient après les autres projets : il reste à préparer.
+    """
     groupes = [
         Groupe(
             nom=corpus.nom,
@@ -197,7 +205,10 @@ def lister_groupes(racine: Path) -> list[Groupe]:
         )
         for corpus in CORPUS.values()
     ]
-    return sorted((g for g in groupes if g.essais), key=lambda g: g.nom in TITRES)
+    return sorted(
+        (g for g in groupes if g.essais or g.nom not in TITRES),
+        key=lambda g: (g.nom in TITRES, not g.essais),
+    )
 
 
 def decrire_reglages(configuration: Configuration) -> list[Reglage]:
@@ -206,7 +217,7 @@ def decrire_reglages(configuration: Configuration) -> list[Reglage]:
     decoupage = NOMS_STRATEGIES[c.strategie].lower()
     if c.taille:
         decoupage += f", {c.taille} tokens au maximum"
-    recherche = NOMS_RECHERCHES[c.recherche]
+    recherche = c.nom_methode
     if c.racines:
         recherche += " (mots réduits à leur racine)"
     relecture = "aucune"
@@ -279,6 +290,7 @@ def _decrire_schema(fiche: Fiche) -> Schema:
     return Schema(
         passages=fiche.passages,
         recherche=c.recherche,
+        embeddings=c.nom_embeddings,
         reranker=NOMS_RERANKERS[c.reranker].removeprefix(" → "),
         relus=PASSAGES_RELUS,
         combine=c.combine,
@@ -302,6 +314,8 @@ def _preparer_essai(fiche: Fiche, journaux: list[Journal]) -> Essai:
         trouvees=fiche.resultats.trouvees,
         etats=fiche.resultats.etats,
         schema_rag=_decrire_schema(fiche),
+        configuration=fiche.configuration,
+        durees=fiche.durees,
     )
 
 

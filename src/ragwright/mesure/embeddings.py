@@ -1,11 +1,15 @@
-"""Transforme des textes en vecteurs avec harrier, et garde les résultats."""
+"""Transforme des textes en vecteurs avec un modèle, et garde les résultats."""
 
 import hashlib
 import os
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from ragwright.mesure.modeles import ModeleEmbeddings
 
 MODELE = "microsoft/harrier-oss-v1-0.6b"
 # Version exacte : une mise à jour changerait les vecteurs et donc les résultats
@@ -38,28 +42,39 @@ def creer_tokeniseur() -> Callable[[str], list[int]]:
     return trouver_debuts
 
 
-def creer_vectoriseur() -> Vectoriseur:
-    """Prépare harrier. Le modèle n'est chargé qu'au premier texte à calculer.
+def creer_vectoriseur(modele: "ModeleEmbeddings | None" = None) -> Vectoriseur:
+    """Prépare un modèle. Il n'est chargé qu'au premier texte à calculer.
+
+    Args:
+        modele: Modèle ajouté depuis l'interface, ou None pour harrier.
 
     Returns:
         Une fonction qui donne un vecteur de longueur 1 par texte.
     """
+    nom = modele.nom if modele else MODELE
+    version = modele.version if modele else VERSION_MODELE
     modeles = []
 
     def vectoriser(textes: list[str], consigne: str | None) -> np.ndarray:
         if not modeles:
             from sentence_transformers import SentenceTransformer
 
-            # « auto » garde le format d'origine des poids, deux fois plus léger
+            # « auto » garde le format d'origine des poids, deux fois plus léger. Un
+            # modèle ne peut ni exécuter son propre code, ni charger un autre format
             modeles.append(
                 SentenceTransformer(
-                    MODELE, revision=VERSION_MODELE, model_kwargs={"dtype": "auto"}
+                    nom,
+                    revision=version,
+                    trust_remote_code=False,
+                    model_kwargs={"dtype": "auto", "use_safetensors": True},
                 )
             )
+        # Sans consigne, on le dit : certains modèles en ajoutent une d'office
+        choix = {"prompt_name": consigne} if consigne else {"prompt": ""}
         vecteurs = modeles[0].encode(
-            textes, prompt_name=consigne, batch_size=BATCH_SIZE, show_progress_bar=True
+            textes, **choix, batch_size=BATCH_SIZE, show_progress_bar=True
         )
-        # harrier normalise en bfloat16, peu précis : on refait le calcul
+        # Le modèle normalise en bfloat16, peu précis : on refait le calcul
         vecteurs = vecteurs.astype(np.float32)
         return vecteurs / np.linalg.norm(vecteurs, axis=1, keepdims=True)
 
@@ -67,7 +82,11 @@ def creer_vectoriseur() -> Vectoriseur:
 
 
 def vectoriser_avec_cache(
-    textes: list[str], consigne: str | None, vectoriser: Vectoriseur, dossier: Path
+    textes: list[str],
+    consigne: str | None,
+    vectoriser: Vectoriseur,
+    dossier: Path,
+    version: str = VERSION_MODELE,
 ) -> np.ndarray:
     """Relit les vecteurs déjà calculés, ou les calcule et les enregistre.
 
@@ -76,12 +95,13 @@ def vectoriser_avec_cache(
         consigne: Nom de la consigne du modèle, ou None.
         vectoriser: Fonction qui calcule les vecteurs.
         dossier: Dossier du cache.
+        version: Version exacte du modèle. Elle suffit à le reconnaître.
 
     Returns:
         Une ligne par texte, dans le même ordre.
     """
     # Le nom dépend de tout ce qui change le résultat : modèle, consigne, textes
-    empreinte = hashlib.sha256(f"{VERSION_MODELE}\0{consigne}".encode())
+    empreinte = hashlib.sha256(f"{version}\0{consigne}".encode())
     for texte in textes:
         empreinte.update(b"\0" + texte.encode())
     chemin = dossier / f"{empreinte.hexdigest()[:32]}.npy"

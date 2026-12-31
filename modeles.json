@@ -1,0 +1,14 @@
+[
+  {
+    "nom": "Qwen/Qwen3-Embedding-0.6B",
+    "version": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "licence": "apache-2.0",
+    "poids": 1191586416,
+    "longueur": 32768,
+    "consigne_question": "query",
+    "consigne_passage": "document",
+    "ajoute": "2026-12-31T20:09:38.432333+01:00",
+    "memoire": 1497780736,
+    "vitesse": 15.2
+  }
+]

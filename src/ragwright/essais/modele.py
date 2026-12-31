@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ragwright.decoupage.modele import Contexte, Strategie
 from ragwright.decoupage.tableaux import Tableaux
+from ragwright.mesure.embeddings import MODELE
 from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.methodes import Recherche, Reranker
 
@@ -73,6 +74,7 @@ class Configuration(Modele):
         lecture: Nombre de tokens lus autour de chaque passage trouvé, ou 0 pour lire
             seulement le passage.
         premiers: Nombre de passages agrandis, en partant du premier. 0 pour tous.
+        embeddings: Modèle qui cherche par le sens. Avant la V4.2, toujours harrier.
     """
 
     strategie: Strategie
@@ -87,6 +89,7 @@ class Configuration(Modele):
     niveaux: Niveaux = Niveaux.LECTURE
     lecture: Literal[0, 512, 768, 1000] = 0
     premiers: Literal[0, 1] = 0
+    embeddings: str = MODELE
 
     @model_validator(mode="after")
     def _verifier_repere(self) -> Self:
@@ -115,21 +118,38 @@ class Configuration(Modele):
             raise ValueError("Il faut une taille de lecture pour agrandir le premier")
         if self.consigne and self.reranker is not Reranker.QWEN:
             raise ValueError("Seul Qwen lit une consigne")
+        if self.embeddings != MODELE and self.recherche is Recherche.MOTS:
+            raise ValueError("BM25 seul n'utilise pas de modèle d'embeddings")
         return self
+
+    @property
+    def nom_embeddings(self) -> str:
+        """Nom court du modèle : "harrier" ou "Qwen3-Embedding-0.6B"."""
+        return "harrier" if self.embeddings == MODELE else self.embeddings.split("/")[1]
+
+    @property
+    def nom_methode(self) -> str:
+        """Nom de la recherche, sans la relecture : "harrier + BM25"."""
+        nom = NOMS_RECHERCHES[self.recherche]
+        return nom.replace("harrier", self.nom_embeddings)
 
     @property
     def nom_recherche(self) -> str:
         """Nom de la recherche : "harrier + BM25 (racines) → Qwen"."""
         racines = " (racines)" if self.racines else ""
         fin = " combinés" if self.combine else ""
-        nom = NOMS_RECHERCHES[self.recherche] + racines
+        nom = self.nom_methode + racines
         autre = " (autre consigne)" if self.consigne else ""
         return nom + NOMS_RERANKERS[self.reranker] + autre + fin
 
     @property
     def recherche_de_base(self) -> bool:
         """Dit si la recherche est harrier seul, comme avant la V1.5."""
-        return self.recherche is Recherche.SENS and self.reranker is Reranker.AUCUN
+        return (
+            self.recherche is Recherche.SENS
+            and self.reranker is Reranker.AUCUN
+            and self.embeddings == MODELE
+        )
 
     @property
     def nom(self) -> str:
@@ -230,8 +250,9 @@ class PassageNote(Modele):
     réécrit.
 
     « rangs » donne la place du passage à chaque étape de la recherche, par exemple
-    {"harrier": 12, "bm25": 3, "fusion": 5, "reranker": 1}. Une étape manque si elle
-    n'a pas vu le passage. Il est vide pour les essais avec harrier seul.
+    {"harrier": 12, "bm25": 3, "fusion": 5, "reranker": 1}. Un autre modèle que harrier
+    est noté « sens ». Une étape manque si elle n'a pas vu le passage. Il est vide pour
+    les essais avec harrier seul.
     """
 
     place: int

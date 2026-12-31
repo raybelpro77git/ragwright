@@ -21,7 +21,7 @@ def client(tmp_path):
 
 def test_la_page_et_les_resultats_repondent(client):
     assert "ragwright" in client.get("/").text
-    assert [g["nom"] for g in client.get("/api/groupes").json()] == ["habitation"]
+    assert "habitation" in [g["nom"] for g in client.get("/api/groupes").json()]
     ecran = client.get("/api/groupes/habitation/resultats").json()
     assert (ecran["questions"], ecran["objectif"]) == (30, 23)
 
@@ -35,9 +35,11 @@ def test_un_autre_site_est_refuse(client):
     assert reponse.status_code == 400
 
 
-def test_rien_ne_peut_etre_modifie(client):
-    for action in (client.post, client.put, client.delete):
-        assert action("/api/groupes/habitation/resultats").status_code == 405
+def test_les_resultats_ne_peuvent_pas_etre_modifies(client):
+    page = {"Origin": "http://127.0.0.1", "Content-Type": "application/json"}
+    for action in ("POST", "PUT", "DELETE"):
+        adresse = "/api/groupes/habitation/resultats"
+        assert client.request(action, adresse, headers=page).status_code == 405
 
 
 def test_une_page_absente_est_expliquee(tmp_path):

@@ -95,7 +95,7 @@ function zone(titre, texte, classe) {
 }
 async function lire(id) {
   if (!memoire.has(id)) {
-    memoire.set(id, fetch("/question/" + id).then((r) => { if (!r.ok) throw new Error("lecture impossible"); return r.json(); }));
+    memoire.set(id, fetch("question/" + id).then((r) => { if (!r.ok) throw new Error("lecture impossible"); return r.json(); }));
     memoire.get(id).catch(() => memoire.delete(id));
   }
   return memoire.get(id);
@@ -200,8 +200,8 @@ async function juger(avis) {
   };
   if (avis !== "acceptée" && !corps.remarque) { dire("Écris d'abord pourquoi, dans la case du bas.", true); $("remarque").focus(); return; }
   try {
-    const r = await fetch("/avis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
-    if (!r.ok) throw new Error((await r.json()).erreur);
+    const r = await fetch("avis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    if (!r.ok) { const e = await r.json(); throw new Error(e.erreur || e.detail); };
   } catch (e) { dire(`Pas enregistré : ${e.message}`, true); return; }
   L[i].avis = corps;
   dire(`${p.id} enregistrée`);
@@ -221,11 +221,17 @@ document.addEventListener("keydown", (e) => {
 $("fini").addEventListener("click", async () => {
   const reste = L.filter((q) => !q.avis).length;
   if (reste && !confirm(`Il reste ${reste} questions. Arrêter quand même ? Tu pourras reprendre plus tard.`)) return;
-  try { await fetch("/fin", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch { /* le site est déjà arrêté */ }
+  // Dans l'interface, on revient au projet. Dans le terminal, le site s'arrête
+  const projet = location.pathname.match(/^\/valider\/([^/]+)/);
+  try {
+    const r = await fetch("fin", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (projet && !r.ok) { dire((await r.json()).detail, true); return; }
+  } catch { if (projet) { dire("L'interface ne répond plus. Tes réponses sont enregistrées.", true); return; } }
+  if (projet) { location.href = `/#/${projet[1]}/projets`; return; }
   document.body.replaceChildren(el("p", "C'est enregistré. Tu peux fermer cette page et revenir au terminal.", "question"));
   document.body.style.padding = "40px";
 });
-fetch("/questions").then((r) => r.json()).then((l) => {
+fetch("questions").then((r) => r.json()).then((l) => {
   L = l;
   const premier = L.findIndex((q) => !q.avis);
   aller(premier < 0 ? 0 : premier);

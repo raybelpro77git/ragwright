@@ -8,7 +8,7 @@ export type NomEtape =
   | 'vecteurs'
   | 'index'
   | 'question'
-  | 'harrier'
+  | 'sens'
   | 'bm25'
   | 'fusion'
   | 'reranker'
@@ -45,7 +45,7 @@ export function construireSchema({ schema_rag: s }: Essai): { etapes: Etape[]; l
   if (sens) etapes.push({ nom: 'vecteurs', titre: 'Vecteurs', resume: 'un par passage', colonne: 2, ligne: 0 })
   if (mots) etapes.push({ nom: 'index', titre: 'Index des mots', resume: 'où est chaque mot', colonne: 2, ligne: deux ? 3 : 0 })
   etapes.push({ nom: 'question', titre: 'Question', resume: 'posée au système', colonne: 0, ligne: suite })
-  if (sens) etapes.push({ nom: 'harrier', titre: 'harrier', resume: 'cherche par le sens', colonne: 2, ligne: 1 })
+  if (sens) etapes.push({ nom: 'sens', titre: s.embeddings, resume: 'cherche par le sens', colonne: 2, ligne: 1 })
   if (mots) etapes.push({ nom: 'bm25', titre: 'BM25', resume: 'cherche les mots exacts', colonne: 2, ligne: deux ? 2 : 1 })
   let colonne = 3
   const ajouter = (nom: NomEtape, titre: string, resume: string) => {
@@ -58,10 +58,10 @@ export function construireSchema({ schema_rag: s }: Essai): { etapes: Etape[]; l
   ajouter('lecture', 'Lecture', s.lecture ? `avec le texte autour, ${s.lecture} max` : '1 000 tokens au maximum')
 
   const liens: Lien[] = [{ de: 'document', vers: 'decoupage' }]
-  if (sens) liens.push({ de: 'decoupage', vers: 'vecteurs' }, { de: 'vecteurs', vers: 'harrier' }, { de: 'question', vers: 'harrier' })
+  if (sens) liens.push({ de: 'decoupage', vers: 'vecteurs' }, { de: 'vecteurs', vers: 'sens' }, { de: 'question', vers: 'sens' })
   if (mots) liens.push({ de: 'decoupage', vers: 'index' }, { de: 'index', vers: 'bm25' }, { de: 'question', vers: 'bm25' })
-  const recherche: NomEtape = deux ? 'fusion' : sens ? 'harrier' : 'bm25'
-  if (deux) liens.push({ de: 'harrier', vers: 'fusion' }, { de: 'bm25', vers: 'fusion' })
+  const recherche: NomEtape = deux ? 'fusion' : sens ? 'sens' : 'bm25'
+  if (deux) liens.push({ de: 'sens', vers: 'fusion' }, { de: 'bm25', vers: 'fusion' })
   if (s.reranker) liens.push({ de: recherche, vers: 'reranker' })
   if (s.combine)
     liens.push({ de: 'reranker', vers: 'combinaison' }, { de: recherche, vers: 'combinaison', detour: true }, { de: 'combinaison', vers: 'lecture' })
@@ -91,7 +91,7 @@ export function marquer(nom: NomEtape, passage: PassageLu, question: Question, a
       ? { texte: 'coupé', ton: 'suivi' }
       : { texte: 'lu en entier', ton: 'suivi' }
   }
-  if (!['harrier', 'bm25', 'fusion', 'reranker', 'combinaison'].includes(nom)) return null
+  if (!['sens', 'bm25', 'fusion', 'reranker', 'combinaison'].includes(nom)) return null
   const rang = passage.rangs[nom]
   if (rang) return { texte: ecrirePlace(rang), ton: 'suivi' }
   return { texte: nom === 'reranker' ? 'pas relu' : 'aucun mot trouvé', ton: 'mal' }
@@ -117,7 +117,7 @@ function decrireManque(question: Question): string {
 export function expliquerEtape(nom: NomEtape, passage: PassageLu, question: Question, essai: Essai): string[] {
   const s = essai.schema_rag
   const rang = passage.rangs
-  const avant = s.recherche === 'fusion' ? rang.fusion : (rang.harrier ?? rang.bm25)
+  const avant = s.recherche === 'fusion' ? rang.fusion : (rang.sens ?? rang.bm25)
   switch (nom) {
     case 'document':
       return [
@@ -134,17 +134,17 @@ export function expliquerEtape(nom: NomEtape, passage: PassageLu, question: Ques
       return [debut, "Pour cette question, un passage contient la réponse et tout ce qu'il faut pour la comprendre. Le découpage a bien marché."]
     }
     case 'vecteurs':
-      return ['harrier transforme chaque passage en une liste de nombres : son vecteur. Deux textes qui parlent de la même chose ont des vecteurs proches.', 'Cette étape est faite une seule fois.']
+      return [`${s.embeddings} transforme chaque passage en une liste de nombres : son vecteur. Deux textes qui parlent de la même chose ont des vecteurs proches.`, 'Cette étape est faite une seule fois.']
     case 'index':
       return ["L'index note dans quels passages se trouve chaque mot. BM25 s'en sert pour chercher vite.", 'Cette étape est faite une seule fois.']
     case 'question':
-      return [question.texte, s.recherche === 'mots' ? 'Ses mots sont cherchés dans les passages.' : 'Elle est aussi transformée en vecteur par harrier, pour être comparée aux passages.']
-    case 'harrier':
-      return ['harrier compare le vecteur de la question à celui de chaque passage. Le plus proche est 1er.', `Le passage suivi est ${ordinal(rang.harrier)} sur ${s.passages.toLocaleString('fr-FR')}.`]
+      return [question.texte, s.recherche === 'mots' ? 'Ses mots sont cherchés dans les passages.' : `Elle est aussi transformée en vecteur par ${s.embeddings}, pour être comparée aux passages.`]
+    case 'sens':
+      return [`${s.embeddings} compare le vecteur de la question à celui de chaque passage. Le plus proche est 1er.`, `Le passage suivi est ${ordinal(rang.sens)} sur ${s.passages.toLocaleString('fr-FR')}.`]
     case 'bm25':
       return ['BM25 cherche les mots de la question dans les passages. Un mot rare compte plus.', rang.bm25 ? `Le passage suivi est ${ordinal(rang.bm25)}.` : "Le passage suivi n'a aucun mot en commun avec la question."]
     case 'fusion':
-      return ['Chaque recherche donne des points au passage selon son rang : plus il est haut, plus il en a. On additionne.', `Passage suivi : ${ecrireCalcul(s.constante, [rang.harrier, rang.bm25])}. Il devient ${ordinal(rang.fusion)}.`]
+      return ['Chaque recherche donne des points au passage selon son rang : plus il est haut, plus il en a. On additionne.', `Passage suivi : ${ecrireCalcul(s.constante, [rang.sens, rang.bm25])}. Il devient ${ordinal(rang.fusion)}.`]
     case 'reranker':
       return [
         `${s.reranker} lit la question et chaque passage ensemble, mot par mot. C'est plus précis, mais plus lent : il relit seulement les ${s.relus} premiers.`,

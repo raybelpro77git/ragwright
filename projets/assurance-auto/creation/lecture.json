@@ -1,0 +1,13 @@
+[
+  {
+    "nom": "Assurance auto",
+    "pages": 60,
+    "titres": 357,
+    "tableaux": 18,
+    "perdus": 4,
+    "places": {
+      "tableau": 175,
+      "texte": 507
+    }
+  }
+]

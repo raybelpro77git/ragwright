@@ -12,7 +12,7 @@ from http.server import ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
 
-from pydantic import Field, ValidationError
+from pydantic import Field
 
 from ragwright.essais.modele import Modele
 from ragwright.questions.site import ADRESSE, SiteLocal
@@ -165,10 +165,80 @@ def est_intacte(fiche: dict, avis: Avis) -> bool:
     )
 
 
+class Validation:
+    """Questions à juger, et avis déjà donnés. Le terminal et l'interface l'utilisent.
+
+    Attributes:
+        page: Page HTML, en octets.
+    """
+
+    page = files("ragwright.questions").joinpath("avis.html").read_bytes()
+
+    def __init__(
+        self, noms: list[str], detailler: Callable[[str], dict], chemin: Path
+    ) -> None:
+        """Prépare la validation.
+
+        Args:
+            noms: Identifiant de chaque question, dans l'ordre.
+            detailler: Donne tout ce qu'il faut montrer pour une question.
+            chemin: Fichier des avis.
+        """
+        self.noms = noms
+        self.chemin = chemin
+        self._detailler = detailler
+        self._verrou = threading.Lock()
+        self._details: dict[str, dict] = {}
+
+    def lister(self) -> list[dict]:
+        """Donne chaque question avec son dernier avis, ou None."""
+        avis = lire_avis(self.chemin)
+        return [
+            {
+                "id": nom,
+                "avis": avis[nom].model_dump(mode="json") if nom in avis else None,
+            }
+            for nom in self.noms
+        ]
+
+    def lire(self, nom: str) -> dict:
+        """Donne une question en entier.
+
+        Raises:
+            KeyError: Si la question n'existe pas.
+        """
+        if nom not in self.noms:
+            raise KeyError(nom)
+        # La lecture d'un PDF ne se fait qu'une à la fois
+        with self._verrou:
+            if nom not in self._details:
+                self._details[nom] = self._detailler(nom)
+            return self._details[nom]
+
+    def juger(self, recu: dict) -> None:
+        """Enregistre un avis.
+
+        Raises:
+            KeyError: Si la question n'existe pas.
+            ValueError: Si l'avis n'a pas la bonne forme.
+        """
+        try:
+            avis = Avis(**{**recu, "date": datetime.now().astimezone()})
+        except TypeError as erreur:
+            raise ValueError(str(erreur)) from erreur
+        if avis.id not in self.noms:
+            raise KeyError(avis.id)
+        with (
+            self._verrou,
+            self.chemin.open("a", encoding="utf-8", newline="\n") as fichier,
+        ):
+            fichier.write(avis.model_dump_json() + "\n")
+
+
 def creer_serveur(
     resumes: list[dict], detailler: Callable[[str], dict], chemin: Path, port: int
 ) -> ThreadingHTTPServer:
-    """Prépare le site de validation, ouvert seulement sur cet ordinateur.
+    """Prépare le site de validation du terminal, ouvert seulement sur cet ordinateur.
 
     Args:
         resumes: Identifiant de chaque question, dans l'ordre.
@@ -176,17 +246,7 @@ def creer_serveur(
         chemin: Fichier des avis.
         port: Port à utiliser, ou 0 pour en choisir un libre.
     """
-    page = files("ragwright.questions").joinpath("avis.html").read_bytes()
-    connus = {resume["id"] for resume in resumes}
-    verrou = threading.Lock()
-    details: dict[str, dict] = {}
-
-    def lire_details(identifiant: str) -> dict:
-        # La lecture d'un PDF ne se fait qu'une à la fois
-        with verrou:
-            if identifiant not in details:
-                details[identifiant] = detailler(identifiant)
-            return details[identifiant]
+    validation = Validation([r["id"] for r in resumes], detailler, chemin)
 
     class Site(SiteLocal):
         """Répond à la page de validation."""
@@ -196,22 +256,11 @@ def creer_serveur(
             if not self.est_local():
                 self.envoyer({"erreur": "refusé"}, 403)
             elif self.path == "/":
-                self.repondre(200, page, "text/html; charset=utf-8")
+                self.repondre(200, validation.page, "text/html; charset=utf-8")
             elif self.path == "/questions":
-                avis = lire_avis(chemin)
-                self.envoyer(
-                    [
-                        resume
-                        | {
-                            "avis": avis[resume["id"]].model_dump(mode="json")
-                            if resume["id"] in avis
-                            else None
-                        }
-                        for resume in resumes
-                    ]
-                )
-            elif self.path.removeprefix("/question/") in connus:
-                self.envoyer(lire_details(self.path.removeprefix("/question/")))
+                self.envoyer(validation.lister())
+            elif self.path.removeprefix("/question/") in validation.noms:
+                self.envoyer(validation.lire(self.path.removeprefix("/question/")))
             else:
                 self.envoyer({"erreur": "inconnu"}, 404)
 
@@ -224,16 +273,12 @@ def creer_serveur(
                 self.arreter()
                 return
             try:
-                recu = json.loads(corps)
-                avis = Avis(**{**recu, "date": datetime.now().astimezone()})
-            except (ValueError, TypeError, ValidationError) as erreur:
-                self.envoyer({"erreur": str(erreur)}, 400)
-                return
-            if avis.id not in connus:
+                validation.juger(json.loads(corps))
+            except KeyError:
                 self.envoyer({"erreur": "inconnu"}, 404)
-                return
-            with verrou, chemin.open("a", encoding="utf-8", newline="\n") as fichier:
-                fichier.write(avis.model_dump_json() + "\n")
-            self.envoyer({"ok": True})
+            except ValueError as erreur:
+                self.envoyer({"erreur": str(erreur)}, 400)
+            else:
+                self.envoyer({"ok": True})
 
     return ThreadingHTTPServer((ADRESSE, port), Site)

@@ -1,0 +1,118 @@
+{
+  "numero": 18,
+  "date": "2026-12-31T20:11:43.523633+01:00",
+  "precedent": 4,
+  "changement": "embeddings : microsoft/harrier-oss-v1-0.6b → Qwen/Qwen3-Embedding-0.6B",
+  "raison": "Même forme que harrier, autre entraînement. Trouve-t-il autant de questions ?",
+  "configuration": {
+    "strategie": "titres",
+    "taille": 512,
+    "contexte": "nom_et_titres",
+    "tableaux": "entetes_repetes",
+    "recherche": "sens",
+    "racines": false,
+    "reranker": "qwen",
+    "combine": true,
+    "consigne": "",
+    "niveaux": "lecture",
+    "lecture": 0,
+    "premiers": 0,
+    "embeddings": "Qwen/Qwen3-Embedding-0.6B"
+  },
+  "versions": {
+    "commit": "424b06f8682f4c5e9ad7dfd4bbed4ef6c1c622d6",
+    "code_modifie": true,
+    "documents": "94b28434df88cb72",
+    "questions": "c25fedf9f8335df6",
+    "modele": "Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "mesure": 2,
+    "reranker": "Qwen/Qwen3-Reranker-0.6B@e61197ed45024b0ed8a2d74b80b4d909f1255473",
+    "paquets": {
+      "torch": "2.14.1+cu126",
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.27.1",
+      "qdrant-client": "1.21.0",
+      "numpy": "2.6.0",
+      "bm25s": "0.3.18",
+      "PyStemmer": "3.2.1"
+    }
+  },
+  "passages": 414,
+  "controles": [
+    {
+      "nom": "texte_perdu",
+      "defauts": 0,
+      "total": 212489,
+      "bloquant": true
+    },
+    {
+      "nom": "passages_trop_longs",
+      "defauts": 0,
+      "total": 414,
+      "bloquant": true
+    },
+    {
+      "nom": "positions_fausses",
+      "defauts": 0,
+      "total": 414,
+      "bloquant": true
+    },
+    {
+      "nom": "blocs_coupes",
+      "defauts": 7,
+      "total": 1134,
+      "bloquant": false
+    },
+    {
+      "nom": "lignes_coupees",
+      "defauts": 0,
+      "total": 213,
+      "bloquant": false
+    },
+    {
+      "nom": "sans_titre_proche",
+      "defauts": 0,
+      "total": 414,
+      "bloquant": false
+    },
+    {
+      "nom": "finit_par_un_titre",
+      "defauts": 1,
+      "total": 414,
+      "bloquant": false
+    },
+    {
+      "nom": "tres_courts",
+      "defauts": 8,
+      "total": 414,
+      "bloquant": false
+    }
+  ],
+  "arret": null,
+  "resultats": {
+    "questions": 30,
+    "plafond": 22,
+    "trouvees": {
+      "500": 16,
+      "1000": 20,
+      "2000": 20
+    },
+    "trouvees_sans_titres": {
+      "500": 22,
+      "1000": 26,
+      "2000": 27
+    },
+    "etats": {
+      "trouvee": 20,
+      "trop_loin": 2,
+      "titre_perdu": 8
+    }
+  },
+  "durees": {
+    "decoupage_et_controles": 0.82,
+    "embeddings": 8.13,
+    "recherche": 0.19,
+    "reranker": 31.49,
+    "mesure": 0.01
+  }
+}

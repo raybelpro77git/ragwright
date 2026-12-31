@@ -17,13 +17,20 @@ const TOUS = 'tous'
 interface Props {
   resultats: Resultats
   voirQuestions: (essai: number) => void
+  partirDe: (essai: number) => void
+  /** Essai à montrer en arrivant, ou null pour celui qui est choisi. */
+  demande?: number | null
 }
 
 /** Écran Résultats : les essais, le réglage choisi et la mesure finale. */
-export function EcranResultats({ resultats, voirQuestions }: Props) {
+export function EcranResultats({ resultats, voirQuestions, partirDe, demande = null }: Props) {
   const { lancements, essais, finales } = resultats
-  const [vue, setVue] = useState(lancementParDefaut(lancements)?.nom ?? TOUS)
-  const [clique, setClique] = useState<number | null>(null)
+  const [vue, setVue] = useState(() => {
+    const defaut = lancementParDefaut(lancements)
+    const visible = demande === null || defaut?.changements.some((c) => c.essai === demande)
+    return defaut && visible ? defaut.nom : TOUS
+  })
+  const [clique, setClique] = useState(demande)
 
   const lancement = lancements.find((l) => l.nom === vue)
   const changements = lancement?.changements ?? resultats.changements
@@ -94,7 +101,7 @@ export function EcranResultats({ resultats, voirQuestions }: Props) {
           </Paper>
           {lancement && <Conclusion key={lancement.nom} lancement={lancement} />}
         </Box>
-        <DetailEssai essai={montre} voirQuestions={voirQuestions} />
+        <DetailEssai essai={montre} voirQuestions={voirQuestions} partirDe={partirDe} />
       </Box>
 
       {finales.map((finale) => (
