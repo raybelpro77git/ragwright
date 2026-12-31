@@ -186,12 +186,13 @@ def trouver_suites(texte: str, preuve: Preuve) -> list[bool]:
     """Dit quels contextes sont la suite directe de la réponse.
 
     Dans une liste, la réponse tient sur plusieurs lignes : elles se suivent sans rien
-    entre elles. La mesure ne change pas, seule la couleur montrée change.
+    entre elles, sauf parfois les deux-points d'une phrase d'annonce. La mesure ne
+    change pas, seule la couleur montrée change.
     """
     fin = preuve.reponse.fin
     suites = {}
     for zone in sorted(preuve.contextes):
-        if zone.debut >= fin and not texte[fin : zone.debut].strip():
+        if zone.debut >= fin and not texte[fin : zone.debut].strip(" \n:"):
             suites[zone] = True
             fin = zone.fin
     return [zone in suites for zone in preuve.contextes]

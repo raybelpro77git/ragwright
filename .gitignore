@@ -231,3 +231,7 @@ __marimo__/
 
 # Cartes des résultats : elles contiennent des extraits des documents
 /cartes/
+
+# Interface : dépendances et page construite
+node_modules/
+*.tsbuildinfo

@@ -105,6 +105,7 @@ from ragwright.essais.recherche import (
 from ragwright.essais.regles import Parcours, suivre_regles
 from ragwright.essais.titres import comparer_niveaux, prendre_miennes
 from ragwright.extraction.controle import creer_controle
+from ragwright.interface.commande import ajouter_commande as ajouter_interface
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import Etat
 from ragwright.mesure.methodes import Recherche, Reranker
@@ -1059,6 +1060,8 @@ def creer_analyseur() -> argparse.ArgumentParser:
     carte = commandes.add_parser("carte", help="créer et ouvrir la carte")
     _ajouter_corpus(carte)
     carte.set_defaults(fonction=commande_carte)
+
+    ajouter_interface(commandes)
     return analyseur
 
 
