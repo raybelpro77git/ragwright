@@ -1,6 +1,6 @@
 [project]
 name = "ragwright"
-version = "0.7.0"
+version = "0.7.1"
 description = "Aide un ingénieur IA à construire un RAG, étape par étape, avec des choix mesurés"
 readme = "README.md"
 authors = [
@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "bm25s>=0.3.18",
+    "fastapi>=0.170",
     "numpy>=2.6.0",
     "pdfplumber>=0.11.11",
     "pydantic>=2.14.4",
@@ -17,6 +18,7 @@ dependencies = [
     "sentence-transformers>=6.3.0",
     "torch>=2.14.1",
     "transformers>=5.27.1",
+    "uvicorn>=0.58",
 ]
 
 [project.optional-dependencies]
@@ -38,6 +40,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

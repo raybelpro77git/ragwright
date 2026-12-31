@@ -75,8 +75,12 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
 - [x] **V2.1 :** une aide pour créer les questions d'un nouveau document
 - [x] **V2.2 :** retrouver les niveaux de titres d'un PDF, et ajouter ses propres questions
 - [x] **V2.3 :** lire aussi ce qui entoure le passage trouvé
-- [ ] **V3 :** une interface pour suivre les résultats, avec un schéma du RAG où l'on suit une question étape par étape
-- [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
+- [ ] **V3 :** une interface pour suivre les résultats ([plan](docs/plan-interface.md))
+  - [x] **V3.1 :** comparer les essais
+  - [ ] **V3.2 :** comprendre l'échec d'une question, avec la page du PDF
+  - [ ] **V3.3 :** suivre une question étape par étape dans le schéma du RAG
+- [ ] **V4 :** agir depuis l'interface : déposer un document, ajouter ou changer un modèle, lancer un essai
+- [ ] **V5 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
 En V2, quatre concurrents ont cherché le meilleur réglage, sur les mêmes documents et en 5 essais au maximum :
 
@@ -111,6 +115,7 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright recherche` | Comparer les recherches sur tous les documents, puis appliquer la règle de décision |
 | `uv run ragwright recalculer` | Refaire les résultats d'une autre façon et montrer les désaccords |
 | `uv run ragwright comparer 20 22` | Comparer deux essais, question par question |
+| `uv run ragwright interface` | Comparer les essais dans le navigateur |
 | `uv run ragwright carte` | Voir chaque question, dans chaque essai |
 | `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
 | `uv run ragwright agent --corpus finance` | Laisser l'agent proposer des essais, avec ton accord à chaque fois |
@@ -183,6 +188,16 @@ Pour utiliser l'agent, ajoute ses outils. Il utilise ton abonnement Claude, ou l
 
 ```bash
 uv sync --extra docling --extra agent
+```
+
+Pour voir les résultats dans l'interface, il faut aussi [Node.js](https://nodejs.org/). Construis la page une fois, puis lance le serveur :
+
+```bash
+cd interface
+npm install
+npm run build
+cd ..
+uv run ragwright interface
 ```
 
 Les documents ne sont pas dans ce dépôt. Pour refaire les essais :
