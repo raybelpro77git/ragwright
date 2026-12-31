@@ -15,10 +15,14 @@ from ragwright.decoupage.modele import lire_zone
 from ragwright.documents.modele import Document
 from ragwright.essais.modele import Modele
 from ragwright.questions.candidats import Candidat
+from ragwright.questions.ecrites import QuestionEcrite
 from ragwright.questions.modele import Preuve, Question, Zone
 
 CONSIGNE = (
     files("ragwright.agent").joinpath("consigne_preuves.md").read_text(encoding="utf-8")
+)
+CONSIGNE_PLACES = (
+    files("ragwright.agent").joinpath("consigne_places.md").read_text(encoding="utf-8")
 )
 ESSAIS_LLM = 2
 
@@ -139,12 +143,33 @@ def chercher_preuves(
     documents: dict[str, Document],
 ) -> Recherche:
     """Demande les autres endroits d'une question, et vérifie les numéros."""
-    message, zones, reponses = ecrire_message(question, attendu, candidats, documents)
+    message = ecrire_message(question, attendu, candidats, documents)
+    return demander_preuves(llm, CONSIGNE, question.identifiant, *message)
+
+
+def demander_preuves(
+    llm: Llm,
+    consigne: str,
+    identifiant: str,
+    message: str,
+    zones: dict[int, tuple[str, Zone]],
+    reponses: set[int],
+) -> Recherche:
+    """Envoie un message aux lignes numérotées, et vérifie les numéros donnés.
+
+    Args:
+        llm: Modèle à appeler.
+        consigne: Consigne à suivre.
+        identifiant: Identifiant de la question.
+        message: Question et passages.
+        zones: Zone de chaque numéro.
+        reponses: Numéros qui peuvent répondre.
+    """
     appels = []
     demande = message
     trouvees: list[PreuveTrouvee] = []
     for _ in range(ESSAIS_LLM):
-        reponse = llm(CONSIGNE, demande, ReponsePreuves.model_json_schema())
+        reponse = llm(consigne, demande, ReponsePreuves.model_json_schema())
         appels.append(reponse.appel)
         try:
             trouvees = ReponsePreuves.model_validate(reponse.contenu).preuves
@@ -180,11 +205,32 @@ def chercher_preuves(
             )
         )
     return Recherche(
-        question=question.identifiant,
+        question=identifiant,
         lus=[(d, z.debut, z.fin) for n, (d, z) in zones.items() if n in reponses],
         proposees=proposees,
         appels=appels,
     )
+
+
+def chercher_places(
+    llm: Llm,
+    ecrite: QuestionEcrite,
+    candidats: list[Candidat],
+    documents: dict[str, Document],
+) -> Recherche:
+    """Cherche toutes les preuves d'une question écrite par une personne."""
+    passages, zones, reponses = numeroter_candidats(candidats, documents)
+    message = "\n\n".join(
+        [
+            f"# Question\n\n{ecrite.question}",
+            f"Réponse attendue : {ecrite.attendu}",
+            f"Page indiquée : {ecrite.page} de {documents[ecrite.document].nom}. "
+            "Les passages de cette page sont donnés en premier.",
+            "# Passages",
+            passages,
+        ]
+    )
+    return demander_preuves(llm, CONSIGNE_PLACES, ecrite.id, message, zones, reponses)
 
 
 def chercher_tout(

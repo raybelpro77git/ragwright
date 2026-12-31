@@ -102,14 +102,39 @@ def preparer_candidat(document: Document, passage: Passage) -> Candidat:
     return Candidat(passage, tuple(sorted(set(reperes))), tuple(sorted(set(lignes))))
 
 
+def _lister_page(
+    documents: dict[str, Document], passages: list[Passage], nom: str, page: int
+) -> list[int]:
+    """Donne les numéros des passages qui touchent une page."""
+    blocs = [
+        bloc
+        for bloc in documents[nom].blocs
+        if bloc.page is not None and bloc.page <= page <= (bloc.page_fin or bloc.page)
+    ]
+    return [
+        k
+        for k, passage in enumerate(passages)
+        if passage.document == nom
+        and any(
+            bloc.debut < zone.fin and zone.debut < bloc.fin
+            for zone in passage.zones
+            for bloc in blocs
+        )
+    ]
+
+
 def chercher_candidats(
-    atelier: Atelier, questions: list[tuple[Question, str]]
+    atelier: Atelier,
+    questions: list[tuple[Question, str]],
+    pages: list[tuple[str, int]] | None = None,
 ) -> list[list[Candidat]]:
     """Trouve les passages à relire pour chaque question.
 
     Args:
         atelier: Documents et modèles.
         questions: Questions, avec leur réponse attendue.
+        pages: Pour chaque question, document et page où une personne a lu la
+            réponse. Tous leurs passages sont gardés, en premier.
 
     Returns:
         Pour chaque question, ses candidats, sans doublon.
@@ -138,7 +163,8 @@ def chercher_candidats(
         cherches = choisir_nombres(attendu)
         memes = [k for k in par_reponse if cherches & nombres[k]]
         choisis = dict.fromkeys(
-            memes[:PAR_CHIFFRE]
+            (_lister_page(vue.documents, passages, *pages[i]) if pages else [])
+            + memes[:PAR_CHIFFRE]
             + par_question[:PAR_QUESTION]
             + par_reponse[:PAR_REPONSE]
         )

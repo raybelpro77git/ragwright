@@ -101,7 +101,9 @@ def _colorer(texte: str, marques: dict[str, str]) -> list[list[str]]:
 def preparer_jugement(atelier: Atelier, jugement: Jugement) -> dict[str, object]:
     """Rassemble ce que le code a mesuré pour une explication, sans donner d'avis."""
     fiche = next(f for f in lire_fiches(atelier.essais) if f.numero == jugement.essai)
-    vue = atelier.preparer_vue(fiche.configuration.tableaux)
+    vue = atelier.preparer_vue(
+        fiche.configuration.tableaux, fiche.configuration.niveaux
+    )
     identifiant = jugement.explication.question
     question = next(q for q in vue.questions if q.identifiant == identifiant)
     ligne = next(

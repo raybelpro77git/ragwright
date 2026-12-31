@@ -6,22 +6,19 @@ Le site de validation tourne seulement sur l'ordinateur de la personne. Chaque c
 
 import json
 import threading
-import webbrowser
 from collections.abc import Callable
 from datetime import datetime
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
 
 from pydantic import Field, ValidationError
 
 from ragwright.essais.modele import Modele
+from ragwright.questions.site import ADRESSE, SiteLocal
 
-ADRESSE = "127.0.0.1"
-PORT = 8765
 # Après cinq minutes sans clic, la personne a sans doute fait une pause
 PAUSE_SECONDES = 300
-TAILLE_MAXIMUM = 100_000
 
 
 class Avis(Modele):
@@ -56,6 +53,7 @@ class Correction(Modele):
     Attributes:
         id: Identifiant de la question.
         refusee: Vrai si la question est finalement refusée.
+        question: Nouvelle question, si elle était mal posée. Vide sinon.
         preuves_retirees: Places des autres preuves à retirer, à partir de 0.
         contextes_ajoutes: Pour chaque preuve, zones à ajouter aux contextes.
         raison: Pourquoi cette correction.
@@ -63,6 +61,7 @@ class Correction(Modele):
 
     id: str
     refusee: bool = False
+    question: str = ""
     preuves_retirees: list[int] = []
     contextes_ajoutes: dict[int, list[tuple[int, int]]] = {}
     raison: str = Field(min_length=1)
@@ -97,7 +96,11 @@ def corriger(
     retirees = sorted({*avis.preuves_retirees, *correction.preuves_retirees})
     decision = "refusée" if correction.refusee else "acceptée"
     return {**fiche, "preuves": preuves}, avis.model_copy(
-        update={"avis": decision, "preuves_retirees": retirees}
+        update={
+            "avis": decision,
+            "preuves_retirees": retirees,
+            "question": correction.question or avis.question,
+        }
     )
 
 
@@ -185,40 +188,18 @@ def creer_serveur(
                 details[identifiant] = detailler(identifiant)
             return details[identifiant]
 
-    class Site(BaseHTTPRequestHandler):
+    class Site(SiteLocal):
         """Répond à la page de validation."""
-
-        def _repondre(self, code: int, contenu: bytes, sorte: str) -> None:
-            self.send_response(code)
-            self.send_header("Content-Type", f"{sorte}; charset=utf-8")
-            self.send_header("Content-Length", str(len(contenu)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(contenu)
-
-        def _envoyer(self, objet: object, code: int = 200) -> None:
-            texte = json.dumps(objet, ensure_ascii=False)
-            self._repondre(code, texte.encode(), "application/json")
-
-        def _est_local(self) -> bool:
-            """Refuse un autre site ouvert dans le même navigateur."""
-            hote = self.headers.get("Host", "")
-            origine = self.headers.get("Origin")
-            port = self.server.server_port
-            permis = {f"{ADRESSE}:{port}", f"localhost:{port}"}
-            return hote in permis and (
-                origine is None or origine.removeprefix("http://") in permis
-            )
 
         def do_GET(self) -> None:
             """Donne la page, la liste des questions ou une question."""
-            if not self._est_local():
-                self._envoyer({"erreur": "refusé"}, 403)
+            if not self.est_local():
+                self.envoyer({"erreur": "refusé"}, 403)
             elif self.path == "/":
-                self._repondre(200, page, "text/html")
+                self.repondre(200, page, "text/html; charset=utf-8")
             elif self.path == "/questions":
                 avis = lire_avis(chemin)
-                self._envoyer(
+                self.envoyer(
                     [
                         resume
                         | {
@@ -230,54 +211,29 @@ def creer_serveur(
                     ]
                 )
             elif self.path.removeprefix("/question/") in connus:
-                self._envoyer(lire_details(self.path.removeprefix("/question/")))
+                self.envoyer(lire_details(self.path.removeprefix("/question/")))
             else:
-                self._envoyer({"erreur": "inconnu"}, 404)
+                self.envoyer({"erreur": "inconnu"}, 404)
 
         def do_POST(self) -> None:
             """Enregistre un avis, ou arrête le site."""
-            taille = int(self.headers.get("Content-Length") or 0)
-            sorte = self.headers.get("Content-Type", "")
-            if (
-                not self._est_local()
-                or sorte != "application/json"
-                or taille > TAILLE_MAXIMUM
-            ):
-                self._envoyer({"erreur": "refusé"}, 403)
+            corps = self.lire_corps()
+            if corps is None:
                 return
-            corps = self.rfile.read(taille)
             if self.path == "/fin":
-                self._envoyer({"ok": True})
-                threading.Thread(target=self.server.shutdown).start()
+                self.arreter()
                 return
             try:
                 recu = json.loads(corps)
                 avis = Avis(**{**recu, "date": datetime.now().astimezone()})
             except (ValueError, TypeError, ValidationError) as erreur:
-                self._envoyer({"erreur": str(erreur)}, 400)
+                self.envoyer({"erreur": str(erreur)}, 400)
                 return
             if avis.id not in connus:
-                self._envoyer({"erreur": "inconnu"}, 404)
+                self.envoyer({"erreur": "inconnu"}, 404)
                 return
             with verrou, chemin.open("a", encoding="utf-8", newline="\n") as fichier:
                 fichier.write(avis.model_dump_json() + "\n")
-            self._envoyer({"ok": True})
-
-        def log_message(self, *_: object) -> None:
-            """N'écrit rien dans le terminal à chaque clic."""
+            self.envoyer({"ok": True})
 
     return ThreadingHTTPServer((ADRESSE, port), Site)
-
-
-def ouvrir_site(serveur: ThreadingHTTPServer) -> None:
-    """Ouvre le navigateur et attend que la personne ait fini."""
-    adresse = f"http://{ADRESSE}:{serveur.server_port}/"
-    print(f"Page ouverte : {adresse}")
-    print("Clique sur « J'ai fini » dans la page, ou fais Ctrl+C ici.", flush=True)
-    webbrowser.open(adresse)
-    try:
-        serveur.serve_forever()
-    except KeyboardInterrupt:
-        print("\nArrêté. Tes réponses sont enregistrées.")
-    finally:
-        serveur.server_close()

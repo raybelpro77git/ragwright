@@ -111,6 +111,7 @@ def test_une_correction_garde_le_premier_avis():
     avis = creer_avis(avis="à corriger", remarque="doute")
     correction = Correction(
         id="q001",
+        question="Mieux posée ?",
         preuves_retirees=[1],
         contextes_ajoutes={0: [(13, 15)]},
         raison="L'autre endroit ne répond pas.",
@@ -118,6 +119,7 @@ def test_une_correction_garde_le_premier_avis():
     fiche, corrige = corriger(FICHE, avis, correction)
     [preuve] = appliquer_avis(fiche, corrige)["preuves"]
     assert preuve["contextes"] == [[6, 8], [9, 12], [13, 15]]
+    assert corrige.question == "Mieux posée ?"
     assert avis.avis == "à corriger"
     assert len(FICHE["preuves"][0]["contextes"]) == 2
 

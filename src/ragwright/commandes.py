@@ -99,6 +99,7 @@ from ragwright.essais.recherche import (
     lister_methodes,
 )
 from ragwright.essais.regles import Parcours, suivre_regles
+from ragwright.essais.titres import comparer_niveaux, prendre_miennes
 from ragwright.extraction.controle import creer_controle
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import Etat
@@ -547,6 +548,37 @@ def _afficher_bilan(bilan: Bilan) -> None:
     print(f"\n{bilan.verdict}")
 
 
+def commande_niveaux(arguments: argparse.Namespace) -> None:
+    """Compare les niveaux de titres de la lecture et ceux de la taille."""
+    corpus = CORPUS[arguments.corpus]
+    print("Lecture des documents...")
+    atelier = ouvrir_atelier(
+        Path.cwd(),
+        creer_tokeniseur(),
+        creer_vectoriseur(),
+        prendre_miennes(corpus) if arguments.miennes else corpus,
+    )
+    for resultat in comparer_niveaux(atelier, corpus.essais):
+        if isinstance(resultat, Fiche):
+            nombres = resultat.resultats
+            print(
+                f"\nEssai {resultat.numero} : {resultat.configuration.nom}"
+                f"\n  Plafond du découpage : {nombres.plafond}"
+                f"\n  Trouvées à 500 / 1000 / 2000 tokens : "
+                f"{' / '.join(str(n) for n in nombres.trouvees.values())} "
+                f"sur {nombres.questions}",
+                flush=True,
+            )
+            continue
+        print(
+            f"\nGagnées : {', '.join(resultat.gagnees) or 'aucune'}"
+            f"\nPerdues : {', '.join(resultat.perdues) or 'aucune'}"
+            f"\nTitres perdus récupérés : {len(resultat.recuperees)} "
+            f"sur {len(resultat.titres_perdus)}"
+            f"\nNiveaux par taille premiers dans {resultat.part:.1%} des tirages"
+        )
+
+
 def commande_recalculer(arguments: argparse.Namespace) -> None:
     """Refait les résultats d'une autre façon et montre les désaccords."""
     atelier = _ouvrir(arguments)
@@ -554,7 +586,9 @@ def commande_recalculer(arguments: argparse.Namespace) -> None:
     total = 0
     desaccords = []
     for fiche in garder_comparables(lire_fiches(dossier)):
-        vue = atelier.preparer_vue(fiche.configuration.tableaux)
+        vue = atelier.preparer_vue(
+            fiche.configuration.tableaux, fiche.configuration.niveaux
+        )
         questions = {question.identifiant: question for question in vue.questions}
         for ligne in lire_questions(dossier, fiche.numero):
             total += 1
@@ -883,6 +917,20 @@ def creer_analyseur() -> argparse.ArgumentParser:
         help="documents utilisés",
     )
     finale.set_defaults(fonction=commande_finale)
+
+    niveaux = commandes.add_parser(
+        "niveaux", help="comparer deux façons de trouver les niveaux de titres"
+    )
+    niveaux.add_argument(
+        "--corpus",
+        choices=sorted(set(CACHEES) & set(CORPUS)),
+        required=True,
+        help="documents utilisés",
+    )
+    niveaux.add_argument(
+        "--miennes", action="store_true", help="mesurer avec les questions de `ajouter`"
+    )
+    niveaux.set_defaults(fonction=commande_niveaux)
 
     consignes = commandes.add_parser(
         "consignes", help="comparer trois consignes pour le reranker Qwen"

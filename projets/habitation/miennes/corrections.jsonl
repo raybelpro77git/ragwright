@@ -1,0 +1,9 @@
+{"id":"m001","refusee":false,"question":"","preuves_retirees":[2],"contextes_ajoutes":{},"raison":"L'endroit 2 donne le numéro sans les horaires."}
+{"id":"m002","refusee":false,"question":"Après une réclamation écrite à Sogessur, au bout de combien de temps puis-je saisir le Médiateur de l'Assurance si le désaccord persiste ? Et sous quel délai rend-il son avis ?","preuves_retirees":[1,2,3],"contextes_ajoutes":{"0":[[21777,21926]]},"raison":"Les deux délais sont réunis. Les endroits 2 et 3 parlent de l'assistance. La question disait « délai maximal », mais 2 mois est le temps à attendre."}
+{"id":"m004","refusee":false,"question":"","preuves_retirees":[1,2,3],"contextes_ajoutes":{"0":[[41212,41310]]},"raison":"La définition et les surfaces sont réunies. Chaque endroit donnait une partie de la réponse."}
+{"id":"m005","refusee":false,"question":"","preuves_retirees":[1,3],"contextes_ajoutes":{"0":[[39569,39683]],"2":[[197500,197614]]},"raison":"Le bijou et le tableau sont réunis, à chacune des deux pages."}
+{"id":"m006","refusee":false,"question":"","preuves_retirees":[0,1,3,4],"contextes_ajoutes":{},"raison":"Seul l'endroit 2 donne les mesures et la sanction."}
+{"id":"m013","refusee":true,"question":"","preuves_retirees":[],"contextes_ajoutes":{},"raison":"Déjà posée : q007."}
+{"id":"m014","refusee":false,"question":"","preuves_retirees":[1,2],"contextes_ajoutes":{},"raison":"L'endroit 1 parle d'un prêt pour des travaux, l'endroit 2 est un exemple."}
+{"id":"m016","refusee":false,"question":"","preuves_retirees":[1,2,3],"contextes_ajoutes":{"0":[[131942,132307],[132308,132547]]},"raison":"Les trois lignes du tableau sont réunies. L'endroit 3 donne seulement les 5 jours."}
+{"id":"m018","refusee":false,"question":"","preuves_retirees":[1,2],"contextes_ajoutes":{},"raison":"Il manque la résiliation à l'endroit 1 et la suspension à l'endroit 2."}
