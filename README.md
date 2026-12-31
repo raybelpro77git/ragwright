@@ -50,7 +50,7 @@ Le document est un contrat d'assurance de 64 pages. Claude a écrit 60 questions
 
 Une question fausse avait pourtant passé tous les contrôles, à cause d'un tableau mal lu. Il faut donc toujours comparer avec l'image de la page.
 
-Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
 
 ## Premier bloc : le chunking
 
@@ -73,7 +73,8 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
 - [x] **V1.5 :** la recherche par mots exacts (BM25) et le reclassement des passages
 - [x] **V2 :** un agent qui comprend les échecs et propose les essais
 - [x] **V2.1 :** une aide pour créer les questions d'un nouveau document
-- [ ] **V2.2 :** retrouver les niveaux de titres d'un PDF, et ajouter ses propres questions
+- [x] **V2.2 :** retrouver les niveaux de titres d'un PDF, et ajouter ses propres questions
+- [ ] **V2.3 :** lire aussi ce qui entoure le passage trouvé
 - [ ] **V3 :** une interface pour suivre les résultats, avec un schéma du RAG où l'on suit une question étape par étape
 - [ ] **V4 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
@@ -117,6 +118,7 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright finale` | Comparer les concurrents sur les questions cachées |
 | `uv run ragwright juger` | Juger 10 explications de l'agent, tirées au sort |
 | `uv run ragwright oublis --groupe finance` | Tester la recherche de preuves oubliées |
+| `uv run ragwright niveaux --corpus habitation` | Comparer deux façons de trouver les niveaux de titres |
 | `uv run ragwright juger-oublis` | Juger 10 nouveaux endroits, tirés au sort |
 | `uv run ragwright consignes` | Comparer trois consignes pour le reranker Qwen |
 
@@ -133,6 +135,8 @@ Il faut installer Docling et l'agent (voir [Installation](#installation)). Des p
 5. **Écrire l'objectif :** `uv run ragwright objectif --corpus contrat --trouvees 23 --essais 5 --raison "..."`. Choisis le nombre d'après ton premier résultat.
 6. **Lancer l'agent :** `uv run ragwright agent --corpus contrat --mode auto`
 7. **Comparer sur les questions cachées, une seule fois :** `uv run ragwright finale --corpus contrat`
+
+Tu peux aussi écrire tes propres questions, avec le PDF à côté : `uv run ragwright ajouter --projet contrat`, puis `uv run ragwright valider --projet contrat --miennes`.
 
 Tout est enregistré dans `projets/contrat/`.
 
