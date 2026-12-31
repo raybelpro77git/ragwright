@@ -2,11 +2,13 @@
 
 Aide un ingénieur IA à construire un RAG (un système qui cherche dans des documents avant de répondre), étape par étape, avec des choix mesurés.
 
-> **ragwright fonctionne maintenant sur ton propre PDF.** Il t'aide à créer des questions, compare des découpages et des recherches, puis un agent explique chaque échec et propose l'essai suivant. Testé sur des notices de médicaments, des PDF techniques, des rapports financiers et un contrat d'assurance.
+> **ragwright fonctionne maintenant sur ton propre PDF.** Il t'aide à créer des questions, compare des découpages et des recherches, puis un agent explique chaque échec et propose l'essai suivant. Testé sur des notices de médicaments, des PDF techniques, des rapports financiers et deux contrats d'assurance.
 
 ## L'interface
 
-Elle montre où chaque question réussit ou échoue. Voici ses trois écrans, sur un contrat d'assurance. Les deux derniers suivent la même question, raccourcie ici :
+Elle sert à comprendre un résultat, puis à essayer autre chose, sans ouvrir le terminal.
+
+Les trois premiers écrans montrent où chaque question réussit ou échoue. Les écrans 2 et 3 suivent la même question sur un contrat d'assurance, raccourcie ici :
 
 > « Je loue l'appartement où j'habite : quelle formule dois-je prendre pour que les blessures physiques soient couvertes ? »
 
@@ -33,6 +35,41 @@ Le schéma change selon les réglages de l'essai, et le mode pas à pas explique
 Avec cette interface, une personne a trouvé la bonne cause de 8 échecs sur 10, en 4 minutes au plus. C'est un petit test, fait par quelqu'un qui connaît le projet : voir le [rapport](docs/rapport-interface.md).
 
 *Dans l'image du deuxième écran, la page du contrat est floutée, sauf autour de la réponse. L'interface la montre en entier.*
+
+### 4. Projets : préparer ton propre PDF
+
+![Écran Projets : les six étapes d'un nouveau document, arrêtées à la demande d'accord](docs/images/projets.png)
+
+Dépose un PDF et suis six étapes, jusqu'au premier essai. Le PDF est lu sur ton ordinateur. Ensuite, ragwright appelle le modèle Claude Sonnet 5.6 pour écrire les questions. Il n'envoie aucun passage avant ton accord, demandé pour chaque document.
+
+### 5. Nouvel essai : changer un réglage
+
+![Écran Nouvel essai : tous les réglages, et le résultat comparé à l'essai de départ](docs/images/nouvel-essai.png)
+
+Pars d'un essai, change un réglage et lance. La page montre les questions gagnées et perdues, et dit si l'écart peut venir du hasard. Ici, écrire les titres devant chaque passage répare une question.
+
+### 6. Modèles : en essayer un autre
+
+![Écran Modèles : la licence, la taille et la place sur la carte graphique, avant le téléchargement](docs/images/modeles.png)
+
+Colle le nom d'un modèle de Hugging Face qui cherche par le sens. Tu vois sa licence et sa taille avant de le télécharger. ragwright refuse un modèle qui demande d'exécuter son propre code.
+
+Ces actions passent par le même code que le terminal : un même essai a donné exactement le même résultat des deux façons. Voir le [rapport](docs/rapport-actions.md).
+
+## Comment ragwright utilise un LLM
+
+**ragwright garde la main.** Son code prépare chaque demande, vérifie la réponse et décide de la suite. Il appelle le modèle Claude Sonnet 5.6 surtout pour quatre tâches :
+
+| Appel | Ce que le modèle reçoit | Ce qu'il renvoie | Ce que fait le code |
+|---|---|---|---|
+| **Écrire une question** | Un extrait et un endroit tiré au sort | Une question, sa réponse et la ligne qui répond | Vérifie que la réponse est bien à cet endroit |
+| **Chercher d'autres réponses** | La question et des passages proches | Les autres lignes qui répondent | Les ajoute à la question |
+| **Relire à l'aveugle** | La question, sans la réponse | Sa propre réponse | Affiche un doute s'il n'est pas d'accord |
+| **Agent** | Les échecs d'un essai | Une explication et l'essai suivant | Vérifie la proposition, puis lance l'essai |
+
+Les trois premiers appels forment un *workflow* : leur ordre est fixe, et une personne valide chaque question. L'agent, lui, choisit l'essai suivant et décide quand s'arrêter.
+
+Le modèle n'a **aucun outil** : il ne peut ni ouvrir un fichier, ni lancer une commande. Pour les questions, il indique les numéros des lignes qui répondent, et le code retrouve le texte exact. Sa réponse a toujours une forme imposée. Les appels passent par le [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python), la bibliothèque de Claude Code, avec ses outils désactivés.
 
 ## Résultats
 
@@ -76,11 +113,11 @@ Une question d'écart avec les règles, c'est trop peu pour conclure. Une person
 
 **Sur un document jamais vu, tout le parcours fonctionne, mais l'agent ne fait pas mieux que la recette fixe.**
 
-Le document est un contrat d'assurance de 64 pages. Claude a écrit 60 questions, et une personne en a accepté 55 sans correction. Sur les 30 questions cachées, la recette et l'agent en trouvent 24 chacun. Les 6 échecs de la recette ont la même cause : le passage a perdu son titre.
+Le document est un contrat d'assurance de 64 pages. ragwright a créé 60 questions avec Claude Sonnet 5.6, et une personne en a accepté 55 sans correction. Sur les 30 questions cachées, la recette et l'agent en trouvent 24 chacun. Les 6 échecs de la recette ont la même cause : le passage a perdu son titre.
 
 Une question fausse avait pourtant passé tous les contrôles, à cause d'un tableau mal lu. Il faut donc toujours comparer avec l'image de la page.
 
-Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. La [V2.3](docs/rapport-parent.md) lit aussi ce qui entoure le passage trouvé : elle répare des réponses coupées, mais n'en trouve pas plus au total avec 1 000 tokens lus. La [V3](docs/rapport-interface.md) est l'interface. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. La [V2.3](docs/rapport-parent.md) lit aussi ce qui entoure le passage trouvé : elle répare des réponses coupées, mais n'en trouve pas plus au total avec 1 000 tokens lus. La [V3](docs/rapport-interface.md) est l'interface, et la [V4](docs/rapport-actions.md) permet d'essayer depuis la page. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
 
 ## Premier bloc : le chunking
 
@@ -109,7 +146,7 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
   - [x] **V3.1 :** comparer les essais
   - [x] **V3.2 :** comprendre l'échec d'une question, avec la page du PDF
   - [x] **V3.3 :** suivre une question étape par étape dans le schéma du RAG
-- [ ] **V4 :** agir depuis l'interface ([plan](docs/plan-actions.md))
+- [x] **V4 :** agir depuis l'interface
   - [x] **V4.1 :** changer un réglage et lancer un essai
   - [x] **V4.2 :** ajouter un modèle d'embeddings de Hugging Face et le comparer
   - [x] **V4.3 :** déposer un PDF, créer ses questions et lancer un premier essai
@@ -165,9 +202,9 @@ Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent l
 
 ## L'utiliser sur ton propre PDF
 
-Il faut installer Docling et l'agent (voir [Installation](#installation)). Des passages du document sont envoyés à Claude : n'utilise pas de document confidentiel.
+Il faut installer Docling et l'agent (voir [Installation](#installation)). Des passages du document sont envoyés au modèle Claude Sonnet 5.6, chez Anthropic : n'utilise pas de document confidentiel.
 
-**Dans l'interface :** ouvre l'onglet « Projets », dépose un PDF et suis les étapes, jusqu'au premier essai et à l'objectif. Rien n'est envoyé à Claude avant ton accord, demandé pour chaque document. Compte environ une minute par question à valider.
+**Dans l'interface :** ouvre l'onglet « Projets », dépose un PDF et suis les étapes, jusqu'au premier essai et à l'objectif. Aucun passage n'est envoyé au modèle avant ton accord, demandé pour chaque document. Compte environ une minute par question à valider.
 
 **Dans le terminal :**
 
@@ -189,7 +226,7 @@ Tout est enregistré dans `projets/contrat/`.
 - **Les questions sur les PDF** ont été écrites par une IA, puis relues une par une par une personne.
 - **Le lecteur des essais** a été réglé pour des fiches techniques Raspberry Pi.
 - **Le lecteur général** (`lire`) a été testé sur 5 articles scientifiques et 3 rapports. Il ne lit ni les schémas ni les images, et abîme les formules. Dans un document mis en page comme un magazine, il se trompe encore sur des titres.
-- **Sur un nouveau PDF,** les niveaux de titres sont souvent perdus, et des colonnes de tableau peuvent être fusionnées. L'essai complet n'a été fait que sur un seul document.
+- **Sur un nouveau PDF,** les niveaux de titres sont souvent perdus, et des colonnes de tableau peuvent être fusionnées. L'essai complet, jusqu'aux questions cachées, n'a été fait que sur un seul document.
 
 ## Projets proches
 

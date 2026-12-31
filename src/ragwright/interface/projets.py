@@ -55,7 +55,7 @@ class NouveauProjet(Modele):
 
 
 class Accord(Modele):
-    """Accord donné pour envoyer des passages de ce projet à Claude.
+    """Accord donné pour envoyer des passages de ce projet au modèle.
 
     Attributes:
         date: Moment de l'accord.
@@ -247,7 +247,7 @@ def donner_accord(racine: Path, projet: Projet) -> None:
 
 
 def verifier_ecriture(racine: Path, projet: Projet) -> None:
-    """Vérifie qu'on peut envoyer des passages à Claude et changer les questions.
+    """Vérifie qu'on peut envoyer des passages au modèle et changer les questions.
 
     Raises:
         ValueError: Sans accord pour ces PDF, avant leur lecture, ou après un essai.
@@ -258,7 +258,7 @@ def verifier_ecriture(racine: Path, projet: Projet) -> None:
     if etat.premier is not None:
         raise ValueError("Ce projet a déjà un essai : ses questions ne changent plus")
     if not _a_accord(racine, projet):
-        raise ValueError("Donne d'abord ton accord pour envoyer des passages à Claude")
+        raise ValueError("Donne d'abord ton accord pour envoyer des passages au modèle")
     voulus = {"tableau": projet.tableaux, "texte": projet.textes}
     if not any(
         lu.places.get(sorte)

@@ -2974,7 +2974,7 @@ wheels = [
 
 [[package]]
 name = "ragwright"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "." }
 dependencies = [
     { name = "bm25s" },

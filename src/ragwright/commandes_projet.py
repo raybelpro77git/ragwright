@@ -219,7 +219,7 @@ def commande_ajouter(arguments: argparse.Namespace) -> None:
             ],
             [(q.document, q.page) for q in reste],
         )
-        print("Recherche des preuves avec Claude", flush=True)
+        print("Recherche des preuves avec le modèle", flush=True)
         for resultat in traiter_ensemble(
             lambda t: chercher_places(llm, *t, documents),
             list(zip(reste, candidats, strict=True)),

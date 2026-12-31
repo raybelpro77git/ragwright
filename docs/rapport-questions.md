@@ -4,7 +4,7 @@
 
 ## Réponse courte
 
-**Oui, ragwright peut maintenant partir d'un PDF inconnu et arriver à un RAG mesuré.** Claude écrit les questions, le code les contrôle, et une personne décide. Mais ces contrôles ne voient pas tout : une question fausse est passée partout.
+**Oui, ragwright peut maintenant partir d'un PDF inconnu et arriver à un RAG mesuré.** Un modèle, Claude Sonnet 5.6, écrit les questions. Le code les contrôle, et une personne décide. Mais ces contrôles ne voient pas tout : une question fausse est passée partout.
 
 | Objectif, écrit avant | Résultat | |
 |---|---|---|
@@ -24,17 +24,19 @@ Il y a aussi un piège : la même réponse est souvent écrite à plusieurs endr
 
 1. Docling lit le PDF.
 2. Le code tire au sort des lignes de tableau et des textes.
-3. Claude écrit une question, sa réponse et sa preuve pour chaque endroit.
+3. Le code appelle le modèle Claude Sonnet 5.6, qui écrit une question, sa réponse et sa preuve pour chaque endroit.
 4. Le code vérifie que les nombres de la réponse sont bien dans la preuve.
-5. Claude cherche les autres endroits qui répondent aussi.
-6. Un second appel de Claude répond à la question sans connaître la réponse. S'il n'est pas d'accord, un avertissement s'affiche.
+5. Un deuxième appel cherche les autres endroits qui répondent aussi.
+6. Un troisième appel répond à la question sans connaître la réponse. S'il n'est pas d'accord, un avertissement s'affiche.
 7. Une personne accepte, corrige ou refuse, avec la page du PDF à côté.
+
+Le modèle n'a aucun outil et ne choisit pas l'ordre des étapes : c'est un *workflow* piloté par le code.
 
 La moitié des questions sert à régler le RAG. L'autre moitié reste cachée jusqu'à la comparaison finale.
 
 ## Trouver les preuves oubliées
 
-On a donné à Claude une seule preuve pour chaque ancienne question. Il devait retrouver les autres.
+On a donné au modèle une seule preuve pour chaque ancienne question. Il devait retrouver les autres.
 
 | Groupe | Retrouvées | Rôle |
 |---|---|---|
@@ -42,18 +44,18 @@ On a donné à Claude une seule preuve pour chaque ancienne question. Il devait 
 | Finance, cachées | 58 sur 64 (91 %) | mesure |
 | PDF techniques | 24 sur 26 (92 %) | mesure |
 
-- **Six des 8 preuves manquées** n'étaient pas dans la vingtaine de passages donnés à Claude. C'étaient souvent des valeurs arrondies.
-- **Il a aussi proposé 41 endroits nouveaux.** Une personne en a jugé 10, tirés au sort : 8 sont justes. Claude, plus strict, n'en aurait gardé que 5. La règle suit l'avis de la personne, mais l'écart montre que « cet endroit répond » n'est pas toujours évident.
+- **Six des 8 preuves manquées** n'étaient pas dans la vingtaine de passages donnés au modèle. C'étaient souvent des valeurs arrondies.
+- **Il a aussi proposé 41 endroits nouveaux.** Une personne en a jugé 10, tirés au sort : 8 sont justes. L'assistant IA qui aide à construire ragwright (Claude, hors du système), plus strict, n'en aurait gardé que 5. La règle suit l'avis de la personne, mais l'écart montre que « cet endroit répond » n'est pas toujours évident.
 
 ## Essai complet sur un contrat d'assurance
 
 Le document : les conditions générales d'une assurance habitation, 64 pages. Il est difficile, car les garanties changent selon la formule.
 
-Écrire et contrôler les questions a demandé 190 appels à Claude, soit l'équivalent de 4,68 dollars avec l'API. L'agent en a demandé 6, pour 1,14 dollar. Tout est passé par l'abonnement.
+Écrire et contrôler les questions a demandé 190 appels à Claude Sonnet 5.6, soit l'équivalent de 4,68 dollars avec l'API. L'agent en a demandé 6, pour 1,14 dollar. Tout est passé par l'abonnement.
 
 ### Ce que la validation a montré
 
-- **Une question fausse a été acceptée (`q013`).** Dans le PDF, un service existe seulement avec la formule Optimale. La lecture du PDF a fusionné deux colonnes, et la réponse disait « Optimale et Investisseur ». Le code, la relecture de Claude et la personne ne l'ont pas vu. Claude l'a trouvée plus tard, en regardant l'image de la page. Elle a été remplacée.
+- **Une question fausse a été acceptée (`q013`).** Dans le PDF, un service existe seulement avec la formule Optimale. La lecture du PDF a fusionné deux colonnes, et la réponse disait « Optimale et Investisseur ». Le code, la relecture par le modèle et la personne ne l'ont pas vu. L'assistant IA l'a trouvée plus tard, en regardant l'image de la page. Elle a été remplacée.
 - **Trier les autres endroits est difficile.** Sur 40 proposés, 25 ont été retirés, dont 23 seulement après une seconde lecture demandée par la personne. Un faux endroit donne des points à un mauvais RAG.
 - **La page de validation avait des défauts.** Le surlignage tombait souvent à côté dans les pages en deux colonnes. Sur 100 preuves, 65 étaient mal montrées ; il en reste 6. Ce défaut a pu allonger les 52 minutes.
 
@@ -82,11 +84,11 @@ Le premier bilan de la recherche de preuves disait que deux oublis étaient rat�
 ## Limites
 
 - **Un seul nouveau document,** et 30 questions par moitié : seul un grand écart peut être prouvé.
-- **Claude écrit les questions, les contrôle et sert aussi d'agent.** Il peut répéter ses propres erreurs.
+- **Le même modèle écrit les questions, les relit et sert aussi à l'agent.** Il peut répéter ses propres erreurs.
 - **Une erreur de lecture trompe tous les contrôles automatiques,** car ils lisent le même texte. Seule l'image de la page permet de la voir.
 - **Certaines preuves sont peut-être trop strictes.** L'agent le pense pour `q097` et `q099` : le passage semble répondre sans son titre. Rien n'a été changé après la mesure.
 - **Certaines questions sont peu naturelles,** car l'endroit est tiré au sort. Quelques-unes portent sur des articles de loi cités dans le contrat.
-- **Des passages du document sont envoyés à Claude.** N'utilise pas de document confidentiel.
+- **Des passages du document sont envoyés au modèle, chez Anthropic.** N'utilise pas de document confidentiel.
 
 ## Pour la suite
 
@@ -106,4 +108,4 @@ uv run ragwright agent --corpus habitation --mode auto
 uv run ragwright finale --corpus habitation
 ```
 
-L'adresse du PDF est dans [`sources.json`](../projets/habitation/sources.json). Le projet `habitation` existe déjà dans ce dépôt : prends un autre nom pour recommencer depuis le début. Claude n'écrira pas exactement les mêmes questions.
+L'adresse du PDF est dans [`sources.json`](../projets/habitation/sources.json). Le projet `habitation` existe déjà dans ce dépôt : prends un autre nom pour recommencer depuis le début. Le modèle n'écrira pas exactement les mêmes questions.

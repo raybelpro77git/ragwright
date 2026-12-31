@@ -58,22 +58,22 @@ C'est aussi le cas de 5 des 9 échecs restants sur les questions de travail. La 
 
 ## Écrire ses propres questions
 
-Une nouvelle page montre le PDF à côté d'un formulaire. La personne écrit la question, la réponse et la page où elle l'a lue. Claude lit toute cette page, en plus des passages trouvés par la recherche : une réponse difficile à trouver n'est donc pas oubliée.
+Une nouvelle page montre le PDF à côté d'un formulaire. La personne écrit la question, la réponse et la page où elle l'a lue. ragwright donne ensuite toute cette page au modèle Claude Sonnet 5.6, en plus des passages trouvés par la recherche : une réponse difficile à trouver n'est donc pas oubliée.
 
 - **20 questions ont été écrites, 16 acceptées du premier coup.** Neuf ont ensuite été corrigées, dont une refusée car elle existait déjà.
-- **Claude rangeait mal les réponses en deux parties.** Il donnait une preuve pour chaque moitié. Un RAG aurait gagné le point avec une moitié seulement. Une relecture a réuni les morceaux avant la mesure.
+- **Le modèle rangeait mal les réponses en deux parties.** Il donnait une preuve pour chaque moitié. Un RAG aurait gagné le point avec une moitié seulement. Une relecture a réuni les morceaux avant la mesure.
 
 ## Limites
 
 - **19 questions sur un seul document :** seul un très grand écart pouvait être prouvé.
 - **Les questions neuves ont été écrites par une personne avec l'aide d'un autre modèle d'IA.** Plusieurs reprennent les mots du contrat, ce qui rend la recherche plus facile.
-- **Claude a relu les preuves** avant que la personne valide les corrections.
+- **L'assistant IA qui aide à construire ragwright (Claude, hors du système) a relu les preuves** avant que la personne valide les corrections.
 - **La méthode dépend de la mise en page.** Un document où tous les titres ont la même taille n'y gagnera rien.
 
 ## Pour la suite
 
 1. Lire aussi ce qui entoure le passage trouvé, puis mesurer l'effet.
-2. Demander à Claude de réunir lui-même les réponses en plusieurs parties.
+2. Demander au modèle de réunir lui-même les réponses en plusieurs parties.
 3. Proposer une version de chaque question avec des mots de tous les jours.
 4. Signaler les tableaux où deux colonnes semblent fusionnées.
 

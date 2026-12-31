@@ -180,7 +180,7 @@ function Lecture({ projet }: { projet: EtatProjet }) {
   ))
 }
 
-/** Demande l'accord avant tout envoi à Claude. */
+/** Demande l'accord avant tout envoi au modèle qui écrit les questions. */
 function DemandeAccord({ projet, occupe, accepter }: { projet: EtatProjet; occupe: boolean; accepter: () => void }) {
   const [coche, setCoche] = useState(false)
   return (
@@ -191,8 +191,8 @@ function DemandeAccord({ projet, occupe, accepter }: { projet: EtatProjet; occup
         <b>une grande partie du document peut avoir été envoyée.</b>
       </Typography>
       <Typography sx={{ mt: 1 }}>
-        L'envoi utilise ton abonnement Claude. Pour de petites tâches de fond, Claude Code peut aussi utiliser Haiku, un
-        modèle moins cher d'Anthropic. N'accepte pas pour un document confidentiel, ou avec des données
+        Le modèle n'a aucun outil : il lit ces extraits et répond, et ragwright vérifie. Les appels utilisent ton abonnement
+        Claude. Leur bibliothèque confie aussi de petites tâches de fond à Haiku, un modèle moins cher d'Anthropic. N'accepte pas pour un document confidentiel, ou avec des données
         personnelles.
       </Typography>
       <FormControlLabel

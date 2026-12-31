@@ -12,7 +12,7 @@ La V3 montre les résultats, mais il faut passer par le terminal pour en obtenir
 |---|---|
 | V4.1 | **Nouvel essai :** partir d'un essai, changer un réglage, le lancer, suivre son avancement, l'arrêter |
 | V4.2 | **Modèles :** ajouter un modèle de Hugging Face, vérifier qu'il tient sur la carte graphique, le comparer |
-| V4.3 | **Nouveau projet :** déposer un PDF, faire écrire les questions par Claude, les valider |
+| V4.3 | **Nouveau projet :** déposer un PDF, créer les questions avec Claude Sonnet 5.6, les valider |
 
 ## Les règles
 
@@ -22,7 +22,7 @@ La V3 montre les résultats, mais il faut passer par le terminal pour en obtenir
 - **Le hasard reste visible.** La page montre le nombre de réglages déjà essayés, et dit si un écart peut venir du hasard.
 - **Les 1 000 tokens lus sont toujours comptés de la même façon,** avec le tokeniseur de harrier, quel que soit le modèle. Sinon, on comparerait des quantités de texte différentes.
 - **Aucun modèle ne peut exécuter son propre code.** Ceux qui le demandent sont refusés, comme ceux dont les poids ne sont pas au format safetensors. La taille et la licence sont affichées avant le téléchargement.
-- **Rien ne part vers Claude sans un accord,** donné pour chaque document.
+- **Aucun passage n'est envoyé au modèle qui écrit les questions sans un accord,** donné pour chaque document.
 - **Un autre site ne peut rien lancer.** Le serveur accepte une action seulement si elle vient de sa page.
 
 ## Les objectifs

@@ -71,4 +71,4 @@ La personne devait dire quelle étape a échoué, pour 10 échecs tirés au sort
 
 ## La suite
 
-La V4 permettra d'agir depuis l'interface : déposer un document, ajouter ou changer un modèle, et lancer un essai.
+La [V4](rapport-actions.md) permet d'agir depuis l'interface : déposer un document, ajouter ou changer un modèle, et lancer un essai.

@@ -285,7 +285,7 @@ class Lanceur:
         )
 
     def ecrire_questions(self, projet: Projet) -> Travail:
-        """Commence à faire écrire les questions par Claude."""
+        """Commence à faire écrire les questions par le modèle."""
         return self._commencer(
             Travail(sorte="questions", groupe=projet.nom),
             lambda: self._faire_questions(projet),
