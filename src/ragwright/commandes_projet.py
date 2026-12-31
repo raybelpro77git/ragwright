@@ -403,21 +403,28 @@ def resumer_avis(projet: Projet, fiches: dict[str, dict], chemin: Path) -> None:
 def resumer_miennes(fiches: dict[str, dict], chemin: Path) -> None:
     """Enregistre les questions de la personne qui ont été acceptées."""
     avis = {nom: a for nom, a in lire_avis(chemin).items() if nom in fiches}
+    corrections = lire_corrections(chemin.parent / "corrections.jsonl")
+    corrigees = [
+        corriger(fiches[nom], a, corrections.get(nom))
+        for nom, a in sorted(avis.items())
+    ]
     prets = [
         {
             cle: valeur
-            for cle, valeur in appliquer_avis(fiches[nom], a).items()
+            for cle, valeur in appliquer_avis(fiche, a).items()
             if cle not in ("lot", "doutes")
         }
-        for nom, a in sorted(avis.items())
+        for fiche, a in corrigees
         if a.avis == "acceptée"
     ]
     _ecrire_lignes(chemin.parent / "questions.jsonl", prets)
     compte = Counter(a.avis for a in avis.values())
     print(
         f"\nJugées : {len(avis)} sur {len(fiches)}"
-        f"\nPrêtes : {len(prets)}"
+        f"\nAcceptées : {compte['acceptée']}"
         f"\nÀ revoir : {compte['à corriger']} ; refusées : {compte['refusée']}"
+        f"\nCorrigées ensuite : {len(corrections.keys() & avis.keys())}"
+        f"\nPrêtes : {len(prets)}"
         f"\nTemps passé : {compter_secondes(chemin) / 60:.0f} min"
     )
 

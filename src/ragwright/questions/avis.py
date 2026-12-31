@@ -53,6 +53,7 @@ class Correction(Modele):
     Attributes:
         id: Identifiant de la question.
         refusee: Vrai si la question est finalement refusée.
+        question: Nouvelle question, si elle était mal posée. Vide sinon.
         preuves_retirees: Places des autres preuves à retirer, à partir de 0.
         contextes_ajoutes: Pour chaque preuve, zones à ajouter aux contextes.
         raison: Pourquoi cette correction.
@@ -60,6 +61,7 @@ class Correction(Modele):
 
     id: str
     refusee: bool = False
+    question: str = ""
     preuves_retirees: list[int] = []
     contextes_ajoutes: dict[int, list[tuple[int, int]]] = {}
     raison: str = Field(min_length=1)
@@ -94,7 +96,11 @@ def corriger(
     retirees = sorted({*avis.preuves_retirees, *correction.preuves_retirees})
     decision = "refusée" if correction.refusee else "acceptée"
     return {**fiche, "preuves": preuves}, avis.model_copy(
-        update={"avis": decision, "preuves_retirees": retirees}
+        update={
+            "avis": decision,
+            "preuves_retirees": retirees,
+            "question": correction.question or avis.question,
+        }
     )
 
 

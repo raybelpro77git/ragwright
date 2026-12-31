@@ -89,3 +89,5 @@ D'après la règle, les niveaux par taille ne deviennent donc pas le choix par d
 ## Les questions neuves
 
 La personne écrit une vingtaine de questions avec la page où elle a lu la réponse. Claude lit tous les passages de cette page, en plus de ceux trouvés par la recherche. Sans cela, une réponse que la recherche ne trouve pas serait oubliée, et le score serait trop bon. La personne valide ensuite chaque preuve.
+
+**Comment elles ont été écrites :** par la personne, avec l'aide d'un autre modèle d'IA que Claude, pour varier les points de vue et corriger l'orthographe. Écrit avant la mesure.
