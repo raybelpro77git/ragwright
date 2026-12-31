@@ -26,7 +26,9 @@ from ragwright.essais.modele import (
 )
 from ragwright.interface.journaux import lire_journaux, lister_essais, renumeroter
 from ragwright.mesure.mesurer import BUDGET_PRINCIPAL, Etat
-from ragwright.mesure.methodes import Reranker
+from ragwright.mesure.methodes import Recherche, Reranker
+from ragwright.mesure.mots import K_FUSION
+from ragwright.mesure.rerankers import PASSAGES_RELUS
 from ragwright.mesure.tirages import SEUIL
 
 TITRES = {
@@ -70,6 +72,30 @@ class Changement(Modele):
     details: list[str]
 
 
+class Schema(Modele):
+    """Ce qui change dans le schéma du RAG d'un essai à l'autre.
+
+    Attributes:
+        passages: Nombre de passages après le découpage.
+        recherche: « sens » (harrier), « mots » (BM25) ou « fusion » (les deux).
+        reranker: Nom du modèle qui relit, ou vide.
+        relus: Nombre de passages relus au maximum.
+        combine: Vrai si la recherche compte encore après la relecture.
+        lecture: Tokens lus autour d'un passage trouvé, ou 0 pour le passage seul.
+        premiers: Nombre de passages agrandis, ou 0 pour tous.
+        constante: Nombre ajouté à chaque rang quand deux classements sont réunis.
+    """
+
+    passages: int
+    recherche: Recherche
+    reranker: str
+    relus: int
+    combine: bool
+    lecture: int
+    premiers: int
+    constante: int
+
+
 class Essai(Modele):
     """Une ligne du tableau des essais.
 
@@ -80,6 +106,7 @@ class Essai(Modele):
         reglages: Tous les réglages, étape par étape.
         trouvees: Questions trouvées pour chaque limite de tokens.
         etats: Nombre de questions dans chaque état, à 1 000 tokens.
+        schema_rag: Étapes du RAG pour cet essai.
     """
 
     numero: int
@@ -88,6 +115,7 @@ class Essai(Modele):
     reglages: list[Reglage]
     trouvees: dict[int, int]
     etats: dict[Etat, int]
+    schema_rag: Schema
 
 
 class Lancement(Modele):
@@ -245,6 +273,21 @@ def _decrire_changements(fiches: list[Fiche]) -> list[Changement]:
     return changements
 
 
+def _decrire_schema(fiche: Fiche) -> Schema:
+    """Donne les étapes du RAG d'un essai, avec les constantes du code."""
+    c = fiche.configuration
+    return Schema(
+        passages=fiche.passages,
+        recherche=c.recherche,
+        reranker=NOMS_RERANKERS[c.reranker].removeprefix(" → "),
+        relus=PASSAGES_RELUS,
+        combine=c.combine,
+        lecture=c.lecture,
+        premiers=c.premiers,
+        constante=K_FUSION,
+    )
+
+
 def _preparer_essai(fiche: Fiche, journaux: list[Journal]) -> Essai:
     """Prépare un essai, avec sa raison dans la numérotation des fiches."""
     raison = fiche.raison
@@ -258,6 +301,7 @@ def _preparer_essai(fiche: Fiche, journaux: list[Journal]) -> Essai:
         reglages=decrire_reglages(fiche.configuration),
         trouvees=fiche.resultats.trouvees,
         etats=fiche.resultats.etats,
+        schema_rag=_decrire_schema(fiche),
     )
 
 

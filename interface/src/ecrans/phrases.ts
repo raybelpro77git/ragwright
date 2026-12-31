@@ -59,7 +59,7 @@ export function essaiParDefaut({ essais, lancements }: Resultats): number {
   return choisirEssai(essais, lancementParDefaut(lancements))?.numero ?? essais[0].numero
 }
 
-const ordinal = (rang: number) => (rang === 1 ? '1er' : `${rang}e`)
+export const ordinal = (rang: number) => (rang === 1 ? '1er' : `${rang}e`)
 
 /** Écrit la place d'un passage à chaque étape : « harrier : 1er, relecture : 10e ». */
 export function ecrireRangs(rangs: Record<string, number>): string {
@@ -77,21 +77,20 @@ function reunir(places: number[]): string {
     : `le passage ${places[0]}`
 }
 
-const citer = (texte: string) => `« ${texte.replace(/^[#\s■-]+|[\s:]+$/g, '')} »`
+export const citer = (texte: string) => `« ${texte.replace(/^[#\s■-]+|[\s:]+$/g, '')} »`
 
 /** Dit ce qui s'est passé, seulement avec ce que la mesure a constaté. */
 export function expliquer(question: Question): string {
-  const { etat, place, tokens, limite, lus, non_lu, preuves, choisie } = question
+  const { etat, place, tokens, limite, meilleur, non_lu, preuves, choisie } = question
   if (etat === 'trouvee')
     return `le bon passage est ${ordinal(place!)}. La réponse est lue en entier après ${nombre(tokens!)} tokens.`
   if (etat === 'trop_loin')
     return `le bon passage est ${ordinal(place!)}. Il faudrait lire ${nombre(tokens!)} tokens pour avoir la réponse, mais la limite est ${nombre(limite)}.`
   if (etat === 'reponse_coupee')
     return "aucun passage ne contient la réponse en entier : le découpage l'a coupée."
-  const bon = non_lu ?? lus.find((p) => p.reponse)
   const debut = non_lu
-    ? `la réponse est dans le passage ${non_lu.place}, qui n'est pas lu.`
-    : `la réponse est lue dans le passage ${bon?.place}.`
+    ? `la réponse est dans le passage ${meilleur}, qui n'est pas lu.`
+    : `la réponse est lue dans le passage ${meilleur}.`
   const manques = preuves[choisie].elements
     .filter((e) => !e.present)
     .map((e) =>

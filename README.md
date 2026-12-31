@@ -78,7 +78,7 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
 - [ ] **V3 :** une interface pour suivre les résultats ([plan](docs/plan-interface.md))
   - [x] **V3.1 :** comparer les essais
   - [x] **V3.2 :** comprendre l'échec d'une question, avec la page du PDF
-  - [ ] **V3.3 :** suivre une question étape par étape dans le schéma du RAG
+  - [x] **V3.3 :** suivre une question étape par étape dans le schéma du RAG
 - [ ] **V4 :** agir depuis l'interface : déposer un document, ajouter ou changer un modèle, lancer un essai
 - [ ] **V5 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
@@ -115,7 +115,7 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright recherche` | Comparer les recherches sur tous les documents, puis appliquer la règle de décision |
 | `uv run ragwright recalculer` | Refaire les résultats d'une autre façon et montrer les désaccords |
 | `uv run ragwright comparer 20 22` | Comparer deux essais, question par question |
-| `uv run ragwright interface` | Comparer les essais et comprendre chaque question, dans le navigateur |
+| `uv run ragwright interface` | Comparer les essais, comprendre chaque question et la suivre dans le schéma du RAG |
 | `uv run ragwright carte` | Voir chaque question, dans chaque essai |
 | `uv run ragwright objectif ...` | Écrire l'objectif, une seule fois, avant de voir d'autres résultats |
 | `uv run ragwright agent --corpus finance` | Laisser l'agent proposer des essais, avec ton accord à chaque fois |

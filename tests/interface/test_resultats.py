@@ -88,3 +88,21 @@ def test_la_raison_d_un_essai_utilise_les_numeros_des_fiches():
     raison = next(essai.raison for essai in essais if essai.numero == 4)
     assert raison.startswith("Agent auto-1, essai 4.")
     assert "Je pars de l'essai 3" in raison
+
+
+def test_la_combinaison_expliquee_redonne_la_note_enregistree(corpus):
+    """L'écran Architecture montre ce calcul : il doit être celui de l'essai."""
+    ecran = preparer_resultats(RACINE, corpus)
+    for essai in ecran.essais:
+        schema = essai.schema_rag
+        if not schema.combine:
+            continue
+        chemin = RACINE / corpus.essais / f"{essai.numero:04d}" / "questions.jsonl"
+        for ligne in chemin.read_text(encoding="utf-8").splitlines():
+            for note in json.loads(ligne)["lus"]:
+                rangs = note["rangs"]
+                avant = rangs["fusion" if schema.recherche == "fusion" else "harrier"]
+                calcul = sum(
+                    1 / (schema.constante + r) for r in (avant, rangs["reranker"])
+                )
+                assert calcul == pytest.approx(note["score"], abs=1e-4)

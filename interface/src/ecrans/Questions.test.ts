@@ -9,7 +9,7 @@ const passage = { titre: 'Liste', document: 'D', tokens: 300, gardes: 300, rangs
 const question: Question = {
   id: 'q1', texte: '?', attendu: '', etat: 'titre_perdu', place: null, tokens: null, limite: 1000,
   lus: [{ ...passage, place: 1, reponse: true }, { ...passage, place: 4, reponse: false }],
-  non_lu: null, choisie: 0, explications: [], pdf: false,
+  non_lu: null, meilleur: 1, choisie: 0, explications: [], pdf: false, documents: 1,
   preuves: [
     {
       document: 'D', reponse: 'Oui',

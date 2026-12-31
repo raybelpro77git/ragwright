@@ -37,8 +37,14 @@ function Explications({ explications }: { explications: Question['explications']
   )
 }
 
+interface Props {
+  groupe: string
+  detail: Question
+  suivre: () => void
+}
+
 /** Une question, du résultat jusqu'à la page du PDF. */
-export function DetailQuestion({ groupe, detail }: { groupe: string; detail: Question }) {
+export function DetailQuestion({ groupe, detail, suivre }: Props) {
   const trouvee = detail.etat === 'trouvee'
   const passages = detail.non_lu ? [...detail.lus, detail.non_lu] : detail.lus
   return (
@@ -69,6 +75,9 @@ export function DetailQuestion({ groupe, detail }: { groupe: string; detail: Que
         <Typography sx={{ mt: 1.5 }}>
           <b>Ce qui s'est passé :</b> {expliquer(detail)}
         </Typography>
+        <Button variant="outlined" onClick={suivre} sx={{ mt: 2 }}>
+          Suivre cette question dans le schéma
+        </Button>
       </Paper>
 
       <Box

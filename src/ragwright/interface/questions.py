@@ -108,10 +108,12 @@ class DetailQuestion(Modele):
         limite: Nombre de tokens lus au maximum.
         lus: Passages lus, dans l'ordre. Le dernier peut être coupé.
         non_lu: Meilleur passage, s'il n'a pas été lu.
+        meilleur: Place du meilleur passage : celui que la mesure a retenu.
         preuves: Endroits acceptés. Un seul suffit.
         choisie: Place, dans « preuves », de celle qui explique le mieux le résultat.
         explications: Ce que l'agent en a dit, une par lancement.
         pdf: Vrai si la page du PDF peut être montrée.
+        documents: Nombre de documents où l'on cherche.
     """
 
     id: str
@@ -123,10 +125,12 @@ class DetailQuestion(Modele):
     limite: int
     lus: list[PassageLu]
     non_lu: PassageLu | None
+    meilleur: int
     preuves: list[PreuveMontree]
     choisie: int
     explications: list[Explication]
     pdf: bool
+    documents: int
 
 
 class PageMontree(Modele):
@@ -272,7 +276,8 @@ def _preparer_passage(
         document=document.nom,
         tokens=note.tokens,
         gardes=gardes,
-        rangs=note.rangs,
+        # Avec harrier seul, la fiche ne note que la place finale : c'est la sienne
+        rangs=note.rangs or {"harrier": note.place},
         morceaux=_colorier(ecrit, document, question.preuves),
         reponse=any(
             preuve.document == note.document and _contient(ecrit, preuve.reponse)
@@ -418,10 +423,12 @@ def preparer_question(
         limite=BUDGET_PRINCIPAL,
         lus=lus,
         non_lu=non_lu,
+        meilleur=ligne.meilleur.place,
         preuves=preuves,
         choisie=_choisir_preuve(question, preuves, ligne, vue),
         explications=_lire_explications(atelier, fiche.numero, identifiant),
         pdf=all(_trouver_pdf(atelier, preuve).exists() for preuve in question.preuves),
+        documents=len(atelier.documents),
     )
 
 

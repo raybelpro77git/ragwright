@@ -31,10 +31,11 @@ interface Props {
   essai: number | null
   question: string
   aller: (changement: { essai?: number; question?: string }) => void
+  suivre: (essai: number, question: string) => void
 }
 
 /** Écran Questions : une liste à gauche, tout ce qui explique une question à droite. */
-export function EcranQuestions({ resultats, essai, question, aller }: Props) {
+export function EcranQuestions({ resultats, essai, question, aller, suivre }: Props) {
   const [filtre, setFiltre] = useState<Filtre>('ratees')
   const [mots, setMots] = useState('')
   const numero = essai ?? essaiParDefaut(resultats)
@@ -147,6 +148,7 @@ export function EcranQuestions({ resultats, essai, question, aller }: Props) {
             key={`${numero}/${detail.donnees.id}`}
             groupe={resultats.nom}
             detail={detail.donnees}
+            suivre={() => suivre(numero, choisie)}
           />
         )}
       </Box>

@@ -38,3 +38,27 @@ La V4 ajoutera les actions : déposer un document, ajouter ou changer un modèle
 ## La limite connue d'avance
 
 La personne qui fera le test connaît déjà plusieurs de ces échecs. Le résultat sera donc un peu optimiste.
+
+## Le test de compréhension
+
+Écrit le 31 décembre 2026, après la construction des trois écrans et avant le test.
+
+La personne donne une cause pour chaque échec, parmi trois :
+
+| Cause | Règle qui décide de la bonne réponse |
+|---|---|
+| **Découpage** | Aucun passage ne contient la réponse et tout ce qu'il faut pour la comprendre |
+| **Recherche** | Avant la relecture, le bon passage est après la 10e place |
+| **Relecture** | Avant la relecture, il est dans les 5 premiers. Elle le fait descendre au moins deux fois plus bas |
+
+- Les autres échecs sont écartés, car deux causes peuvent se défendre.
+- Les 10 échecs sont tirés au sort : 3 de découpage, 3 de recherche et 4 de relecture. `q001` et `q087` sont exclus, car ils ont déjà été expliqués.
+- La règle utilise seulement les places enregistrées, jamais l'avis de l'agent.
+
+| Documents | Essai | Questions |
+|---|---|---|
+| Assurance habitation | 4 | `q090`, `q097`, `q099` |
+| PDF techniques | 36 | `p016`, `p036` |
+| Notices de médicaments | 45 | `r013`, `r032`, `r061`, `r087`, `r094` |
+
+**La limite :** l'interface marque un titre perdu en rouge sur le découpage. Ces 3 échecs sont donc faciles. Les 7 autres demandent de lire les places.

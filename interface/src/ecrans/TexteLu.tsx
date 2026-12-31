@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import { useEffect, useRef } from 'react'
 
 import type { Morceau } from '../api.ts'
 import { COULEURS } from '../theme.ts'
@@ -12,7 +13,7 @@ function Morceaux({ morceaux, titre = false }: { morceaux: Morceau[]; titre?: bo
     return sorte === 'texte' ? (
       <span key={i}>{propre}</span>
     ) : (
-      <Box key={i} component="mark" sx={{ bgcolor: FONDS[sorte], color: 'inherit' }}>
+      <Box key={i} component="mark" data-sorte={sorte} sx={{ bgcolor: FONDS[sorte], color: 'inherit' }}>
         {propre}
       </Box>
     )
@@ -21,8 +22,19 @@ function Morceaux({ morceaux, titre = false }: { morceaux: Morceau[]; titre?: bo
 
 /** Texte exact d'un passage. Jaune : la réponse. Bleu : ce qu'il faut pour la comprendre. */
 export function TexteLu({ morceaux }: { morceaux: Morceau[] }) {
+  const cadre = useRef<HTMLDivElement>(null)
+  // Dans un long passage, la réponse peut être plus bas : on y va tout de suite. Seul le
+  // cadre défile, pas la page
+  useEffect(() => {
+    const boite = cadre.current
+    const reponse = boite?.querySelector('mark[data-sorte="reponse"]')
+    if (!boite || !reponse) return
+    const ecart = reponse.getBoundingClientRect().top - boite.getBoundingClientRect().top
+    if (ecart > boite.clientHeight - 60) boite.scrollTop = ecart - boite.clientHeight / 3
+  }, [])
   return (
     <Box
+      ref={cadre}
       tabIndex={0}
       role="region"
       aria-label="Texte du passage"

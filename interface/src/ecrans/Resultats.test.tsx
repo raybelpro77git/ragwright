@@ -7,7 +7,7 @@ import { ecrirePart } from './phrases.ts'
 
 afterEach(cleanup)
 
-const vide = { etats: {}, reglages: [], date: '', raison: 'Raison' }
+const vide = { etats: {}, reglages: [], date: '', raison: 'Raison', schema_rag: { passages: 10, recherche: 'sens' as const, reranker: '', relus: 50, combine: false, lecture: 0, premiers: 0, constante: 60 } }
 const changements = [
   { essai: 1, base: null, details: ['Par titres'] },
   { essai: 2, base: 1, details: ['Relecture : Qwen'] },

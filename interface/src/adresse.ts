@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type Ecran = 'resultats' | 'questions'
+const ECRANS = ['resultats', 'questions', 'architecture'] as const
+export type Ecran = (typeof ECRANS)[number]
 
 /** Ce que la page montre. Tout est dans l'adresse : recharger ou revenir en arrière le garde. */
 export interface Endroit {
@@ -18,7 +19,7 @@ export function lireAdresse(ancre: string): Endroit {
     .map(decodeURIComponent)
   return {
     groupe,
-    ecran: ecran === 'questions' ? 'questions' : 'resultats',
+    ecran: ECRANS.find((nom) => nom === ecran) ?? 'resultats',
     essai: Number(essai) || null,
     question,
   }

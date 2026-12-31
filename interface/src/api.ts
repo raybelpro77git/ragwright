@@ -18,6 +18,18 @@ export interface Changement {
   details: string[]
 }
 
+/** Étapes du RAG. « lecture » : tokens lus autour d'un passage, ou 0. « constante » est ajoutée à chaque rang quand deux classements sont réunis. */
+export interface Schema {
+  passages: number
+  recherche: 'sens' | 'mots' | 'fusion'
+  reranker: string
+  relus: number
+  combine: boolean
+  lecture: number
+  premiers: number
+  constante: number
+}
+
 export interface Essai {
   numero: number
   date: string
@@ -25,6 +37,7 @@ export interface Essai {
   reglages: { etape: string; valeur: string }[]
   trouvees: Trouvees
   etats: Partial<Record<Etat, number>>
+  schema_rag: Schema
 }
 
 export interface Lancement {
@@ -100,10 +113,12 @@ export interface Question {
   limite: number
   lus: PassageLu[]
   non_lu: PassageLu | null
+  meilleur: number
   preuves: Preuve[]
   choisie: number
   explications: { lancement: string; origine: string; texte: string }[]
   pdf: boolean
+  documents: number
 }
 
 export interface PageMontree {

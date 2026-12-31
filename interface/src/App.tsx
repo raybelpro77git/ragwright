@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 
 import { useEndroit, type Ecran } from './adresse.ts'
 import { lireGroupes, lireResultats } from './api.ts'
+import { EcranArchitecture } from './ecrans/Architecture.tsx'
 import { EcranQuestions } from './ecrans/Questions.tsx'
 import { EcranResultats } from './ecrans/Resultats.tsx'
 import { COULEURS } from './theme.ts'
@@ -40,19 +41,18 @@ export function App() {
         <Typography sx={{ fontSize: 19, fontWeight: 700 }}>ragwright</Typography>
         <Tabs
           value={endroit.ecran}
-          onChange={(_, ecran: Ecran) => aller({ groupe: nom, ecran, essai: null, question: '' })}
+          onChange={(_, ecran: Ecran) => aller({ groupe: nom, ecran })}
           variant="scrollable"
           aria-label="Écrans"
           slotProps={{ indicator: { sx: { display: 'none' } } }}
           sx={{
             '& .MuiTab-root': { color: '#c9d3dd', minHeight: 56 },
             '& .MuiTab-root.Mui-selected': { bgcolor: COULEURS.jaune, color: COULEURS.encre },
-            '& .MuiTab-root.Mui-disabled': { color: '#8b98a5', opacity: 1, fontWeight: 400 },
           }}
         >
           <Tab value="resultats" label="Résultats" />
           <Tab value="questions" label="Questions" />
-          <Tab value="architecture" label="Architecture (bientôt)" disabled />
+          <Tab value="architecture" label="Architecture" />
         </Tabs>
         {groupes.length > 0 && (
           <Select
@@ -81,6 +81,16 @@ export function App() {
         )}
         {!erreur && resultats && endroit.ecran === 'questions' && (
           <EcranQuestions
+            key={nom}
+            resultats={resultats}
+            essai={endroit.essai}
+            question={endroit.question}
+            aller={(changement) => aller({ groupe: nom, ...changement })}
+            suivre={(essai, question) => aller({ groupe: nom, ecran: 'architecture', essai, question })}
+          />
+        )}
+        {!erreur && resultats && endroit.ecran === 'architecture' && (
+          <EcranArchitecture
             key={nom}
             resultats={resultats}
             essai={endroit.essai}
