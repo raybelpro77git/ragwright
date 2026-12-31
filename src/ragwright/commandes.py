@@ -67,9 +67,9 @@ from ragwright.essais.fichiers import (
     lire_questions,
 )
 from ragwright.essais.finale import (
-    FINANCE_CACHE,
     LANCEMENTS,
     Bilan,
+    cacher,
     comparer_concurrents,
 )
 from ragwright.essais.modele import REPERE, Configuration, Fiche, Objectif
@@ -509,13 +509,14 @@ def _afficher_fin(journal: Journal) -> None:
     )
 
 
-def commande_finale(_: argparse.Namespace) -> None:
-    """Compare les quatre concurrents sur les questions cachées."""
+def commande_finale(arguments: argparse.Namespace) -> None:
+    """Compare les concurrents sur les questions cachées."""
+    corpus = CORPUS[arguments.corpus]
     print("Lecture des documents...")
     atelier = ouvrir_atelier(
-        Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), FINANCE_CACHE
+        Path.cwd(), creer_tokeniseur(), creer_vectoriseur(), cacher(corpus)
     )
-    for resultat in comparer_concurrents(atelier):
+    for resultat in comparer_concurrents(atelier, corpus):
         if isinstance(resultat, Bilan):
             _afficher_bilan(resultat)
         else:
@@ -873,7 +874,13 @@ def creer_analyseur() -> argparse.ArgumentParser:
     agent.set_defaults(fonction=commande_agent)
 
     finale = commandes.add_parser(
-        "finale", help="comparer les quatre concurrents sur les questions cachées"
+        "finale", help="comparer les concurrents sur les questions cachées"
+    )
+    finale.add_argument(
+        "--corpus",
+        choices=sorted(set(CACHEES) & set(CORPUS)),
+        default="finance",
+        help="documents utilisés",
     )
     finale.set_defaults(fonction=commande_finale)
 

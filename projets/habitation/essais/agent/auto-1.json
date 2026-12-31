@@ -1,0 +1,672 @@
+{
+  "nom": "auto-1",
+  "mode": "auto",
+  "date": "2026-12-31T10:41:37.959951+01:00",
+  "depart": 1,
+  "tours": [
+    {
+      "essai_lu": 1,
+      "analyse": {
+        "explications": [
+          {
+            "question": "q001",
+            "origine": "découpage",
+            "explication": "La réponse courte « formule Optimale » forme un passage isolé de 36 tokens, avec très peu de contexte. La recherche le place 14e et le reranker 4e, derrière trois passages sur la responsabilité civile, les dommages corporels et un morceau de tableau, qui remplissent les 1 000 tokens."
+          },
+          {
+            "question": "q005",
+            "origine": "reranker",
+            "explication": "Le bon tableau (informatique) reste 3e. Devant lui, il y a le tableau presque identique du gros électroménager et une longue liste d'exclusions sur les pannes. Ces deux passages prennent 924 tokens, donc la ligne utile n'est pas lue."
+          },
+          {
+            "question": "q006",
+            "origine": "découpage",
+            "explication": "Le tableau avec « Services Experts » est lu en premier. La phrase « Vous êtes locataire ou propriétaire… » est dans un autre petit passage, et la légende « Inclus dans la formule » est à la fin du tableau, dans un autre morceau."
+          },
+          {
+            "question": "q087",
+            "origine": "découpage",
+            "explication": "Le passage lu en premier contient la liste des frais pris en charge. Il commence à un sous-titre et ne porte pas le titre « Événements climatiques ». On ne sait donc pas de quel événement il s'agit."
+          },
+          {
+            "question": "q089",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le bon passage 1er et le reranker l'a mis 14e. Il a préféré des passages qui parlent de fuites d'eau et un grand tableau, au lieu de la responsabilité civile envers les locataires."
+          },
+          {
+            "question": "q090",
+            "origine": "découpage",
+            "explication": "La liste des informations à donner est seule dans un passage de 55 tokens. La phrase qui présente la Garantie Assistance Habitation d'Urgence est dans un autre passage. Aucun passage ne réunit les deux."
+          },
+          {
+            "question": "q091",
+            "origine": "découpage",
+            "explication": "La phrase « au cours de votre vie privée » est dans la section « Les personnes pouvant être indemnisées », séparée du titre « Responsabilité civile de particulier » et des formules. Ce passage ne ressemble alors pas assez à la question (48e puis 19e)."
+          },
+          {
+            "question": "q093",
+            "origine": "reranker",
+            "explication": "La recherche plaçait « Sauvegarde de vos droits » 1er et le reranker l'a mis 8e. Il a préféré des passages sur la défense amiable et le recours après accident, qui ont les mêmes mots mais traitent d'une autre garantie."
+          },
+          {
+            "question": "q094",
+            "origine": "découpage",
+            "explication": "Le passage avec 4 575 000 euros commence à « Votre responsabilité ». Il est séparé du titre « Responsabilité civile de locataire ou de propriétaire » et de la mention des montants maximums. Il est aussi derrière un grand tableau de montants."
+          },
+          {
+            "question": "q097",
+            "origine": "découpage",
+            "explication": "Le passage sur les ovins est lu en premier. Le titre « Responsabilité civile de particulier » est dans la section d'avant, donc il manque."
+          },
+          {
+            "question": "q099",
+            "origine": "découpage",
+            "explication": "Le passage lu en premier donne les 145 km/h sous « CE QUI EXCLU ». Le titre « Événements climatiques » est resté dans une section précédente."
+          },
+          {
+            "question": "q100",
+            "origine": "reranker",
+            "explication": "La recherche plaçait la définition d'« Autrui » 3e et le reranker l'a mise 6e. Il a préféré des passages généraux sur la vie privée, les litiges et la définition de « Vous », qui ne disent pas qu'un frère est un tiers."
+          },
+          {
+            "question": "q103",
+            "origine": "découpage",
+            "explication": "La phrase d'annonce « dégâts d'eau… événements suivants » est dans un passage et la liste des fuites dans le suivant. La liste perd aussi le titre de l'intervention du plombier."
+          },
+          {
+            "question": "q104",
+            "origine": "découpage",
+            "explication": "Le titre « Le Pack Piscine et Spa » est au début d'une longue section. L'exclusion du matériel d'éclairage est dans la suite de la section, coupée, sans ce titre."
+          }
+        ],
+        "lectures_suspectes": [
+          "Tableau des formules (suite avec les packs et extensions) : des libellés sont mélangés ou fusionnés (« Pack Jardin Pack Loisirs », « Responsabilité civile de l'enfant à » séparé de « l'étranger »), et presque aucune case n'est cochée.",
+          "Tableau des montants maximums des garanties : des phrases sont coupées entre plusieurs lignes et colonnes (« À concurrence des plafonds | » » puis « de capitaux prévus… »).",
+          "Titres du document : presque tous sont au même niveau (« # »), même les sous-parties comme « Pour les formules Confort et Optimale ». La hiérarchie des sections semble perdue. Un numéro de téléphone est aussi lu comme un titre."
+        ],
+        "proposition": {
+          "probleme": "La plupart des échecs viennent d'un titre ou d'une phrase d'annonce séparés de la réponse. La stratégie « titres » coupe à chaque titre, et les sections sont très courtes (médiane 101 tokens).",
+          "reglages": {
+            "strategie": "recursif",
+            "taille": 512,
+            "contexte": "nom",
+            "tableaux": "entetes_repetes",
+            "recherche": "sens",
+            "racines": false,
+            "reranker": "qwen",
+            "combine": false
+          },
+          "raison": "La stratégie « recursif » peut réunir des petites sections voisines dans un même passage. Le titre, l'annonce et la réponse restent alors plus souvent ensemble. Ajouter les titres devant les passages aiderait peu, car la hiérarchie des titres semble presque plate. Je change un seul réglage pour mesurer son effet.",
+          "effet_attendu": "Des gains sur les questions où le titre ou l'annonce manque (q090, q091, q097, q103, par exemple). Risques : des passages plus longs et mélangés, donc moins de passages lus et un classement moins précis. Certaines questions trouvées aujourd'hui peuvent être perdues. Les erreurs du reranker resteront à traiter ensuite.",
+          "sens": "hausse",
+          "trouvees_attendues": 19
+        },
+        "raison_arret": null
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 38049,
+          "tokens_ecrits": 4250,
+          "secondes": 28.2,
+          "cout_api": 0.1980552
+        }
+      ],
+      "remarque": "",
+      "essai": 2,
+      "trouvees": 10
+    },
+    {
+      "essai_lu": 2,
+      "analyse": {
+        "explications": [
+          {
+            "question": "q005",
+            "origine": "découpage",
+            "explication": "Le tableau sur l'équipement informatique est séparé du titre « Evènements affectant les équipements informatiques ». Le reranker l'a aussi fait passer derrière les exclusions de panne et le tableau voisin de l'électroménager, très proche."
+          },
+          {
+            "question": "q006",
+            "origine": "découpage",
+            "explication": "Le tableau qui contient « Services Experts » est lu, mais sa légende est dans le passage suivant. La phrase « Vous êtes locataire ou propriétaire » forme un petit passage à part."
+          },
+          {
+            "question": "q007",
+            "origine": "découpage",
+            "explication": "Le barème est coupé juste après sa phrase d'annonce. Le titre « Les honoraires de votre avocat » finit un passage et le tableau en commence un autre. Le tableau seul passe aussi au 4e rang."
+          },
+          {
+            "question": "q008",
+            "origine": "découpage",
+            "explication": "Le tableau INVESTISSEUR et sa légende sont lus. Il manque la phrase « Vous êtes propriétaire d'un bien que vous donnez en location », restée dans un autre passage."
+          },
+          {
+            "question": "q009",
+            "origine": "découpage",
+            "explication": "Le bon tableau est lu, mais son titre « Pour les garanties autres que la garantie Dommages électriques » termine le passage précédent."
+          },
+          {
+            "question": "q010",
+            "origine": "découpage",
+            "explication": "Le tableau INVESTISSEUR est lu en premier. La phrase qui dit qu'il concerne un bien donné en location en est séparée."
+          },
+          {
+            "question": "q011",
+            "origine": "découpage",
+            "explication": "Le barème est séparé du titre et de l'annonce sur les honoraires d'avocat. Sans eux, des passages généraux sur la défense et les frais passent devant."
+          },
+          {
+            "question": "q012",
+            "origine": "découpage",
+            "explication": "Le barème est lu au 2e rang, mais le titre et la phrase d'annonce des plafonds sont à la fin du passage précédent."
+          },
+          {
+            "question": "q014",
+            "origine": "découpage",
+            "explication": "Le tableau des événements n'a pas le titre « L'assistance d'urgence ». Le reranker lui préfère des textes qui décrivent le transfert chez un proche, sans la liste des événements."
+          },
+          {
+            "question": "q086",
+            "origine": "découpage",
+            "explication": "La définition est au début du premier passage lu, mais le terme « Supports informatiques d'information » est resté dans le passage d'avant."
+          },
+          {
+            "question": "q088",
+            "origine": "découpage",
+            "explication": "Le délai de trente ans est lu en premier, mais le titre « Article L114-1 du Code des assurances » est dans le passage précédent."
+          },
+          {
+            "question": "q089",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le passage complet au 1er rang et le reranker l'a mis au 9e. Ce passage long commence par les dommages corporels. Des tableaux de plafonds et des textes sur les fuites d'eau passent devant."
+          },
+          {
+            "question": "q090",
+            "origine": "découpage",
+            "explication": "La liste à indiquer est lue avec « Besoin d'assistance ? ». Il manque la phrase qui nomme la Garantie Assistance Habitation d'Urgence, placée dans un autre passage."
+          },
+          {
+            "question": "q091",
+            "origine": "découpage",
+            "explication": "La coupure tombe juste après « Ce qui est garanti ». La réponse perd son titre et son annonce, et se retrouve au 51e rang, au milieu d'un texte sur les animaux et les enfants."
+          },
+          {
+            "question": "q093",
+            "origine": "découpage",
+            "explication": "La réponse est à la fin d'un long passage qui parle surtout de plafonds et d'exclusions. Placé 3e, il est coupé avant « Sauvegarde de vos droits »."
+          },
+          {
+            "question": "q094",
+            "origine": "découpage",
+            "explication": "Les montants sont lus, mais le titre « Responsabilité civile de locataire ou de propriétaire » est resté dans un passage précédent."
+          },
+          {
+            "question": "q095",
+            "origine": "découpage",
+            "explication": "La réponse est à la toute fin du 2e passage, qui dépasse la limite de 1 000 tokens. Le passage voisin sur les prêts travaux, très proche, est placé devant."
+          },
+          {
+            "question": "q097",
+            "origine": "découpage",
+            "explication": "La réponse et les phrases d'annonce sont lues en premier. Seul le titre « Responsabilité civile de particulier » manque, resté dans le passage d'avant."
+          },
+          {
+            "question": "q099",
+            "origine": "découpage",
+            "explication": "L'exclusion sur les cyclones est lue avec « CE QUI EXCLU », mais le titre « Événements climatiques » est dans un autre passage."
+          },
+          {
+            "question": "q104",
+            "origine": "découpage",
+            "explication": "La liste d'exclusions commence sans « Le Pack Piscine et Spa » ni « CE QUI EXCLU ». Isolée, elle descend au 4e rang, derrière les garanties de la piscine."
+          }
+        ],
+        "lectures_suspectes": [
+          "Tableau de l'assistance d'urgence (q014) : les points par formule sont détachés des lignes, dans un second tableau sans nom de prestation.",
+          "Tableau des montants d'indemnisation (q089, q094) : la cellule « À concurrence des plafonds de capitaux… » est éclatée sur plusieurs lignes, avec un « » » isolé.",
+          "Tableau des formules Initiale, Confort, Optimale (q006) : les colonnes Initiale et Confort sont fusionnées (« ■ ■ »), et du texte déborde d'une cellule à l'autre (« informatique valeur) »)."
+        ],
+        "proposition": {
+          "probleme": "La réponse est souvent séparée de son titre. C'est le cas avec « recursif » (10 trouvées), qui coupe au milieu des sections. L'essai 0, avec « titres » (16 trouvées), est un bien meilleur point de départ.",
+          "reglages": {
+            "strategie": "titres",
+            "taille": 512,
+            "contexte": "nom_et_titres",
+            "tableaux": "entetes_repetes",
+            "recherche": "sens",
+            "racines": false,
+            "reranker": "qwen",
+            "combine": false
+          },
+          "raison": "Je repars de l'essai 0 et je change seulement le contexte. Écrire les titres devant chaque passage garde le titre avec la réponse, même après une coupure. Cela aide aussi la recherche et le reranker à reconnaître le sujet d'un tableau ou d'une liste.",
+          "effet_attendu": "Des gains possibles là où un titre manque, par exemple q097, q099 ou q104. Peu d'effet si la phrase d'annonce manque. La hiérarchie des titres semble presque plate, donc le gain peut rester limité. Des titres génériques comme « CE QUI EXCLU » aident peu. Les préfixes prennent aussi des tokens, ce qui peut faire perdre une ou deux questions lues en limite.",
+          "sens": "hausse",
+          "trouvees_attendues": 18
+        },
+        "raison_arret": null
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 56243,
+          "tokens_ecrits": 4717,
+          "secondes": 29.0,
+          "cout_api": 0.26201929999999996
+        }
+      ],
+      "remarque": "",
+      "essai": 3,
+      "trouvees": 17
+    },
+    {
+      "essai_lu": 3,
+      "analyse": {
+        "explications": [
+          {
+            "question": "q001",
+            "origine": "recherche",
+            "explication": "La courte section « Les dommages corporels des assurés » n'était que 13e pour la recherche. Le reranker l'a montée à la 5e place, mais la définition, un morceau de tableau et deux longs passages de responsabilité civile remplissent les 1 000 tokens avant elle."
+          },
+          {
+            "question": "q005",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le tableau informatique 2e, le reranker l'a mis 6e. Il préfère des passages proches sur la réparation et les pannes de l'électroménager, alors que la question parle d'un ordinateur."
+          },
+          {
+            "question": "q006",
+            "origine": "découpage",
+            "explication": "La ligne « Services Experts » est lue en premier. Mais la légende « ■ Inclus dans la formule » et la phrase sur le locataire ou propriétaire sont dans d'autres passages."
+          },
+          {
+            "question": "q087",
+            "origine": "découpage",
+            "explication": "La liste des frais pris en charge est lue en 2e place. Elle est rangée sous « Pour les formules Confort et Optimale », et le titre « Événements climatiques » n'y est pas."
+          },
+          {
+            "question": "q089",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le bon passage 1er, le reranker l'a mis 16e. Il préfère des passages sur les dégâts des eaux aux biens assurés, et non sur la responsabilité envers le locataire."
+          },
+          {
+            "question": "q090",
+            "origine": "découpage",
+            "explication": "La liste « Veuillez Nous indiquer » est lue, mais seule dans un petit passage. La présentation de la Garantie Assistance Habitation d'Urgence est dans un autre passage, et la liste ne dit pas de quel contrat elle parle."
+          },
+          {
+            "question": "q091",
+            "origine": "découpage",
+            "explication": "La phrase sur la vie privée est rangée sous « Les personnes pouvant être indemnisées », loin du titre et des formules, qui sont dans un autre passage. Le bon passage est alors mal reconnu : 47e pour la recherche, 20e après le reranker."
+          },
+          {
+            "question": "q093",
+            "origine": "reranker",
+            "explication": "La recherche plaçait « Sauvegarde de vos droits » 1er, le reranker l'a mis 10e. Il préfère des passages sur la défense amiable de vos propres litiges et sur les dommages à autrui."
+          },
+          {
+            "question": "q094",
+            "origine": "découpage",
+            "explication": "Le montant de 4 575 000 euros est lu en 3e place sous « Votre responsabilité ». Les titres « Responsabilité civile de locataire ou de propriétaire » et « Montants maximums de garantie » en sont séparés."
+          },
+          {
+            "question": "q097",
+            "origine": "question",
+            "explication": "Le premier passage lu donne la limite de 5 et parle de la responsabilité civile de particulier, de la vie privée et des animaux domestiques. Il répond déjà à la question, même s'il n'a pas le titre de la section."
+          },
+          {
+            "question": "q099",
+            "origine": "découpage",
+            "explication": "La phrase sur les 145 km/h et « CE QUI EXCLU » sont lus en 1re place. Le titre « Événements climatiques » manque, car un sous-titre sur les formules a ouvert une autre section."
+          },
+          {
+            "question": "q100",
+            "origine": "reranker",
+            "explication": "La recherche plaçait la définition d'« Autrui » 3e, le reranker l'a mise 10e. Il préfère des passages vagues sur les ayants droit, la vie privée ou les exclusions familiales."
+          },
+          {
+            "question": "q103",
+            "origine": "découpage",
+            "explication": "La liste des fuites, avec le groupe de sécurité, est lue en 1re place. La phrase d'annonce et l'intervention du plombier sont dans un autre passage, car « · Fuites » est traité comme un titre."
+          }
+        ],
+        "lectures_suspectes": [
+          "Tableau des formules (Introduction), seconde partie : de nombreuses cases sont vides pour les packs et les extensions, des libellés sont fusionnés ou coupés (« Pack Jardin Pack Loisirs », « vous êtes | couvert »). Des symboles semblent perdus.",
+          "Tableau « Montants maximums des garanties » : le texte d'une cellule est réparti sur les lignes Événements climatiques, Dégâts des eaux et Vol, avec un « » » isolé.",
+          "Hiérarchie des titres : elle est presque plate. « Pour les formules Confort et Optimale » ou « · Fuites » coupent la section parente, et la phrase « Une franchise par sinistre sera déduite… » est prise pour un titre."
+        ],
+        "proposition": {
+          "probleme": "Le reranker qwen, qui décide seul, fait descendre des passages que la recherche plaçait très bien (q005, q089, q093, q100).",
+          "reglages": {
+            "strategie": "titres",
+            "taille": 512,
+            "contexte": "nom_et_titres",
+            "tableaux": "entetes_repetes",
+            "recherche": "sens",
+            "racines": false,
+            "reranker": "qwen",
+            "combine": true
+          },
+          "raison": "Réunir l'ordre de la recherche et celui du reranker garde en tête les passages bien classés par l'un des deux. Je pars de l'essai 2, le meilleur, et je change un seul réglage pour mesurer son effet.",
+          "effet_attendu": "Gains probables sur q089, q093, q100 et peut-être q005. Risque : perdre des questions où le reranker remontait un passage que la recherche classait loin, comme q001 ou certaines questions trouvées aujourd'hui. Les passages séparés de leur titre ou de leur annonce ne seront pas réparés.",
+          "sens": "hausse",
+          "trouvees_attendues": 19
+        },
+        "raison_arret": null
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 37254,
+          "tokens_ecrits": 4308,
+          "secondes": 27.8,
+          "cout_api": 0.180125
+        }
+      ],
+      "remarque": "",
+      "essai": 4,
+      "trouvees": 20
+    },
+    {
+      "essai_lu": 4,
+      "analyse": {
+        "explications": [
+          {
+            "question": "q001",
+            "origine": "recherche",
+            "explication": "La phrase « formule Optimale » forme un passage de 36 tokens, classé 13e par la recherche et 5e au final. Devant lui, des passages sur la responsabilité civile, la définition du dommage corporel et le détail de la garantie, sans la formule, remplissent les 1 000 tokens."
+          },
+          {
+            "question": "q006",
+            "origine": "découpage",
+            "explication": "Le passage 1 contient la ligne « Services Experts » et les noms des formules. Le tableau est coupé : la note « Inclus dans la formule » est dans l'autre morceau, et la phrase sur le locataire ou propriétaire manque aussi."
+          },
+          {
+            "question": "q087",
+            "origine": "découpage",
+            "explication": "Le passage 1 donne la liste « Sont également pris en charge ». Le titre « Événements climatiques » est resté dans une autre section (passage 4). Rien ne dit donc à quelle garantie la liste appartient."
+          },
+          {
+            "question": "q089",
+            "origine": "reranker",
+            "explication": "La recherche classait le bon passage 1er, mais qwen l'a mis 16e. La combinaison le place 4e, après 916 tokens, et il est presque entièrement coupé. Le passage sur les dégâts d'eau aux biens assurés, proche par les mots, passe devant."
+          },
+          {
+            "question": "q090",
+            "origine": "découpage",
+            "explication": "La liste « Veuillez Nous indiquer » est un petit passage isolé, séparé de la phrase qui présente la garantie (passage 1) et de « Besoin d'assistance ? ». Seule, elle ne parle pas assez d'assistance habitation et finit 8e."
+          },
+          {
+            "question": "q091",
+            "origine": "découpage",
+            "explication": "La phrase « au cours de votre vie privée » est dans la section « Les personnes pouvant être indemnisées », séparée du titre et de la condition de formule (passage 2). Sans ce contexte, elle n'est classée que 35e."
+          },
+          {
+            "question": "q094",
+            "origine": "découpage",
+            "explication": "Le passage 1 donne le montant de 4 575 000 euros. Le titre « Responsabilité civile de locataire ou de propriétaire » et « Montants maximums de garantie par sinistre » sont restés avant la coupure."
+          },
+          {
+            "question": "q097",
+            "origine": "découpage",
+            "explication": "Le passage 1 contient la limite de 5 et la phrase d'annonce. Le titre « Responsabilité civile de particulier » est dans une section précédente. Le passage cite pourtant cette garantie dans la définition d'« Autrui », donc l'échec est très strict."
+          },
+          {
+            "question": "q099",
+            "origine": "découpage",
+            "explication": "Le passage 1 contient le seuil de 145 km/h et « CE QUI EXCLU ». Le titre « Événements climatiques » est dans une autre section, que les titres du préfixe ne reprennent pas."
+          },
+          {
+            "question": "q103",
+            "origine": "découpage",
+            "explication": "La liste des fuites (passage 1) est séparée de l'annonce sur le plombier et les dégâts d'eau (passage 2). Les deux sont lus, mais aucun ne contient tout."
+          }
+        ],
+        "lectures_suspectes": [
+          "Tableau des formules (Introduction) : des lignes semblent mélangées, par exemple « Pack Jardin Pack Loisirs », « Ânes, poneys ou chevaux Pack Piscine et Spa » ou « informatique valeur » coupé entre deux cellules.",
+          "Tableau des formules : les colonnes Initiale et Confort sont réunies dans une seule cellule (« ■ ■ », « option ■ »).",
+          "Assistance d'urgence : le texte sur le plombier est rangé sous le titre « Soutien psychologique ». L'ordre de lecture des titres semble faux sur cette page."
+        ],
+        "proposition": {
+          "probleme": "Dans la plupart des échecs, le titre ou la phrase d'annonce est dans une section voisine de la réponse. La stratégie « titres » les sépare toujours, et la hiérarchie presque plate des titres ne les remet pas dans le préfixe.",
+          "reglages": {
+            "strategie": "recursif",
+            "taille": 256,
+            "contexte": "nom_et_titres",
+            "tableaux": "entetes_repetes",
+            "recherche": "sens",
+            "racines": false,
+            "reranker": "qwen",
+            "combine": true
+          },
+          "raison": "« recursif » peut réunir des petites sections voisines. À 256 tokens, les passages restent assez courts pour en lire au moins trois ou quatre et pour ne pas trop mélanger les sujets. L'essai 1 à 512 tokens était mauvais, peut-être à cause de passages trop longs. Il n'avait ni les titres ni la combinaison.",
+          "effet_attendu": "Gains possibles sur q087, q090, q094, q099 et q103, si le titre ou l'annonce rejoint la réponse. Risques : les grands tableaux seront plus coupés (q006 ne sera pas réparé), et une coupure peut tomber au mauvais endroit. Certaines questions trouvées aujourd'hui peuvent être perdues. Le résultat est incertain.",
+          "sens": "hausse",
+          "trouvees_attendues": 21
+        },
+        "raison_arret": null
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 29086,
+          "tokens_ecrits": 4501,
+          "secondes": 31.1,
+          "cout_api": 0.14858480000000002
+        }
+      ],
+      "remarque": "",
+      "essai": 5,
+      "trouvees": 14
+    },
+    {
+      "essai_lu": 5,
+      "analyse": {
+        "explications": [
+          {
+            "question": "q001",
+            "origine": "recherche",
+            "explication": "Le passage utile réunit « Les dommages corporels des assurés » et la condition « formule Optimale », mais il est à la place 69. Il commence par des frais de reconstruction. La question parle de locataire et de responsabilité, ce qui attire les passages de Responsabilité civile."
+          },
+          {
+            "question": "q005",
+            "origine": "découpage",
+            "explication": "Le tableau « Enlèvement de l'Equipement » est séparé du titre « Evènements affectant les équipements informatiques ». La recherche le classait premier, le reranker l'a mis 16e et il finit 8e, derrière des passages sur l'électroménager."
+          },
+          {
+            "question": "q006",
+            "origine": "découpage",
+            "explication": "Le grand tableau des formules est coupé. La ligne « Services Experts » est lue en tête, mais sans le titre « Vous êtes locataire ou propriétaire… » ni la légende « ■ Inclus dans la formule »."
+          },
+          {
+            "question": "q007",
+            "origine": "découpage",
+            "explication": "La ligne « Tribunal correctionnel 750 € » est lue à la place 2 avec son en-tête. La phrase d'annonce « Ses honoraires seront pris en charge dans la limite des plafonds suivants » est restée dans le passage précédent."
+          },
+          {
+            "question": "q008",
+            "origine": "découpage",
+            "explication": "Le tableau INVESTISSEUR est lu à la place 2 avec la ligne Incendie. La légende « ■ Inclus dans la formule » est partie dans le passage suivant du tableau."
+          },
+          {
+            "question": "q010",
+            "origine": "découpage",
+            "explication": "Le tableau INVESTISSEUR est lu en tête avec la ligne Attentats. La légende « ■ Inclus dans la formule », qui donne le sens du symbole, est dans un autre passage."
+          },
+          {
+            "question": "q011",
+            "origine": "découpage",
+            "explication": "La ligne « Transaction amiable… 500 € » est lue en tête avec l'en-tête « Hors juridictions françaises ». La phrase d'annonce des plafonds est dans un autre passage."
+          },
+          {
+            "question": "q012",
+            "origine": "découpage",
+            "explication": "La ligne « Référé… 450 € » est lue en tête avec son en-tête. La phrase « Ses honoraires seront pris en charge… » est seulement dans le passage de la place 3."
+          },
+          {
+            "question": "q087",
+            "origine": "découpage",
+            "explication": "La liste « Sont également pris en charge » est lue à la place 2. Elle a été séparée de la section « Événements climatiques » et porte le titre « Pour les formules Confort et Optimale », ce qui est trompeur."
+          },
+          {
+            "question": "q089",
+            "origine": "découpage",
+            "explication": "La liste avec « à vos locataires » est coupée avant sa condition « à condition que ces dommages… », qui est lue à la place 1. Le passage avec la réponse est 11e, car le reranker l'a mis 27e."
+          },
+          {
+            "question": "q090",
+            "origine": "découpage",
+            "explication": "La liste « Veuillez Nous indiquer » est loin de la phrase qui présente la Garantie Assistance Habitation d'Urgence. Elle est noyée après des numéros sur les violences conjugales et finit 9e."
+          },
+          {
+            "question": "q091",
+            "origine": "découpage",
+            "explication": "La phrase « au cours de votre vie privée » est séparée de la condition « formule Initiale, Confort ou Optimale », lue à la place 4. Le passage avec la réponse est juste hors budget, à la place 6."
+          },
+          {
+            "question": "q094",
+            "origine": "découpage",
+            "explication": "Le montant de 4 575 000 € est lu à la place 4. La mention « MONTANTS MAXIMUMS DE GARANTIE PAR SINISTRE » et le titre de la Responsabilité civile de locataire sont restés dans les passages d'avant."
+          },
+          {
+            "question": "q097",
+            "origine": "découpage",
+            "explication": "La limite de 5 ovins, bovins et caprins est lue en tête. La phrase sur la Responsabilité civile « au cours de votre vie privée » et le titre de la section sont dans un passage précédent."
+          },
+          {
+            "question": "q099",
+            "origine": "découpage",
+            "explication": "Le seuil de 145 km/h est lu en tête. Le titre « CE QUI EXCLU » est resté à la fin du passage précédent et « Événements climatiques » est absent. Sans eux, on ne sait pas qu'il s'agit d'une exclusion."
+          },
+          {
+            "question": "q103",
+            "origine": "découpage",
+            "explication": "La liste avec le groupe de sécurité est lue en tête. L'annonce « Intervention d'un plombier… » et la phrase « Défaillance… » sont dans le passage de la place 2."
+          }
+        ],
+        "lectures_suspectes": [
+          "Tableau des formules (locataire ou propriétaire occupant) : la colonne « INITIALE CONFORT » réunit deux formules, avec des « ■ ■ » dans une même cellule. La ligne « Valeur à neuf étendue » a son texte coupé entre deux cellules.",
+          "Tableau « Pour quelle formule ? » de l'assistance d'urgence : les points « ● » sont séparés des noms des services, et l'en-tête est découpé en « Pour | quelle | formule ? »."
+        ],
+        "proposition": {
+          "probleme": "La recherche par le sens place trop loin certains passages utiles, qui contiennent pourtant les mots de la question ou du contexte attendu. C'est un problème secondaire : la cause principale reste le découpage, que les réglages essayés ne réparent pas assez.",
+          "reglages": {
+            "strategie": "titres",
+            "taille": 512,
+            "contexte": "nom_et_titres",
+            "tableaux": "entetes_repetes",
+            "recherche": "fusion",
+            "racines": true,
+            "reranker": "qwen",
+            "combine": true
+          },
+          "raison": "Je repars de l'essai 3, le meilleur avec 20 questions. L'essai 4 montre que « recursif » à 256 tokens sépare trop souvent la réponse de son annonce. Je garde donc le découpage par titres et j'ajoute la comparaison des mots exacts, qui n'a pas encore été testée.",
+          "effet_attendu": "Gains possibles sur des questions aux termes précis, comme q001, q090, q097 ou q103. Les passages coupés de leur contexte ne seront pas réparés, donc 23 questions semblent peu probables. Des questions posées avec des mots différents du document peuvent être perdues.",
+          "sens": "hausse",
+          "trouvees_attendues": 21
+        },
+        "raison_arret": null
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 42608,
+          "tokens_ecrits": 4234,
+          "secondes": 26.8,
+          "cout_api": 0.20130680000000004
+        }
+      ],
+      "remarque": "",
+      "essai": 6,
+      "trouvees": 19
+    },
+    {
+      "essai_lu": 4,
+      "analyse": {
+        "explications": [
+          {
+            "question": "q001",
+            "origine": "recherche",
+            "explication": "La phrase qui réserve la garantie à la formule Optimale est dans un passage très court que la recherche classe 13e. Il finit 5e, juste après la limite, car des passages plus longs sur les dommages corporels ou les tableaux de formules prennent les 1 000 tokens."
+          },
+          {
+            "question": "q006",
+            "origine": "découpage",
+            "explication": "Le premier passage montre la ligne « Services Experts » avec ses colonnes. La phrase « locataire ou propriétaire » et la légende « Inclus dans la formule » n'y sont pas, car le grand tableau est séparé de ce qui l'entoure."
+          },
+          {
+            "question": "q087",
+            "origine": "découpage",
+            "explication": "La liste des prises en charge est lue en premier, mais sous le seul titre « Pour les formules Confort et Optimale ». Le titre « Événements climatiques » est resté dans une autre section, donc on ne sait pas de quelle garantie il s'agit."
+          },
+          {
+            "question": "q089",
+            "origine": "reranker",
+            "explication": "La recherche plaçait le bon passage 1er et le reranker l'a mis 16e. La combinaison le laisse 4e, derrière le passage sur les dégâts des eaux aux biens assurés, une fiche sinistre et un tableau, et la limite de 1 000 tokens le coupe."
+          },
+          {
+            "question": "q090",
+            "origine": "découpage",
+            "explication": "La liste « Veuillez Nous indiquer » forme un petit passage isolé, sans rien qui dise qu'il s'agit de la Garantie Assistance Habitation d'Urgence. Il finit 8e, derrière l'introduction de la convention et des passages de numéros d'appel."
+          },
+          {
+            "question": "q091",
+            "origine": "découpage",
+            "explication": "La réponse est sous le titre « Les personnes pouvant être indemnisées », séparée du titre « Responsabilité civile de particulier » et de la condition de formule. Le passage qui les contient est lu 2e sans la réponse, et celui de la réponse tombe à la 35e place."
+          },
+          {
+            "question": "q094",
+            "origine": "découpage",
+            "explication": "Le montant de 4 575 000 euros est lu en premier, sous « Votre responsabilité ». Le titre « Responsabilité civile de locataire ou de propriétaire » et la mention « Montants maximums de garantie » sont restés dans les sections précédentes."
+          },
+          {
+            "question": "q097",
+            "origine": "question",
+            "explication": "Le premier passage lu répond déjà : il cite la Responsabilité civile de particulier, la garantie, la liste des animaux et la limite de 5. Il est refusé seulement parce que le titre de la section n'est pas devant lui."
+          },
+          {
+            "question": "q099",
+            "origine": "question",
+            "explication": "Le premier passage lu contient la phrase complète avec 145 km/h sur dix minutes et le renvoi aux Catastrophes Naturelles. Elle se comprend seule, même sans le titre « Événements climatiques »."
+          },
+          {
+            "question": "q103",
+            "origine": "lecture",
+            "explication": "La puce du groupe de sécurité est lue en premier, sans l'annonce de l'intervention du plombier. Le texte du plombier apparaît sous le titre « Soutien psychologique » : l'ordre ou les titres de la page semblent mélangés, ce qui sépare la liste de son annonce."
+          }
+        ],
+        "lectures_suspectes": [
+          "Tableau des formules (section « Introduction ») : colonnes « INITIALE CONFORT » réunies, cellules mélangées (« informatique valeur »), et lignes de packs et d'extensions sans leurs marques.",
+          "Convention d'assistance, « L'assistance d'urgence » : le texte sur l'intervention du plombier est rangé sous « Soutien psychologique ».",
+          "Hiérarchie des titres presque plate : « Pour les formules Confort et Optimale », « Votre responsabilité » ou « Les personnes pouvant être indemnisées » ne sont pas rattachés à leur garantie."
+        ],
+        "proposition": null,
+        "raison_arret": "Les 5 essais sont faits. L'essai 3 est gardé avec 20 questions sur 30 à 1 000 tokens, sous l'objectif de 23.\n\nCe qui limite encore ce réglage :\n1. La cause principale est la séparation entre la réponse et son titre, son annonce ou sa légende (q006, q087, q090, q091, q094, et aussi q097 et q099). La hiérarchie des titres est presque plate, donc ajouter les titres devant les passages ne rattache pas une sous-section à sa garantie. Le découpage « recursif » essayé n'a pas réglé le problème.\n2. La lecture du PDF semble fautive à certains endroits (tableau des formules, convention d'assistance, q103). Aucun réglage de la liste ne la corrige.\n3. Le classement reste parfois en cause : le reranker fait descendre un bon passage (q089) et la recherche en classe un autre trop loin (q001).\n4. Pour q097 et q099, un passage lu répond déjà à la question. La règle d'acceptation est peut-être trop stricte : à vérifier à la main.\n\nPistes hors des réglages actuels : reconstruire la hiérarchie des titres à la lecture, puis corriger la lecture des tableaux et des pages signalées.\n\nLes écarts de une ou deux questions entre les essais 3 et 5 peuvent venir du hasard."
+      },
+      "appels": [
+        {
+          "modele": "claude-haiku-5-5, claude-sonnet-5-6",
+          "tokens_lus": 29996,
+          "tokens_ecrits": 4202,
+          "secondes": 26.7,
+          "cout_api": 0.1493239
+        }
+      ],
+      "remarque": "",
+      "essai": null,
+      "trouvees": null
+    }
+  ],
+  "arret": "5 essais faits",
+  "essai_choisi": 4,
+  "configuration": {
+    "strategie": "titres",
+    "taille": 512,
+    "contexte": "nom_et_titres",
+    "tableaux": "entetes_repetes",
+    "recherche": "sens",
+    "racines": false,
+    "reranker": "qwen",
+    "combine": true,
+    "consigne": ""
+  },
+  "consigne": "776151a1bf2e41b5"
+}

@@ -1,4 +1,6 @@
 import json
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +12,7 @@ from ragwright.essais.finale import (
     Bilan,
     Duel,
     decider,
+    decider_projet,
     enregistrer_bilan,
     lire_choix,
 )
@@ -72,3 +75,23 @@ def test_le_premier_resultat_n_est_jamais_remplace(tmp_path):
     enregistrer_bilan(Bilan(scores=[], duels=[], verdict="corrigé"), tmp_path)
     assert "premier" in (tmp_path / FICHIER_COMPARAISON).read_text(encoding="utf-8")
     assert "corrigé" in (tmp_path / FICHIER_CORRIGE).read_text(encoding="utf-8")
+
+
+def test_un_projet_compare_seulement_la_recette_et_l_agent(tmp_path):
+    projet = replace(FINANCE, nom="habitation", essais=Path("projets/h/essais"))
+    dossier = tmp_path / projet.essais / "agent"
+    dossier.mkdir(parents=True)
+    reglages = RECETTE.model_dump(mode="json") | {"taille": 1024}
+    (dossier / "auto-1.json").write_text(json.dumps({"configuration": reglages}))
+    choix = lire_choix(tmp_path, projet)
+    assert [(nom, c.taille) for nom, c in choix.items()] == [
+        ("recette fixe", 512),
+        ("agent 1", 1024),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("part", "debut"), [(0.9, "L'agent"), (0.5, "Pas de"), (0.1, "La recette")]
+)
+def test_decision_sur_un_projet(part, debut):
+    assert decider_projet([opposer("recette fixe", part)]).startswith(debut)
