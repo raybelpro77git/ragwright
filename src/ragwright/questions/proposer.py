@@ -59,7 +59,7 @@ def _trouver_bloc(document: Document, position: int) -> int:
     )
 
 
-def _lire_lignes(document: Document, bloc: Bloc) -> list[Zone]:
+def lire_lignes(document: Document, bloc: Bloc) -> list[Zone]:
     """Donne la zone de chaque ligne d'un bloc, sans les espaces du début."""
     lignes = []
     debut = bloc.debut
@@ -70,7 +70,7 @@ def _lire_lignes(document: Document, bloc: Bloc) -> list[Zone]:
     return lignes
 
 
-def _lire_phrases(document: Document, bloc: Bloc) -> list[Zone]:
+def lire_phrases(document: Document, bloc: Bloc) -> list[Zone]:
     """Donne la zone de chaque phrase d'un paragraphe."""
     texte = document.texte[bloc.debut : bloc.fin]
     coupes = [(m.start(), m.end()) for m in MOTIF_ENTRE_PHRASES.finditer(texte)]
@@ -108,9 +108,9 @@ def etendre_reponse(document: Document, position: int) -> Zone:
         return Zone(bloc.debut, bloc.fin)
 
     if bloc.sorte is SorteBloc.PARAGRAPHE:
-        zones = _lire_phrases(document, bloc)
+        zones = lire_phrases(document, bloc)
     else:
-        zones = _lire_lignes(document, bloc)
+        zones = lire_lignes(document, bloc)
     return zones[_choisir(zones, position)]
 
 
@@ -122,7 +122,7 @@ def _trouver_lignes_parentes(
     Dans un tableau, c'est le dernier titre intermédiaire (« Affections
     cardiaques »). Dans une liste, ce sont les éléments moins décalés.
     """
-    lignes = _lire_lignes(document, bloc)
+    lignes = lire_lignes(document, bloc)
     precedentes = lignes[: _choisir(lignes, reponse.debut)]
 
     if bloc.sorte is SorteBloc.TABLEAU:

@@ -1,0 +1,49 @@
+# Aider à créer les questions d'un nouveau document
+
+Écrit le 30 décembre 2026, avant le premier appel du LLM.
+
+## Pourquoi
+
+Pour utiliser ragwright sur un nouveau PDF, il faut des questions dont la réponse est connue. Les nôtres ont été écrites une par une avec Claude. Six d'entre elles avaient aussi une bonne réponse ailleurs dans le document, oubliée au départ. Un bon passage était alors compté comme une erreur.
+
+## Le parcours prévu
+
+1. Lire le PDF avec Docling.
+2. Tirer des endroits au sort, moitié tableaux, moitié textes.
+3. Faire écrire une question, sa réponse et sa preuve pour chaque endroit.
+4. Vérifier que la réponse est dans le texte.
+5. Chercher les autres endroits qui répondent aussi.
+6. Une personne accepte, corrige ou refuse chaque question. Elle peut ajouter les siennes.
+7. Séparer 30 questions de travail et 30 questions cachées.
+
+L'étape 5 est la plus incertaine : elle est construite et testée en premier.
+
+## Comment les autres endroits sont cherchés
+
+- **Le code choisit une vingtaine de passages :** ceux qui contiennent le même chiffre, ceux qui sont proches de la question, et ceux qui sont proches de la question avec sa réponse.
+- **Un LLM (Claude Sonnet 5.6) les relit** et donne le numéro des lignes qui répondent. Il ne peut pas inventer un texte.
+- **Une personne décide.** Rien n'est ajouté sans son accord.
+
+## Le test
+
+Nos questions ont déjà plusieurs preuves. On donne seulement la première, et on regarde si le système retrouve les autres.
+
+| Groupe | Questions | Autres endroits connus | Rôle |
+|---|---|---|---|
+| Finance, travail | 60 | 65 | Mettre au point : la consigne et la recherche peuvent changer |
+| Finance, cachées | 60 | 64 | Mesurer, une seule fois |
+| PDF techniques, en anglais | 80 | 26 | Mesurer, une seule fois |
+
+Les questions cachées ont déjà servi à la comparaison finale. Ici, elles ne règlent aucun RAG.
+
+**Objectifs, sur les deux groupes de mesure :**
+
+1. Retrouver au moins 80 % des autres endroits connus.
+2. Retrouver les preuves vraiment oubliées au départ (`fc013`, `fc019`, `p048`, `p060`), au moins trois sur quatre.
+3. Parmi 10 nouveaux endroits proposés, tirés au sort (graine 2026), au moins la moitié est jugée juste par une personne. En dessous, elle perdrait son temps à trier.
+
+## Limites
+
+- **Le corrigé n'est pas parfait.** Claude l'a construit en cherchant surtout le même chiffre, et il peut encore manquer des endroits.
+- **Claude connaît ces oublis** en écrivant la consigne. L'exemple de la valeur arrondie vient de `fc013`.
+- **Les passages sont envoyés à Anthropic.** Il ne faut pas utiliser de document confidentiel.

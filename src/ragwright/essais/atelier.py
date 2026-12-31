@@ -264,7 +264,7 @@ def decrire_changement(avant: Configuration | None, apres: Configuration) -> str
     return ", ".join(changements) or "aucun : même configuration"
 
 
-def _decouper_tout(
+def decouper_tout(
     atelier: Atelier, vue: Vue, configuration: Configuration
 ) -> dict[str, list[Passage]]:
     """Découpe tous les documents avec une configuration.
@@ -339,7 +339,7 @@ def _noter_question(
     )
 
 
-def _chercher(
+def chercher(
     atelier: Atelier,
     configuration: Configuration,
     textes: list[str],
@@ -457,7 +457,7 @@ def lancer_essai(
     date = datetime.now().astimezone()
     debut = time.perf_counter()
     vue = atelier.preparer_vue(configuration.tableaux)
-    decoupage = _decouper_tout(atelier, vue, configuration)
+    decoupage = decouper_tout(atelier, vue, configuration)
     controles = controler(
         vue.documents,
         decoupage,
@@ -479,7 +479,7 @@ def lancer_essai(
                     PassageIndexe(passage, ecrit, atelier.tokeniseur(ecrit.texte))
                 )
 
-        classements, rangs = _chercher(
+        classements, rangs = chercher(
             atelier,
             configuration,
             [i.ecrit.texte for i in indexes],
