@@ -57,8 +57,13 @@ def _lire_version(modele: str) -> str:
     raise ValueError(f"{modele} n'est pas installé : ollama pull {modele}")
 
 
-def creer_ollama(modele: str = MODELE_LOCAL) -> Llm:
+def creer_ollama(modele: str = MODELE_LOCAL, garder: bool = True) -> Llm:
     """Prépare un modèle local.
+
+    Args:
+        modele: Nom du modèle dans Ollama.
+        garder: Faux pour libérer la carte graphique après chaque réponse. La recherche
+            en a besoin pour la question suivante.
 
     Raises:
         ValueError: Si Ollama est fermé ou si le modèle n'est pas installé.
@@ -77,6 +82,7 @@ def creer_ollama(modele: str = MODELE_LOCAL) -> Llm:
                 ],
                 "format": schema,
                 "stream": False,
+                **({} if garder else {"keep_alive": 0}),
                 # 0 : toujours le token le plus probable
                 "options": {
                     "temperature": 0,

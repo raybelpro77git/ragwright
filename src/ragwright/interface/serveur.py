@@ -45,6 +45,16 @@ from ragwright.interface.questions import (
     preparer_question,
     trouver_fiche,
 )
+from ragwright.interface.reponses import (
+    DemandeReponse,
+    DetailReponse,
+    LigneReponse,
+    Mesures,
+    lister_reponses,
+    montrer_pages_passage,
+    preparer_mesures,
+    preparer_reponse,
+)
 from ragwright.interface.resultats import (
     TITRES,
     Groupe,
@@ -63,6 +73,7 @@ from ragwright.mesure.catalogue import Carte, Examen
 from ragwright.mesure.modeles import ModeleEmbeddings, lire_modeles
 from ragwright.preparation import A_VALIDER
 from ragwright.questions.avis import Validation
+from ragwright.questions.modele import Zone
 
 DOSSIER_PAGE = Path("interface/dist")
 
@@ -166,6 +177,41 @@ def creer_application(racine: Path, outils: Outils | None = None) -> FastAPI:
         corpus = trouver_corpus(nom)
         with _expliquer_refus():
             return montrer_pages(ouvrir_documents(racine, corpus), question, rang)
+
+    @application.get("/api/groupes/{nom}/reponses")
+    def donner_mesures(nom: str) -> Mesures:
+        corpus = trouver_corpus(nom)
+        with _expliquer_refus():
+            return preparer_mesures(racine, corpus)
+
+    @application.get("/api/groupes/{nom}/reponses/{modele}/{limite}")
+    def donner_reponses(nom: str, modele: str, limite: int) -> list[LigneReponse]:
+        corpus = trouver_corpus(nom)
+        with _expliquer_refus():
+            return lister_reponses(racine, corpus, modele, limite)
+
+    @application.get("/api/groupes/{nom}/reponses/{modele}/{limite}/{question}")
+    def donner_reponse(
+        nom: str, modele: str, limite: int, question: str
+    ) -> DetailReponse:
+        corpus = trouver_corpus(nom)
+        with _expliquer_refus():
+            return preparer_reponse(racine, corpus, modele, limite, question)
+
+    @application.get("/api/groupes/{nom}/passages/{document}/{debut}/{fin}/pages")
+    def donner_pages_passage(
+        nom: str, document: str, debut: int, fin: int
+    ) -> list[PageMontree]:
+        corpus = trouver_corpus(nom)
+        with _expliquer_refus():
+            documents = ouvrir_documents(racine, corpus).documents
+            return montrer_pages_passage(racine, documents, document, Zone(debut, fin))
+
+    @application.post("/api/groupes/{nom}/question")
+    def repondre(nom: str, demande: DemandeReponse) -> Travail:
+        corpus = trouver_corpus(nom)
+        with _expliquer_refus():
+            return lanceur.repondre(corpus, demande)
 
     @application.post("/api/groupes/{nom}/essais")
     def lancer(nom: str, demande: Demande) -> Travail:

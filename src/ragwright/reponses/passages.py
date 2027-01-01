@@ -137,20 +137,22 @@ def trouver_fiche(dossier: Path, numero: int) -> Fiche:
     raise ValueError(f"L'essai {numero} n'existe pas, ou n'a pas de résultat")
 
 
-def preparer_passages(
-    atelier: Atelier, fiche: Fiche, sans_reponse: list[Question] | None = None
+def chercher_passages(
+    atelier: Atelier, fiche: Fiche, questions: list[Question] | None = None
 ) -> list[Lecture]:
     """Refait la recherche d'un essai, et garde plus de passages que lui.
 
     Args:
         atelier: Documents, questions et modèles.
         fiche: Essai dont on reprend les réglages.
-        sans_reponse: Questions sans réponse, à chercher comme les autres.
+        questions: Questions à chercher, ou None pour celles de l'essai.
     """
     configuration = fiche.configuration
     vue = atelier.preparer_vue(configuration.tableaux, configuration.niveaux)
+    if questions is None:
+        questions = vue.questions
+    atelier.suivre("decoupage", 0, 0)
     indexes = indexer(atelier, vue, decouper_tout(atelier, vue, configuration))
-    questions = [*vue.questions, *(sans_reponse or [])]
     classements, rangs = chercher(
         atelier,
         configuration,

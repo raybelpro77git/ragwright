@@ -23,12 +23,14 @@ export const NOMS_ETAPES: Record<string, string> = {
   ecriture: 'Écriture des questions',
   passages: 'Recherche des passages proches',
   preuves: "Recherche d'autres réponses",
+  reponse: 'Réponse du LLM',
 }
 const ORDRES = {
   essai: ['preparation', 'decoupage', 'vecteurs', 'recherche', 'relecture', 'mesure'],
   modele: ['preparation', 'telechargement', 'verification'],
   lecture: ['preparation', 'lecture', 'controle'],
   questions: ['preparation', 'ecriture', 'passages', 'preuves', 'verification'],
+  reponse: ['preparation', 'decoupage', 'vecteurs', 'recherche', 'relecture', 'reponse'],
 }
 
 const ARRETS = {
@@ -36,12 +38,14 @@ const ARRETS = {
   modele: "Ajout arrêté. Le modèle n'est pas dans ta liste.",
   lecture: "Lecture arrêtée. Tu peux la relancer.",
   questions: "Écriture arrêtée. Ce qui est fait est gardé.",
+  reponse: 'Question arrêtée.',
 }
-const TITRES = { essai: 'Essai en cours', modele: '', lecture: 'Lecture en cours', questions: 'Écriture des questions en cours' }
+const TITRES = { essai: 'Essai en cours', modele: '', lecture: 'Lecture en cours', questions: 'Écriture des questions en cours', reponse: 'Réponse en cours' }
 const CONSEILS = {
   essai: "Tu peux changer d'écran : l'essai continue. Un essai arrêté n'est pas enregistré.",
   modele: "Tu peux changer d'écran : le travail continue. Un téléchargement arrêté reprendra où il en était.",
   lecture: "Tu peux changer d'écran : la lecture continue. Elle peut durer plusieurs minutes, et l'arrêt attend sa fin.",
+  reponse: "La première question est plus longue : il faut charger les modèles.",
   questions: "Tu peux changer d'écran : le travail continue. S'il est arrêté, il reprendra où il en était.",
 }
 
@@ -67,7 +71,7 @@ function Etapes({ travail }: { travail: Travail }) {
           >
             <span>{NOMS_ETAPES[etape]}</span>
             <span>
-              {i < rang ? 'fini' : i > rang ? 'à venir' : travail.total ? compter(travail) : 'en cours'}
+              {i < rang ? 'fini' : i > rang ? 'à venir' : travail.total > 1 ? compter(travail) : 'en cours'}
             </span>
           </Box>
           {i === rang && (

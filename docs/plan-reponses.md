@@ -26,7 +26,7 @@ Le verdict est « juste », « incomplète », « fausse » ou « ne trouve pas 
 | V5.1 | **Répondre :** les deux modèles répondent avec 1 000 tokens lus |
 | V5.2 | **Juger :** une personne note des réponses, puis on vérifie que le juge note comme elle |
 | V5.3 | **Le nombre de tokens lus :** 500, 1 000, 2 000 ou 4 000, avec Ministral |
-| V5.4 | **Montrer :** la réponse, sa source, sa note et l'origine de l'erreur dans l'interface, et une page pour poser sa question |
+| V5.4 | **Montrer :** la réponse, sa source, sa note et l'origine de l'erreur dans l'interface, et une page pour poser sa question. Une question libre n'a pas de réponse attendue, et le juge n'a pas été testé sans elle : la page montre donc seulement la source et ce que le code vérifie |
 
 ## Les questions
 

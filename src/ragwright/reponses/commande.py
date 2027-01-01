@@ -1,22 +1,18 @@
 """Commandes qui préparent les passages et font répondre un LLM."""
 
 import argparse
-from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
 from ragwright.agent.juge import Jugement, juger
 from ragwright.agent.juge import calculer_demande as demander_juge
 from ragwright.agent.llm import (
-    APPELS_EN_MEME_TEMPS,
     NOM_LLM,
     Llm,
     creer_llm,
     lire_cles,
     traiter_ensemble,
 )
-from ragwright.agent.ollama import creer_ollama
-from ragwright.agent.reponse import ReponseDonnee, calculer_demande, repondre
+from ragwright.agent.reponse import ReponseDonnee, repondre
 from ragwright.essais.atelier import ouvrir_atelier
 from ragwright.essais.corpus import CORPUS, DOSSIER_PDF
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
@@ -27,11 +23,17 @@ from ragwright.reponses.accord import comparer
 from ragwright.reponses.bilan import (
     REUSSIS,
     Cas,
-    ReponseJugee,
     lister_objectifs,
     resumer,
 )
 from ragwright.reponses.fiches import AvisDonne, creer_site, lire_avis
+from ragwright.reponses.jury import (
+    REPONDEURS,
+    garder_actuelles,
+    juger_tout,
+    lire_toutes,
+    trouver_reponses,
+)
 from ragwright.reponses.notes import CHAMPS as CHAMPS_NOTES
 from ragwright.reponses.notes import (
     DOSSIER,
@@ -40,18 +42,15 @@ from ragwright.reponses.notes import (
     RECHERCHES,
     Attendue,
     ReponseTiree,
-    ecrire_message_donnee,
     ecrire_message_juge,
-    lire_attendues,
     lire_tirage,
     preparer_note,
 )
 from ragwright.reponses.passages import (
     LIMITES,
-    Lecture,
+    chercher_passages,
     enregistrer_passages,
     lire_passages,
-    preparer_passages,
     trouver_cache,
     trouver_fiche,
 )
@@ -67,47 +66,6 @@ from ragwright.reponses.pieges import (
 )
 
 
-@dataclass(frozen=True)
-class Repondeur:
-    """LLM qui peut répondre.
-
-    Attributes:
-        nom: Nom montré à la personne.
-        creer: Prépare le LLM.
-        ensemble: Nombre d'appels en même temps.
-        local: Vrai si les passages restent sur l'ordinateur.
-    """
-
-    nom: str
-    creer: Callable[[], Llm]
-    ensemble: int
-    local: bool
-
-
-REPONDEURS = {
-    "ministral": Repondeur("Ministral 3 8B", creer_ollama, 1, True),
-    "claude": Repondeur(NOM_LLM, creer_llm, APPELS_EN_MEME_TEMPS, False),
-}
-
-
-def trouver_reponses(racine: Path, corpus: str, essai: int, nom: str) -> Path:
-    """Donne le fichier des réponses d'un LLM, pour les passages d'un essai."""
-    dossier = racine / CORPUS[corpus].essais / "reponses" / f"{essai:04d}"
-    return dossier / f"{nom}.jsonl"
-
-
-def garder_actuelles(
-    donnees: list[ReponseDonnee], lectures: list[Lecture], limite: int
-) -> dict[str, ReponseDonnee]:
-    """Garde les réponses faites avec la même consigne et les mêmes passages."""
-    demandes = {lec.question: calculer_demande(lec, limite) for lec in lectures}
-    return {
-        d.question: d
-        for d in donnees
-        if d.limite == limite and demandes.get(d.question) == d.demande
-    }
-
-
 def commande_passages(arguments: argparse.Namespace) -> None:
     """Refait la recherche d'un essai et garde ce que le LLM lira."""
     racine = Path.cwd()
@@ -116,7 +74,9 @@ def commande_passages(arguments: argparse.Namespace) -> None:
     print(f"Essai {fiche.numero} – {fiche.configuration.nom}", flush=True)
     atelier = ouvrir_atelier(racine, creer_tokeniseur(), creer_vectoriseur(), corpus)
     pieges = lire_acceptes(racine, corpus)
-    lectures = preparer_passages(atelier, fiche, pieges)
+    lectures = chercher_passages(atelier, fiche)
+    if pieges:
+        lectures += chercher_passages(atelier, fiche, pieges)
     enregistrer_passages(lectures, trouver_cache(racine, corpus.nom, fiche.numero))
     print(f"\n{len(lectures) - len(pieges)} questions, et {len(pieges)} sans réponse.")
     print("Preuve entière dans les passages lus :")
@@ -226,22 +186,10 @@ def commande_valider_pieges(arguments: argparse.Namespace) -> None:
     )
 
 
-def _lire_toutes(racine: Path) -> dict[str, dict[str, Attendue]]:
-    """Lit les questions de tous les groupes, avec leurs réponses attendues."""
-    return {
-        corpus: lire_attendues(
-            racine,
-            corpus,
-            {d.identifiant: d for d in CORPUS[corpus].lire_documents(racine)},
-        )
-        for corpus in RECHERCHES
-    }
-
-
 def commande_noter(arguments: argparse.Namespace) -> None:
     """Ouvre la page où une personne note des réponses, sans savoir qui a répondu."""
     racine = Path.cwd()
-    attendues = _lire_toutes(racine)
+    attendues = lire_toutes(racine)
     tirees = [t for t in lire_tirage(racine, attendues) if t.lot == arguments.lot]
     chemin = racine / DOSSIER / "notes.jsonl"
     ouvrir_site(
@@ -262,7 +210,7 @@ def commande_noter(arguments: argparse.Namespace) -> None:
 def commande_juger_reponses(arguments: argparse.Namespace) -> None:
     """Fait noter par le juge les réponses déjà notées par une personne."""
     racine = Path.cwd()
-    attendues = _lire_toutes(racine)
+    attendues = lire_toutes(racine)
     tirees = [t for t in lire_tirage(racine, attendues) if t.lot == arguments.lot]
     notes = lire_avis(racine / DOSSIER / "notes.jsonl")
     # Sinon, la personne pourrait être influencée par le juge
@@ -342,77 +290,10 @@ def _afficher_accord(
         print(f"\nObjectif du juge {'atteint' if atteint else 'raté'}")
 
 
-def juger_tout(
-    racine: Path,
-    attendues: dict[str, dict[str, Attendue]],
-    modele: str,
-    limite: int,
-    creer: Callable[[int], Llm | None],
-) -> list[ReponseJugee] | None:
-    """Fait noter toutes les réponses d'un LLM. Une note déjà donnée est gardée.
-
-    Args:
-        racine: Dossier du projet.
-        attendues: Questions de tous les groupes.
-        modele: LLM qui a répondu.
-        limite: Nombre maximal de tokens lus.
-        creer: Prépare le juge pour un nombre de réponses, ou None sans accord.
-
-    Returns:
-        Les réponses notées, ou None si la personne n'a pas donné son accord.
-
-    Raises:
-        ValueError: S'il manque des réponses.
-    """
-    # Les notes de la vérification servent aussi : la demande était la même
-    etape = Etape(racine / DOSSIER / "jugements.jsonl", Jugement)
-    gardees = {j.demande: j for j in etape.faits}
-    donnees = []
-    travail = []
-    for corpus, essai in RECHERCHES.items():
-        faits = Etape(
-            trouver_reponses(racine, corpus, essai, modele), ReponseDonnee
-        ).faits
-        lectures = [a.lecture for a in attendues[corpus].values()]
-        actuelles = garder_actuelles(faits, lectures, limite)
-        if manque := len(lectures) - len(actuelles):
-            raise ValueError(
-                f"Il manque {manque} réponses de {REPONDEURS[modele].nom} pour "
-                f"« {corpus} » avec {limite} tokens : lance d'abord ragwright repondre"
-            )
-        for donnee in actuelles.values():
-            message = ecrire_message_donnee(donnee, attendues[corpus][donnee.question])
-            demande = demander_juge(message)
-            donnees.append((corpus, donnee, demande))
-            if donnee.trouve and demande not in gardees:
-                nom = f"{corpus}-{donnee.question}-{modele}-{limite}"
-                travail.append((nom, message))
-    if travail:
-        llm = creer(len(travail))
-        if llm is None:
-            return None
-        for fait, jugement in enumerate(
-            traiter_ensemble(lambda t: juger(llm, *t), travail), start=1
-        ):
-            etape.ajouter(jugement)
-            gardees[jugement.demande] = jugement
-            if fait % 10 == 0 or fait == len(travail):
-                print(f"  {fait} notées sur {len(travail)}", flush=True)
-    return [
-        ReponseJugee(
-            corpus,
-            attendues[corpus][donnee.question].question,
-            donnee,
-            gardees[demande] if donnee.trouve else None,
-        )
-        for corpus, donnee, demande in donnees
-    ]
-
-
 def commande_bilan_reponses(arguments: argparse.Namespace) -> None:
     """Note toutes les réponses, puis dit qui s'est trompé."""
     racine = Path.cwd()
-    attendues = _lire_toutes(racine)
+    attendues = lire_toutes(racine)
 
     def creer(nombre: int) -> Llm | None:
         quoi = f"{nombre} réponses et leurs sources"

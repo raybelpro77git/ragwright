@@ -15,16 +15,18 @@ import { NOMS_ETAPES } from './ecrans/Avancement.tsx'
 import { EcranNouvelEssai } from './ecrans/NouvelEssai.tsx'
 import { EcranModeles } from './ecrans/Modeles.tsx'
 import { EcranProjets } from './ecrans/Projets.tsx'
+import { EcranPoser } from './ecrans/Poser.tsx'
 import { EcranQuestions } from './ecrans/Questions.tsx'
+import { EcranReponses } from './ecrans/Reponses.tsx'
 import { EcranResultats } from './ecrans/Resultats.tsx'
 import { COULEURS } from './theme.ts'
 import { useLecture } from './useLecture.ts'
 import { useTravail } from './useTravail.ts'
 
 /** Écran où l'on suit chaque sorte de travail. */
-const ECRANS_TRAVAIL = { essai: 'nouvel-essai', modele: 'modeles', lecture: 'projets', questions: 'projets' } as const
+const ECRANS_TRAVAIL = { essai: 'nouvel-essai', modele: 'modeles', lecture: 'projets', questions: 'projets', reponse: 'poser' } as const
 /** Écrans qui montrent des essais : il en faut au moins un. */
-const AVEC_ESSAIS: Ecran[] = ['resultats', 'questions', 'architecture', 'nouvel-essai']
+const AVEC_ESSAIS: Ecran[] = ['resultats', 'questions', 'poser', 'architecture', 'nouvel-essai']
 
 /** Barre du haut et écran choisi. */
 export function App() {
@@ -70,6 +72,8 @@ export function App() {
         >
           <Tab value="resultats" label="Résultats" />
           <Tab value="questions" label="Questions" />
+          <Tab value="reponses" label="Réponses" />
+          <Tab value="poser" label="Poser une question" />
           <Tab value="architecture" label="Architecture" />
           <Tab value="nouvel-essai" label="Nouvel essai" />
           <Tab value="modeles" label="Modèles" />
@@ -120,6 +124,19 @@ export function App() {
             aller={(changement) => aller({ groupe: nom, ...changement })}
             suivre={(essai, question) => aller({ groupe: nom, ecran: 'architecture', essai, question })}
           />
+        )}
+        {endroit.ecran === 'reponses' && nom && (
+          <EcranReponses
+            key={nom}
+            groupe={nom}
+            endroit={endroit}
+            version={version}
+            aller={(changement) => aller({ groupe: nom, ...changement })}
+            poser={() => aller({ groupe: nom, ecran: 'poser', question: '' })}
+          />
+        )}
+        {!erreur && resultats && endroit.ecran === 'poser' && (
+          <EcranPoser key={nom} resultats={resultats} travail={travail} suivre={suivre} />
         )}
         {!erreur && resultats && endroit.ecran === 'architecture' && (
           <EcranArchitecture

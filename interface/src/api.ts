@@ -154,7 +154,7 @@ export interface PageMontree {
 
 /** Essai ou ajout d'un modèle, lancé depuis la page. « total » vaut 0 si on ne connaît pas la longueur de l'étape. */
 export interface Travail {
-  sorte: 'essai' | 'modele' | 'lecture' | 'questions'
+  sorte: 'essai' | 'modele' | 'lecture' | 'questions' | 'reponse'
   groupe: string
   depart: number | null
   modele: string
@@ -165,7 +165,104 @@ export interface Travail {
   secondes: number
   essai: number | null
   bilan: { trouvees: number; avant: number | null; gagnees: string[]; perdues: string[]; nette: boolean } | null
+  reponse: ReponseLibre | null
   message: string
+}
+
+/** LLM qui peut répondre (src/ragwright/reponses/jury.py). */
+export type NomLlm = 'ministral' | 'claude'
+export type Limite = 500 | 1000 | 2000 | 4000
+
+/** Ce qui s'est passé pour une réponse (src/ragwright/reponses/bilan.py). */
+export type Cas =
+  | 'REUSSIE'
+  | 'CONTEXTE'
+  | 'A_VERIFIER'
+  | 'ERREUR_LLM'
+  | 'TROP_PRUDENT'
+  | 'INVENTEE'
+  | 'HONNETE'
+  | 'PIEGE_EVITE'
+  | 'PIEGE_RATE'
+
+/** Un LLM avec une limite de tokens. « recherche » : erreurs où la preuve n'était pas lue. */
+export interface LigneMesure {
+  modele: NomLlm
+  nom: string
+  limite: Limite
+  lues: number
+  justes: number
+  sans_contexte: number
+  a_verifier: number
+  fausses: number
+  prudentes: number
+  recherche: number
+  pieges: number
+  pieges_evites: number
+  secondes: number
+}
+
+/** « lignes » est vide si ce groupe n'a pas de réponses notées. */
+export interface Mesures {
+  essai: number | null
+  questions: number
+  lignes: LigneMesure[]
+}
+
+export interface LigneReponse {
+  id: string
+  texte: string
+  cas: Cas
+  piege: boolean
+  reussie: boolean
+}
+
+/** Passage donné au LLM. « pages » est l'adresse de ses pages du PDF, ou vide. */
+export interface PassageMontre {
+  numero: number
+  titre: string
+  document: string
+  cite: boolean
+  preuve: boolean
+  morceaux: Morceau[]
+  pages: string
+}
+
+/** « verdict » est vide si le LLM dit ne pas trouver. « preuves » : celles dont on peut montrer la page. */
+export interface DetailReponse extends LigneReponse {
+  attendu: string
+  reponse: string
+  trouve: boolean
+  verdict: string
+  appuyee: boolean
+  analyse: string
+  passages: PassageMontre[]
+  preuves: number
+  autres: NomLlm[]
+}
+
+export interface DemandeReponse {
+  texte: string
+  modele: NomLlm
+  limite: Limite
+  essai: number
+  accord: boolean
+}
+
+/** Réponse à une question libre. « absents » : ses nombres qui ne sont pas dans la source citée. */
+export interface ReponseLibre {
+  texte: string
+  modele: NomLlm
+  nom: string
+  limite: Limite
+  essai: number
+  reponse: string
+  trouve: boolean
+  probleme: string
+  nombres: string[]
+  absents: string[]
+  secondes: number
+  passages: PassageMontre[]
 }
 
 /** Modèle qui cherche par le sens (src/ragwright/mesure/modeles.py). Tailles en octets. */
@@ -251,6 +348,17 @@ export const lirePages = (nom: string, question: string, preuve: number) =>
     `${adresser(nom)}/questions/${encodeURIComponent(question)}/preuves/${preuve}/pages`,
   )
 
+/** Pages d'un passage. L'adresse vient du serveur. */
+export const lirePagesPassage = (adresse: string) => lire<PageMontree[]>(adresse)
+
+export const lireMesures = (nom: string) => lire<Mesures>(`${adresser(nom)}/reponses`)
+
+export const lireReponses = (nom: string, { modele, limite }: LigneMesure) =>
+  lire<LigneReponse[]>(`${adresser(nom)}/reponses/${modele}/${limite}`)
+
+export const lireReponse = (nom: string, { modele, limite }: LigneMesure, question: string) =>
+  lire<DetailReponse>(`${adresser(nom)}/reponses/${modele}/${limite}/${encodeURIComponent(question)}`)
+
 const envoyer = <T>(adresse: string, contenu: object) =>
   lire<T>(adresse, {
     method: 'POST',
@@ -259,6 +367,9 @@ const envoyer = <T>(adresse: string, contenu: object) =>
   })
 
 export const lireTravail = () => lire<Travail | null>('/api/travail')
+
+export const poserQuestion = (nom: string, demande: DemandeReponse) =>
+  envoyer<Travail>(`${adresser(nom)}/question`, demande)
 
 export const arreterTravail = () => envoyer<Travail | null>('/api/travail/arret', {})
 
