@@ -16,7 +16,7 @@ from typing import Literal
 from ragwright.agent.juge import ecrire_message
 from ragwright.agent.reponse import ReponseDonnee, calculer_demande
 from ragwright.documents.modele import Document
-from ragwright.essais.corpus import CORPUS
+from ragwright.essais.corpus import CORPUS, Corpus
 from ragwright.essais.modele import Modele
 from ragwright.mesure.mesurer import BUDGET_PRINCIPAL, nettoyer_preuves
 from ragwright.preparation import Etape
@@ -104,23 +104,26 @@ def retirer_forme(texte: str) -> str:
     return texte.replace("**", "")
 
 
-def lire_attendues(
-    racine: Path, corpus: str, documents: dict[str, Document]
+def reunir_attendues(
+    racine: Path,
+    groupe: Corpus,
+    documents: dict[str, Document],
+    lectures: list[Lecture],
+    pieges: list[Question],
 ) -> dict[str, Attendue]:
-    """Réunit les questions d'un corpus, leurs réponses attendues et leurs passages."""
-    groupe = CORPUS[corpus]
+    """Réunit des questions, leurs réponses attendues et leurs passages."""
     lignes = (racine / groupe.questions).read_text(encoding="utf-8").splitlines()
     fiches = {fiche["id"]: fiche for fiche in map(json.loads, lignes)}
-    pieges = {q.identifiant: q for q in lire_acceptes(racine, groupe)}
+    sans_reponse = {q.identifiant: q for q in pieges}
     questions = {
         q.identifiant: nettoyer_preuves(q, documents)
         for q in charger_questions(racine / groupe.questions, documents)
     }
     attendues = {}
-    for lecture in lire_passages(trouver_cache(racine, corpus, RECHERCHES[corpus])):
+    for lecture in lectures:
         nom = lecture.question
-        if nom in pieges:
-            attendues[nom] = Attendue(pieges[nom], lecture, AUCUNE, [])
+        if nom in sans_reponse:
+            attendues[nom] = Attendue(sans_reponse[nom], lecture, AUCUNE, [])
         elif nom in fiches:
             attendues[nom] = Attendue(
                 question=questions[nom],
@@ -132,6 +135,16 @@ def lire_attendues(
                 ],
             )
     return attendues
+
+
+def lire_attendues(
+    racine: Path, corpus: str, documents: dict[str, Document]
+) -> dict[str, Attendue]:
+    """Réunit les questions de travail d'un corpus, avec les passages déjà préparés."""
+    groupe = CORPUS[corpus]
+    lectures = lire_passages(trouver_cache(racine, corpus, RECHERCHES[corpus]))
+    pieges = lire_acceptes(racine, groupe)
+    return reunir_attendues(racine, groupe, documents, lectures, pieges)
 
 
 def est_suspecte(donnee: ReponseDonnee, attendue: Attendue) -> bool:

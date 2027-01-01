@@ -70,6 +70,27 @@ Le code tire ces réponses au sort, avec autant de réponses de chaque modèle q
 
 Les objectifs du juge ne changent pas. Ses erreurs sur les vraies réponses et sur les réponses abîmées seront données séparément : une erreur fabriquée peut être plus facile à voir. Si le juge rate son objectif, ses notes ne servent pas à comparer.
 
+## Le test final
+
+**Écrit le 1er janvier 2027, avant la mesure.** Le contrat d'assurance auto n'a servi à régler ni les réponses, ni le juge, ni le nombre de tokens. On mesure une seule fois si le système marche sur ce document nouveau.
+
+| | Choix |
+|---|---|
+| Questions | 10 de travail et 10 cachées, données séparément |
+| Recherche | Essai 2, le meilleur du projet : 9 preuves trouvées sur 10 |
+| Mesures | Ministral avec 1 000 tokens, Claude avec 1 000 tokens, Claude avec 4 000 tokens |
+| Notes | Le même juge, avec la même grille |
+
+**Objectif :** avec 1 000 tokens, au moins un des deux modèles fait au maximum 2 erreurs quand la preuve est lue.
+
+**Pronostic :** 17 réponses justes sur 20 pour Ministral, et 20 sur 20 pour Claude avec 1 000 et 4 000 tokens, si la recherche trouve les preuves.
+
+- Seuls les totaux sont affichés et enregistrés dans le bilan. L'agent n'a jamais accès aux questions cachées.
+- Le résultat est gardé, même mauvais. Rien n'est réglé ensuite avec ces questions.
+- 20 questions, c'est peu : une seule change le résultat de 5 points. Ce test peut montrer un gros problème, pas départager deux réglages proches.
+- Il ne mesure pas les inventions : ce contrat n'a pas de questions sans réponse.
+- Les 10 questions de travail sont un peu moins neutres : elles ont servi à choisir l'essai 2.
+
 ## Les règles
 
 - **Un seul réglage change à la fois.** Les deux modèles lisent les mêmes passages.

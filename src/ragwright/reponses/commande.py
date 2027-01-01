@@ -15,6 +15,7 @@ from ragwright.agent.llm import (
 from ragwright.agent.reponse import ReponseDonnee, repondre
 from ragwright.essais.atelier import ouvrir_atelier
 from ragwright.essais.corpus import CORPUS, DOSSIER_PDF
+from ragwright.mesure.catalogue import liberer_carte
 from ragwright.mesure.embeddings import creer_tokeniseur, creer_vectoriseur
 from ragwright.mesure.mesurer import BUDGET_PRINCIPAL
 from ragwright.preparation import Etape
@@ -27,6 +28,16 @@ from ragwright.reponses.bilan import (
     resumer,
 )
 from ragwright.reponses.fiches import AvisDonne, creer_site, lire_avis
+from ragwright.reponses.finale import (
+    ERREURS_PERMISES,
+    LIMITE_OBJECTIF,
+    MESURES,
+    BilanFinal,
+    lire_bilan,
+    lister_groupes,
+    mesurer_final,
+    preparer_lectures_finales,
+)
 from ragwright.reponses.jury import (
     REPONDEURS,
     garder_actuelles,
@@ -335,6 +346,72 @@ def commande_bilan_reponses(arguments: argparse.Namespace) -> None:
                 print(f"{'Atteint' if atteint else 'Raté   '}  {texte}")
 
 
+def commande_finale_reponses(arguments: argparse.Namespace) -> None:
+    """Mesure les réponses une seule fois, avec les questions cachées."""
+    racine = Path.cwd()
+    corpus = CORPUS[arguments.corpus]
+    bilan = lire_bilan(racine, corpus)
+    if bilan is None:
+        lister_groupes(corpus)
+        print("Cette mesure utilise les questions cachées. Elle ne se refait pas.")
+        if not _demander_accord(
+            NOM_LLM, "Les passages trouvés et les réponses des deux LLM", corpus.nom
+        ):
+            print("Rien n'a été envoyé.")
+            return
+        lire_cles(racine / ".env")
+        # Avant la recherche : un LLM absent est signalé tout de suite
+        for modele in dict.fromkeys(nom for nom, _ in MESURES):
+            REPONDEURS[modele].creer()
+        tokeniseur, vectoriseur = creer_tokeniseur(), creer_vectoriseur()
+        preparer_lectures_finales(
+            racine,
+            corpus,
+            arguments.essai,
+            lambda groupe: ouvrir_atelier(racine, tokeniseur, vectoriseur, groupe),
+        )
+        # La carte graphique n'a pas la place pour la recherche et Ministral
+        del tokeniseur, vectoriseur
+        liberer_carte()
+        print("Passages prêts. Aucune question cachée ne sera affichée.", flush=True)
+        bilan = mesurer_final(
+            racine,
+            corpus,
+            arguments.essai,
+            lambda modele: REPONDEURS[modele].creer(),
+            creer_llm,
+            lambda texte: print(texte, flush=True),
+        )
+    afficher_final(bilan)
+
+
+def afficher_final(bilan: BilanFinal) -> None:
+    """Montre les totaux de la mesure finale."""
+    print(f"\nMesure finale – {bilan.corpus}, essai {bilan.essai}, {bilan.date[:16]}")
+    for modele, limite in MESURES:
+        lignes = [t for t in bilan.totaux if (t.modele, t.limite) == (modele, limite)]
+        justes = sum(t.justes for t in lignes)
+        questions = sum(t.questions for t in lignes)
+        print(f"\n=== {REPONDEURS[modele].nom}, {limite} tokens lus ===")
+        print(f"Réponses justes : {justes} sur {questions}")
+        for t in lignes:
+            sorte = "cachées" if t.groupe == "cachees" else "de travail"
+            print(
+                f"  Questions {sorte} : {t.justes} justes sur {t.questions}, "
+                f"preuve lue {t.lues}"
+                f"\n    Erreurs du LLM : {t.fausses} pas justes, {t.prudentes} trop "
+                f"prudentes"
+                f"\n    Erreurs de la recherche : {t.honnetes} « je ne trouve pas », "
+                f"{t.inventees} inventées"
+                f"\n    Parmi les justes : {t.appuyees} appuyées par leurs sources, "
+                f"{t.a_verifier} sans preuve connue lue"
+            )
+    print(
+        f"\n{'Atteint' if bilan.atteint else 'Raté'} : au maximum {ERREURS_PERMISES} "
+        f"erreurs du LLM quand la preuve est lue, à {LIMITE_OBJECTIF} tokens"
+    )
+
+
 def afficher_bilan(donnees: list[ReponseDonnee], sans_reponse: set[str]) -> None:
     """Montre ce que le code sait déjà, sans dire si les réponses sont justes.
 
@@ -419,7 +496,13 @@ def ajouter_commandes(commandes: argparse._SubParsersAction) -> None:
     bilan.add_argument("--tokens", type=int, choices=LIMITES, default=BUDGET_PRINCIPAL)
     bilan.set_defaults(fonction=commande_bilan_reponses)
 
-    for commande in (passages, reponses):
+    finale = commandes.add_parser(
+        "finale-reponses",
+        help="mesurer les réponses une seule fois, avec les questions cachées",
+    )
+    finale.set_defaults(fonction=commande_finale_reponses)
+
+    for commande in (passages, reponses, finale):
         commande.add_argument("--corpus", choices=list(CORPUS), required=True)
         commande.add_argument(
             "--essai", type=int, required=True, help="essai dont on garde la recherche"

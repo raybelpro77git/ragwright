@@ -99,6 +99,33 @@ class AJuger:
     message: str
 
 
+def associer(
+    corpus: str,
+    attendues: dict[str, Attendue],
+    donnees: dict[str, ReponseDonnee],
+    jugements: list[Jugement],
+) -> tuple[list[ReponseJugee], list[AJuger]]:
+    """Donne sa note à chaque réponse, et les réponses qui n'en ont pas encore.
+
+    Une réponse « je ne trouve pas » n'a pas besoin de note.
+    """
+    gardees = {j.demande: j for j in jugements}
+    jugees, reste = [], []
+    # Toujours dans l'ordre des questions, et pas dans celui des réponses
+    for nom, attendue in attendues.items():
+        if (donnee := donnees.get(nom)) is None:
+            continue
+        jugement = None
+        if donnee.trouve:
+            message = ecrire_message_donnee(donnee, attendue)
+            jugement = gardees.get(demander_juge(message))
+            if jugement is None:
+                reste.append(AJuger(nom, message))
+                continue
+        jugees.append(ReponseJugee(corpus, attendue.question, donnee, jugement))
+    return jugees, reste
+
+
 def rassembler(
     racine: Path,
     corpus: str,
@@ -114,26 +141,12 @@ def rassembler(
     """
     # Les notes de la vérification servent aussi : la demande était la même
     notes = Etape(racine / DOSSIER / "jugements.jsonl", Jugement).faits
-    gardees = {j.demande: j for j in notes}
     chemin = trouver_reponses(racine, corpus, RECHERCHES[corpus], modele)
     lectures = [a.lecture for a in attendues.values()]
     actuelles = garder_actuelles(Etape(chemin, ReponseDonnee).faits, lectures, limite)
-    jugees, reste = [], []
-    # Toujours dans l'ordre des questions, et pas dans celui des réponses
-    for lecture in lectures:
-        if (donnee := actuelles.get(lecture.question)) is None:
-            continue
-        attendue = attendues[donnee.question]
-        jugement = None
-        if donnee.trouve:
-            message = ecrire_message_donnee(donnee, attendue)
-            jugement = gardees.get(demander_juge(message))
-            if jugement is None:
-                nom = f"{corpus}-{donnee.question}-{modele}-{limite}"
-                reste.append(AJuger(nom, message))
-                continue
-        jugees.append(ReponseJugee(corpus, attendue.question, donnee, jugement))
-    return jugees, reste, len(lectures) - len(actuelles)
+    jugees, reste = associer(corpus, attendues, actuelles, notes)
+    nommees = [AJuger(f"{corpus}-{a.nom}-{modele}-{limite}", a.message) for a in reste]
+    return jugees, nommees, len(lectures) - len(actuelles)
 
 
 def juger_tout(

@@ -6,7 +6,6 @@ Un seul travail tourne à la fois : la carte graphique n'a pas la place pour deu
 essai est fait par la même fonction que dans le terminal, donc avec le même résultat.
 """
 
-import gc
 import threading
 import time
 import traceback
@@ -48,6 +47,7 @@ from ragwright.mesure.catalogue import (
     Suivi,
     essayer,
     juger,
+    liberer_carte,
     lire_carte,
     lire_depot,
     nettoyer_nom,
@@ -183,17 +183,6 @@ def creer_repondeur(nom: str) -> Llm:
     """Prépare le LLM qui répond. Un LLM local libère la carte après sa réponse."""
     repondeur = REPONDEURS[nom]
     return creer_ollama(garder=False) if repondeur.local else repondeur.creer()
-
-
-def liberer_carte() -> None:
-    """Rend la mémoire des modèles qui ne servent plus."""
-    gc.collect()
-    try:
-        import torch
-    except ImportError:
-        return
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
 
 
 @dataclass(frozen=True)
