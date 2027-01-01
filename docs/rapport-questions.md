@@ -4,7 +4,7 @@
 
 ## Réponse courte
 
-**Oui, ragwright peut maintenant partir d'un PDF inconnu et arriver à un RAG mesuré.** Un modèle, Claude Sonnet 5.6, écrit les questions. Le code les contrôle, et une personne décide. Mais ces contrôles ne voient pas tout : une question fausse est passée partout.
+**Oui, ragwright peut maintenant partir d'un PDF inconnu et arriver à un RAG mesuré.** Un workflow agentique crée les questions avec le modèle Claude Sonnet 5.6. Le code les contrôle, et une personne décide. Mais ces contrôles ne voient pas tout : une question fausse est passée partout.
 
 | Objectif, écrit avant | Résultat | |
 |---|---|---|
@@ -24,13 +24,13 @@ Il y a aussi un piège : la même réponse est souvent écrite à plusieurs endr
 
 1. Docling lit le PDF.
 2. Le code tire au sort des lignes de tableau et des textes.
-3. Le code appelle le modèle Claude Sonnet 5.6, qui écrit une question, sa réponse et sa preuve pour chaque endroit.
+3. L'agent rédacteur écrit une question, sa réponse et sa preuve pour chaque endroit.
 4. Le code vérifie que les nombres de la réponse sont bien dans la preuve.
-5. Un deuxième appel cherche les autres endroits qui répondent aussi.
-6. Un troisième appel répond à la question sans connaître la réponse. S'il n'est pas d'accord, un avertissement s'affiche.
+5. L'agent chercheur trouve les autres endroits qui répondent aussi.
+6. L'agent relecteur répond à la question sans connaître la réponse. S'il n'est pas d'accord, un avertissement s'affiche.
 7. Une personne accepte, corrige ou refuse, avec la page du PDF à côté.
 
-Le modèle n'a aucun outil et ne choisit pas l'ordre des étapes : c'est un *workflow* piloté par le code.
+C'est un *workflow agentique* : trois agents spécialisés, chacun avec sa consigne, enchaînés par le code dans un ordre fixe. Ils utilisent tous le modèle Claude Sonnet 5.6, sans aucun outil.
 
 La moitié des questions sert à régler le RAG. L'autre moitié reste cachée jusqu'à la comparaison finale.
 
@@ -51,7 +51,7 @@ On a donné au modèle une seule preuve pour chaque ancienne question. Il devait
 
 Le document : les conditions générales d'une assurance habitation, 64 pages. Il est difficile, car les garanties changent selon la formule.
 
-Écrire et contrôler les questions a demandé 190 appels à Claude Sonnet 5.6, soit l'équivalent de 4,68 dollars avec l'API. L'agent en a demandé 6, pour 1,14 dollar. Tout est passé par l'abonnement.
+Écrire et contrôler les questions a demandé 190 appels à Claude Sonnet 5.6, soit l'équivalent de 4,68 dollars avec l'API. L'agent de réglage en a demandé 6, pour 1,14 dollar. Tout est passé par l'abonnement.
 
 ### Ce que la validation a montré
 
@@ -84,7 +84,7 @@ Le premier bilan de la recherche de preuves disait que deux oublis étaient rat�
 ## Limites
 
 - **Un seul nouveau document,** et 30 questions par moitié : seul un grand écart peut être prouvé.
-- **Le même modèle écrit les questions, les relit et sert aussi à l'agent.** Il peut répéter ses propres erreurs.
+- **Tous les agents utilisent le même modèle.** Il peut répéter ses propres erreurs.
 - **Une erreur de lecture trompe tous les contrôles automatiques,** car ils lisent le même texte. Seule l'image de la page permet de la voir.
 - **Certaines preuves sont peut-être trop strictes.** L'agent le pense pour `q097` et `q099` : le passage semble répondre sans son titre. Rien n'a été changé après la mesure.
 - **Certaines questions sont peu naturelles,** car l'endroit est tiré au sort. Quelques-unes portent sur des articles de loi cités dans le contrat.

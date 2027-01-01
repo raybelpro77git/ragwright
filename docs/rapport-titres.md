@@ -58,10 +58,10 @@ C'est aussi le cas de 5 des 9 échecs restants sur les questions de travail. La 
 
 ## Écrire ses propres questions
 
-Une nouvelle page montre le PDF à côté d'un formulaire. La personne écrit la question, la réponse et la page où elle l'a lue. ragwright donne ensuite toute cette page au modèle Claude Sonnet 5.6, en plus des passages trouvés par la recherche : une réponse difficile à trouver n'est donc pas oubliée.
+Une nouvelle page montre le PDF à côté d'un formulaire. La personne écrit la question, la réponse et la page où elle l'a lue. ragwright donne ensuite toute cette page à l'agent chercheur, en plus des passages trouvés par la recherche : une réponse difficile à trouver n'est donc pas oubliée.
 
 - **20 questions ont été écrites, 16 acceptées du premier coup.** Neuf ont ensuite été corrigées, dont une refusée car elle existait déjà.
-- **Le modèle rangeait mal les réponses en deux parties.** Il donnait une preuve pour chaque moitié. Un RAG aurait gagné le point avec une moitié seulement. Une relecture a réuni les morceaux avant la mesure.
+- **L'agent chercheur rangeait mal les réponses en deux parties.** Il donnait une preuve pour chaque moitié. Un RAG aurait gagné le point avec une moitié seulement. Une relecture a réuni les morceaux avant la mesure.
 
 ## Limites
 
@@ -73,7 +73,7 @@ Une nouvelle page montre le PDF à côté d'un formulaire. La personne écrit la
 ## Pour la suite
 
 1. Lire aussi ce qui entoure le passage trouvé, puis mesurer l'effet.
-2. Demander au modèle de réunir lui-même les réponses en plusieurs parties.
+2. Demander à l'agent chercheur de réunir lui-même les réponses en plusieurs parties.
 3. Proposer une version de chaque question avec des mots de tous les jours.
 4. Signaler les tableaux où deux colonnes semblent fusionnées.
 

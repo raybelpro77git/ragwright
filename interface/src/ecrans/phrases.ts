@@ -45,6 +45,11 @@ export function ecrirePart(part: number): string {
   return `${(part * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
 }
 
+/** Écrit un MRR avec deux décimales : 0,626 donne « 0,63 ». */
+export function ecrireMrr(mrr: number): string {
+  return mrr.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 export function majuscule(texte: string): string {
   return texte.charAt(0).toUpperCase() + texte.slice(1)
 }

@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'vitest'
 
 import type { Configuration, Resultats } from '../api.ts'
 import { EcranResultats } from './Resultats.tsx'
-import { ecrirePart } from './phrases.ts'
+import { ecrireMrr, ecrirePart } from './phrases.ts'
 
 afterEach(cleanup)
 
@@ -11,7 +11,7 @@ const configuration: Configuration = {
   strategie: 'titres', taille: 512, contexte: 'nom', tableaux: 'tel_quel', recherche: 'sens', racines: false,
   reranker: 'aucun', combine: false, consigne: '', niveaux: 'lecture', lecture: 0, premiers: 0, embeddings: 'microsoft/harrier-oss-v1-0.6b',
 }
-const vide = { configuration, durees: {}, etats: {}, reglages: [], date: '', raison: 'Raison', schema_rag: { passages: 10, recherche: 'sens' as const, reranker: '', relus: 50, combine: false, lecture: 0, premiers: 0, embeddings: 'microsoft/harrier-oss-v1-0.6b', constante: 60 } }
+const vide = { configuration, durees: {}, etats: {}, mrr: 0.626, premiers: { 1: 4, 3: 6, 5: 7 }, reglages: [], date: '', raison: 'Raison', schema_rag: { passages: 10, recherche: 'sens' as const, reranker: '', relus: 50, combine: false, lecture: 0, premiers: 0, embeddings: 'microsoft/harrier-oss-v1-0.6b', constante: 60 } }
 const changements = [
   { essai: 1, base: null, details: ['Par titres'] },
   { essai: 2, base: 1, details: ['Relecture : Qwen'] },
@@ -62,6 +62,13 @@ test("la conclusion de l'agent s'ouvre en entier", () => {
   expect(screen.queryByText(/La suite/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Lire la suite' }))
   expect(screen.getByText(/La suite/)).toBeTruthy()
+})
+
+test('le MRR est écrit en français, dans le tableau et dans le détail', () => {
+  expect(ecrireMrr(0.5)).toBe('0,50')
+  render(<EcranResultats resultats={exemple} voirQuestions={() => {}} partirDe={() => {}} />)
+  expect(screen.getAllByText('0,63')).toHaveLength(2)
+  expect(screen.getByText(/trois premiers pour 6/).textContent).toContain('MRR : 0,63')
 })
 
 test('les pourcentages sont écrits en français', () => {

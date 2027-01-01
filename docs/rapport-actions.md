@@ -52,13 +52,13 @@ Qwen3-Embedding-0.6B a la même architecture et la même taille que harrier, mai
 | Étape | Ce qui s'est passé |
 |---|---|
 | Lecture | 60 pages, 18 tableaux, 4 mots introuvables |
-| Écriture | 20 questions. ragwright a appelé le modèle Claude Sonnet 5.6 61 fois |
+| Écriture | 20 questions, avec 61 appels au modèle Claude Sonnet 5.6 |
 | Validation | 20 questions acceptées sans correction, en 12 minutes |
 | Premier essai | 8 questions sur 10 |
 | Objectif | 9 sur 10, écrit avant l'essai suivant |
 | Deuxième essai | **9 sur 10**, en écrivant aussi les titres devant chaque passage |
 
-ragwright enchaîne trois appels dans un ordre fixe : écrire une question, chercher d'autres réponses, puis relire sans connaître la réponse. Le modèle n'a aucun outil, et le code vérifie chaque réponse.
+Le workflow agentique enchaîne trois agents dans un ordre fixe : le rédacteur écrit une question, le chercheur trouve les autres réponses, puis le relecteur répond sans connaître la réponse attendue. Ils n'ont aucun outil, et le code vérifie chaque réponse.
 
 Les deux échecs du premier essai avaient la même cause : le passage était lu, mais il avait perdu son titre. Répéter les titres en a réparé un. Pour l'autre, le bon passage est maintenant complet, mais il est 3e et dépasse la limite de 1 000 tokens.
 
