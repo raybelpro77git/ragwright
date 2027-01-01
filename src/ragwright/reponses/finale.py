@@ -114,6 +114,56 @@ def lire_bilan(racine: Path, corpus: Corpus) -> BilanFinal | None:
     return BilanFinal.model_validate_json(chemin.read_text(encoding="utf-8"))
 
 
+class LigneFinale(Modele):
+    """Mesure finale d'un LLM, telle que l'interface la montre.
+
+    Attributes:
+        nom: Nom du LLM.
+        travail: Réponses justes sur les questions de travail.
+        cachees: Réponses justes sur les questions cachées.
+        questions: Questions des deux groupes réunis.
+        lues: Questions dont la preuve est lue.
+        erreurs_llm: Erreurs alors que la preuve est lue.
+        erreurs_recherche: Erreurs sans la preuve.
+    """
+
+    nom: str
+    limite: int
+    travail: int
+    cachees: int
+    questions: int
+    lues: int
+    erreurs_llm: int
+    erreurs_recherche: int
+
+
+def resumer_final(racine: Path, corpus: Corpus) -> list[LigneFinale]:
+    """Donne une ligne par mesure finale, ou aucune si elle n'a pas été faite."""
+    bilan = lire_bilan(racine, corpus)
+    lignes = []
+    for modele, limite in MESURES if bilan else ():
+        groupes = {
+            t.groupe: t
+            for t in bilan.totaux
+            if (t.modele, t.limite) == (modele, limite)
+        }
+        lignes.append(
+            LigneFinale(
+                nom=REPONDEURS[modele].nom,
+                limite=limite,
+                travail=groupes["travail"].justes,
+                cachees=groupes["cachees"].justes,
+                questions=sum(t.questions for t in groupes.values()),
+                lues=sum(t.lues for t in groupes.values()),
+                erreurs_llm=bilan.compter_erreurs(modele, limite),
+                erreurs_recherche=sum(
+                    t.honnetes + t.inventees for t in groupes.values()
+                ),
+            )
+        )
+    return lignes
+
+
 def lister_groupes(corpus: Corpus) -> dict[str, Corpus]:
     """Donne les deux groupes de questions.
 

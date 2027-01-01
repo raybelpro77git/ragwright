@@ -23,6 +23,7 @@ from ragwright.reponses.finale import (
     Totaux,
     lire_bilan,
     lister_groupes,
+    resumer_final,
     trouver_dossier_final,
 )
 
@@ -113,6 +114,8 @@ def test_seuls_les_totaux_sont_montres(racine, monkeypatch, capsys):
         assert SECRET not in texte
         assert "q2" not in texte
     assert "Réponses justes : 2 sur 2" in sortie.out
+    ligne = resumer_final(racine, RCP)[0]
+    assert (ligne.travail, ligne.cachees, ligne.questions) == (1, 1, 2)
     assert faux.reponses == len(MESURES) * 2
 
 

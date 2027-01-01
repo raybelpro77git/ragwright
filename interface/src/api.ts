@@ -202,11 +202,24 @@ export interface LigneMesure {
   secondes: number
 }
 
+/** Mesure faite une seule fois, avec les questions cachées : seulement des totaux. */
+export interface LigneFinale {
+  nom: string
+  limite: number
+  travail: number
+  cachees: number
+  questions: number
+  lues: number
+  erreurs_llm: number
+  erreurs_recherche: number
+}
+
 /** « lignes » est vide si ce groupe n'a pas de réponses notées. */
 export interface Mesures {
   essai: number | null
   questions: number
   lignes: LigneMesure[]
+  finale: LigneFinale[]
 }
 
 export interface LigneReponse {

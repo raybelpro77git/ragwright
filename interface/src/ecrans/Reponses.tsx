@@ -20,6 +20,7 @@ import { lireMesures, lireReponse, lireReponses, type LigneMesure, type LigneRep
 import { COULEURS } from '../theme.ts'
 import { useLecture } from '../useLecture.ts'
 import { abreger, choisirMesure, conseiller, ecrireTokens, NOMS_CAS } from './cas.ts'
+import { MesureFinale } from './MesureFinale.tsx'
 import { DetailReponse } from './DetailReponse.tsx'
 
 type Filtre = 'ratees' | 'justes' | 'pieges'
@@ -168,6 +169,7 @@ export function EcranReponses({ groupe, endroit, version, aller, poser }: Props)
   const mesures = useLecture(groupe, () => lireMesures(groupe), version)
   if (mesures.erreur) return <Alert severity="error">{mesures.erreur}</Alert>
   if (!mesures.donnees) return <Typography>Chargement…</Typography>
+  if (mesures.donnees.finale.length > 0) return <MesureFinale lignes={mesures.donnees.finale} poser={poser} />
   if (mesures.donnees.lignes.length === 0)
     return (
       <Alert severity="info" action={<Button color="inherit" onClick={poser}>Poser une question</Button>}>

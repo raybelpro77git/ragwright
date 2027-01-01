@@ -85,6 +85,8 @@ Les objectifs du juge ne changent pas. Ses erreurs sur les vraies réponses et s
 
 **Pronostic :** 17 réponses justes sur 20 pour Ministral, et 20 sur 20 pour Claude avec 1 000 et 4 000 tokens, si la recherche trouve les preuves.
 
+**Résultat :** l'objectif est atteint. Ministral donne 19 réponses justes sur 20, et Claude 20 sur 20 avec 1 000 et 4 000 tokens. Aucun des deux ne se trompe quand la preuve est lue.
+
 - Seuls les totaux sont affichés et enregistrés dans le bilan. L'agent n'a jamais accès aux questions cachées.
 - Le résultat est gardé, même mauvais. Rien n'est réglé ensuite avec ces questions.
 - 20 questions, c'est peu : une seule change le résultat de 5 points. Ce test peut montrer un gros problème, pas départager deux réglages proches.

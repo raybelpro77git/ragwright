@@ -19,6 +19,7 @@ from ragwright.interface.questions import Morceau, PageMontree, dessiner_pages
 from ragwright.questions.candidats import lire_nombres
 from ragwright.questions.modele import Preuve, Question, Zone
 from ragwright.reponses.bilan import REUSSIS, Cas, ReponseJugee, resumer
+from ragwright.reponses.finale import LigneFinale, resumer_final
 from ragwright.reponses.jury import REPONDEURS, lire_groupe, rassembler
 from ragwright.reponses.notes import DOSSIER, RECHERCHES, Attendue, retirer_forme
 from ragwright.reponses.passages import LIMITES, PassageLu, trouver_cache
@@ -63,11 +64,19 @@ class LigneMesure(Modele):
 
 
 class Mesures(Modele):
-    """Tableau de l'écran Réponses. « essai » dit quelle recherche a servi."""
+    """Tableau de l'écran Réponses.
+
+    Attributes:
+        essai: Essai dont la recherche a servi, ou None.
+        questions: Questions qui ont une réponse.
+        lignes: Mesures sur les questions de travail.
+        finale: Totaux de la mesure finale. Aucune question cachée n'en sort.
+    """
 
     essai: int | None
     questions: int
     lignes: list[LigneMesure]
+    finale: list[LigneFinale] = []
 
 
 class LigneReponse(Modele):
@@ -213,7 +222,8 @@ def preparer_mesures(racine: Path, corpus: Corpus) -> Mesures:
         ValueError: Si les passages n'ont pas été préparés sur cet ordinateur.
     """
     if corpus.nom not in RECHERCHES:
-        return Mesures(essai=None, questions=0, lignes=[])
+        finale = resumer_final(racine, corpus)
+        return Mesures(essai=None, questions=0, lignes=[], finale=finale)
     _, _, mesures = _ouvrir(racine, corpus)
     lignes = []
     questions = 0
