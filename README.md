@@ -2,13 +2,13 @@
 
 Aide un ingénieur IA à construire un RAG (un système qui cherche dans des documents avant de répondre), étape par étape, avec des choix mesurés.
 
-> **ragwright fonctionne maintenant sur ton propre PDF.** Il t'aide à créer des questions, compare des découpages et des recherches, puis un agent explique chaque échec et propose l'essai suivant. Testé sur des notices de médicaments, des PDF techniques, des rapports financiers et deux contrats d'assurance.
+> **ragwright fonctionne maintenant sur ton propre PDF.** Il t'aide à créer des questions, compare des découpages et des recherches, puis un agent explique chaque échec et propose l'essai suivant. Un LLM répond ensuite avec les passages trouvés, et un agent juge dit si l'erreur vient de la recherche ou du LLM. Testé sur des notices de médicaments, des PDF techniques, des rapports financiers et deux contrats d'assurance.
 
 ## L'interface
 
 Elle sert à comprendre un résultat, puis à essayer autre chose, sans ouvrir le terminal.
 
-Les trois premiers écrans montrent où chaque question réussit ou échoue. Les écrans 2 et 3 suivent la même question sur un contrat d'assurance, raccourcie ici :
+Les trois premiers écrans montrent où chaque question réussit ou échoue, et le quatrième juge les réponses. Les écrans 2 et 3 suivent la même question sur un contrat d'assurance, raccourcie ici :
 
 > « Je loue l'appartement où j'habite : quelle formule dois-je prendre pour que les blessures physiques soient couvertes ? »
 
@@ -36,19 +36,27 @@ Avec cette interface, une personne a trouvé la bonne cause de 8 échecs sur 10,
 
 *Dans l'image du deuxième écran, la page du contrat est floutée, sauf autour de la réponse. L'interface la montre en entier.*
 
-### 4. Projets : préparer ton propre PDF
+### 4. Réponses : qui s'est trompé, la recherche ou le LLM ?
+
+![Écran Réponses : les modèles comparés selon le texte lu, la cause des erreurs, et une réponse fausse avec l'avis du juge](docs/images/reponses.png)
+
+Ministral 3 8B répond 175 millions au lieu de 167 : il a lu la bonne ligne du tableau, mais la colonne « Variation ». La preuve était devant lui, donc l'erreur vient du LLM, pas de la recherche.
+
+L'écran **Poser une question** répond à une question libre, avec Ministral sur ton ordinateur ou avec Claude. Il montre la source et deux vérifications du code, mais prévient que personne n'a vérifié la réponse. Voir le [rapport](docs/rapport-reponses.md).
+
+### 5. Projets : préparer ton propre PDF
 
 ![Écran Projets : les six étapes d'un nouveau document, arrêtées à la demande d'accord](docs/images/projets.png)
 
 Dépose un PDF et suis six étapes, jusqu'au premier essai. Le PDF est lu sur ton ordinateur. Ensuite, un workflow agentique crée les questions avec le modèle Claude Sonnet 5.6. ragwright n'envoie aucun passage avant ton accord, demandé pour chaque document.
 
-### 5. Nouvel essai : changer un réglage
+### 6. Nouvel essai : changer un réglage
 
 ![Écran Nouvel essai : tous les réglages, et le résultat comparé à l'essai de départ](docs/images/nouvel-essai.png)
 
 Pars d'un essai, change un réglage et lance. La page montre les questions gagnées et perdues, et dit si l'écart peut venir du hasard. Ici, écrire les titres devant chaque passage répare une question.
 
-### 6. Modèles : en essayer un autre
+### 7. Modèles : en essayer un autre
 
 ![Écran Modèles : la licence, la taille et la place sur la carte graphique, avant le téléchargement](docs/images/modeles.png)
 
@@ -58,7 +66,7 @@ Ces actions passent par le même code que le terminal : un même essai a donné 
 
 ## Le workflow agentique
 
-**Trois agents spécialisés créent les questions de test.** Le code les enchaîne dans un ordre fixe, vérifie chaque réponse, puis une personne décide. Un quatrième agent se sert ensuite de ces questions pour améliorer les réglages. Chacun est un appel au modèle Claude Sonnet 5.6, avec sa propre consigne :
+**Trois agents spécialisés créent les questions de test.** Le code les enchaîne dans un ordre fixe, vérifie chaque réponse, puis une personne décide. Un quatrième agent se sert ensuite de ces questions pour améliorer les réglages. Deux autres répondent aux questions et jugent les réponses. Chacun est un appel à un modèle, avec sa propre consigne. C'est Claude Sonnet 5.6, sauf pour le répondeur, qui peut aussi être Ministral 3 8B :
 
 | Agent | Ce qu'il reçoit | Ce qu'il renvoie | Ce que fait le code |
 |---|---|---|---|
@@ -66,10 +74,12 @@ Ces actions passent par le même code que le terminal : un même essai a donné 
 | **Agent chercheur** | La question et des passages proches | Les autres lignes qui répondent | Les ajoute à la question |
 | **Agent relecteur** | La question, sans la réponse | Sa propre réponse | Affiche un doute s'il n'est pas d'accord |
 | **Agent de réglage** | Les échecs d'un essai | Une explication et l'essai suivant | Vérifie la proposition, puis lance l'essai |
+| **Agent répondeur** | La question et les passages trouvés | Ses sources, puis sa réponse ou « je ne trouve pas » | Vérifie que les sources existent |
+| **Agent juge** | La réponse, la réponse attendue et les sources | Juste, incomplète ou fausse, et si les sources le disent | Range l'erreur : recherche ou LLM |
 
-Les trois premiers ne sont pas autonomes : ils ne choisissent pas l'étape suivante. L'agent de réglage l'est davantage : il choisit l'essai suivant et peut décider de s'arrêter. Dans la suite, « l'agent » désigne celui-ci.
+Seul l'agent de réglage a une part d'autonomie : il choisit l'essai suivant et peut s'arrêter. Les autres ne choisissent pas l'étape suivante. Dans la suite, « l'agent » désigne l'agent de réglage.
 
-Ces agents n'ont **aucun outil** : ils ne peuvent ni ouvrir un fichier, ni lancer une commande. Pour les questions, ils indiquent les numéros des lignes qui répondent, et le code retrouve le texte exact. Leur réponse a toujours une forme imposée, vérifiée avec Pydantic. Les appels passent par le [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python), la bibliothèque de Claude Code, avec ses outils désactivés.
+Ces agents n'ont **aucun outil** : ils ne peuvent ni ouvrir un fichier, ni lancer une commande. Pour les questions, ils indiquent les numéros des lignes qui répondent, et le code retrouve le texte exact. Leur réponse a toujours une forme imposée, vérifiée avec Pydantic. Les appels à Claude passent par le [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python), la bibliothèque de Claude Code, avec ses outils désactivés. Ceux à Ministral passent par [Ollama](https://ollama.com/), sur l'ordinateur.
 
 ## Résultats
 
@@ -117,7 +127,22 @@ Le document est un contrat d'assurance de 64 pages. Le workflow agentique a cré
 
 Une question fausse avait pourtant passé tous les contrôles, à cause d'un tableau mal lu. Il faut donc toujours comparer avec l'image de la page.
 
-Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. La [V2.3](docs/rapport-parent.md) lit aussi ce qui entoure le passage trouvé : elle répare des réponses coupées, mais n'en trouve pas plus au total avec 1 000 tokens lus. La [V3](docs/rapport-interface.md) est l'interface, et la [V4](docs/rapport-actions.md) permet d'essayer depuis la page. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
+**Un bon LLM est surtout limité par la recherche. Un petit LLM se trompe aussi dans les tableaux.**
+
+Deux modèles ont répondu à 90 questions et à 20 questions sans réponse possible, avec les mêmes passages :
+
+| Avec 1 000 tokens lus | Ministral 3 8B | Claude Sonnet 5.6 |
+|---|---|---|
+| **Réponses justes sur 90** | **75** | **81** |
+| Erreurs du LLM | 8 | 1 |
+| Erreurs de la recherche | 7 | 8 |
+| « Je ne trouve pas » sur les 20 questions sans réponse | 19 | 20 |
+
+- **Plus de texte n'aide pas tout le monde.** Avec 4 000 tokens, Claude passe à 87, mais Ministral descend à 71 et invente plus souvent.
+- **L'agent juge est fiable sur ces questions :** il est d'accord avec une personne sur 39 réponses sur 40.
+- **Sur un contrat qui n'avait rien réglé,** mesuré une seule fois, Ministral donne 19 réponses justes sur 20 et Claude 20. C'est un petit test.
+
+Tous les essais, les limites et les erreurs corrigées sont dans les rapports : [V0](docs/rapport-v0.md) (notices), [V1](docs/rapport-v1.md) (PDF), [V1.5](docs/rapport-recherche.md) (recherche), [V2](docs/rapport-v2.md) (agent) et [V2.1](docs/rapport-questions.md) (questions d'un nouveau document). La [V2.2](docs/rapport-titres.md) retrouve les niveaux de titres d'un PDF : utile pour comprendre les échecs, mais sans gain net sur des questions neuves. La [V2.3](docs/rapport-parent.md) lit aussi ce qui entoure le passage trouvé : elle répare des réponses coupées, mais n'en trouve pas plus au total avec 1 000 tokens lus. La [V3](docs/rapport-interface.md) est l'interface, et la [V4](docs/rapport-actions.md) permet d'essayer depuis la page. La [V5](docs/rapport-reponses.md) fait répondre un LLM et juge ses réponses. Un essai plus court compare [trois consignes pour le reranker](docs/rapport-consignes.md).
 
 ## Premier bloc : le chunking
 
@@ -151,7 +176,11 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
   - [x] **V4.2 :** ajouter un modèle d'embeddings de Hugging Face et le comparer
   - [x] **V4.3 :** déposer un PDF, créer ses questions et lancer un premier essai
 - [x] **Avant la V5 :** le MRR et la place de la preuve dans les résultats
-- [ ] **V5 :** un LLM qui répond à partir des passages trouvés, un autre qui juge ses réponses, et le nombre de tokens lus réglable
+- [x] **V5 :** un LLM qui répond, et un autre qui juge
+  - [x] **V5.1 :** répondre avec les passages trouvés, en citant ses sources
+  - [x] **V5.2 :** juger les réponses, et vérifier le juge avec une personne
+  - [x] **V5.3 :** choisir le nombre de tokens lus
+  - [x] **V5.4 :** voir les réponses et poser une question dans l'interface
 - [ ] **V6 :** un agent qui essaie de nouvelles stratégies, comme améliorer les consignes des modèles ou reformuler la question, avec des questions gardées à part contre le surapprentissage
 - [ ] **V7 :** un serveur MCP, pour utiliser ragwright depuis un assistant
 
@@ -207,6 +236,13 @@ Une stratégie n'est déclarée meilleure que si elle arrive première dans au m
 | `uv run ragwright parent --corpus finance habitation` | Essayer de lire aussi ce qui entoure les passages trouvés |
 | `uv run ragwright juger-oublis` | Juger 10 nouveaux endroits, tirés au sort |
 | `uv run ragwright consignes` | Comparer trois consignes pour le reranker Qwen |
+| `uv run ragwright passages --corpus finance --essai 25` | Préparer ce que le LLM lira, avec la recherche d'un essai |
+| `uv run ragwright repondre --modele ministral --corpus finance --essai 25` | Faire répondre Ministral ou Claude |
+| `uv run ragwright pieges --corpus finance` | Écrire des questions sans réponse, à valider avec `valider-pieges` |
+| `uv run ragwright noter --lot verification` | Noter des réponses sans savoir qui les a écrites |
+| `uv run ragwright juger-reponses --lot verification` | Comparer l'agent juge avec tes notes |
+| `uv run ragwright bilan-reponses` | Noter toutes les réponses et dire qui s'est trompé |
+| `uv run ragwright finale-reponses --corpus assurance-auto --essai 2` | Mesurer les réponses une seule fois, avec les questions cachées |
 
 Les commandes `essai`, `grille`, `recalculer`, `comparer` et `carte` utilisent les notices de médicaments. Ajoute `--corpus pdf` pour utiliser les PDF techniques, `--corpus finance` pour les rapports financiers, ou le nom de ton projet.
 
@@ -236,7 +272,8 @@ Tout est enregistré dans `projets/contrat/`.
 - **Les questions sur les PDF** ont été écrites par une IA, puis relues une par une par une personne.
 - **Le lecteur des essais** a été réglé pour des fiches techniques Raspberry Pi.
 - **Le lecteur général** (`lire`) a été testé sur 5 articles scientifiques et 3 rapports. Il ne lit ni les schémas ni les images, et abîme les formules. Dans un document mis en page comme un magazine, il se trompe encore sur des titres.
-- **Sur un nouveau PDF,** les niveaux de titres sont souvent perdus, et des colonnes de tableau peuvent être fusionnées. L'essai complet, jusqu'aux questions cachées, n'a été fait que sur un seul document.
+- **Sur un nouveau PDF,** les niveaux de titres sont souvent perdus, et des colonnes de tableau peuvent être fusionnées. La comparaison de l'agent avec la recette, sur des questions cachées, n'a été faite que sur un seul nouveau document.
+- **Une réponse à une question libre** n'est jugée par personne : compare-la toujours avec sa source.
 
 ## Projets proches
 
@@ -272,6 +309,12 @@ Pour utiliser l'agent, ajoute ses outils. Il utilise ton abonnement Claude, ou l
 
 ```bash
 uv sync --extra docling --extra agent
+```
+
+Pour faire répondre Ministral sur ton ordinateur, installe [Ollama](https://ollama.com/), puis télécharge le modèle :
+
+```bash
+ollama pull ministral-3:8b
 ```
 
 Pour voir les résultats dans l'interface, il faut aussi [Node.js](https://nodejs.org/). Construis la page une fois, puis lance le serveur :

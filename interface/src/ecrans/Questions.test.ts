@@ -47,9 +47,12 @@ test('un tableau garde ses cellules et ses couleurs', () => {
 })
 
 test("l'adresse retrouve la même question", () => {
-  const endroit = { groupe: 'maison', ecran: 'questions', essai: 4, question: 'q1' } as const
+  const endroit = { groupe: 'maison', ecran: 'questions', essai: 4, question: 'q1', modele: '', limite: null } as const
   expect(ecrireAdresse(endroit)).toBe('#/maison/questions/4/q1')
   expect(lireAdresse(ecrireAdresse(endroit))).toEqual(endroit)
+  const reponse = { ...endroit, ecran: 'reponses', essai: null, modele: 'claude', limite: 1000 } as const
+  expect(ecrireAdresse(reponse)).toBe('#/maison/reponses/claude/1000/q1')
+  expect(lireAdresse(ecrireAdresse(reponse))).toEqual(reponse)
 })
 
 test('les places sont écrites en français', () => {

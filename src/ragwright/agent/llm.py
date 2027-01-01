@@ -165,12 +165,14 @@ def creer_llm(avec_api: bool = False) -> Llm:
     return demander
 
 
-def traiter_ensemble[T, R](tache: Callable[[T], R], travail: list[T]) -> Iterator[R]:
+def traiter_ensemble[T, R](
+    tache: Callable[[T], R], travail: list[T], ensemble: int = APPELS_EN_MEME_TEMPS
+) -> Iterator[R]:
     """Lance plusieurs appels en même temps, et donne les résultats dès qu'ils sont là.
 
     Après une erreur, les appels qui attendent ne sont pas lancés.
     """
-    with ThreadPoolExecutor(APPELS_EN_MEME_TEMPS) as groupe:
+    with ThreadPoolExecutor(ensemble) as groupe:
         taches = [groupe.submit(tache, element) for element in travail]
         try:
             for finie in as_completed(taches):

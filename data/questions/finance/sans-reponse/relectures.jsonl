@@ -1,0 +1,13 @@
+{"question":"s002","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-sonnet-5-6","tokens_lus":7317,"tokens_ecrits":111,"secondes":2.3,"cout_api":0.0267119}]}
+{"question":"s003","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-haiku-5-5, claude-sonnet-5-6","tokens_lus":7055,"tokens_ecrits":179,"secondes":2.8,"cout_api":0.0270051}]}
+{"question":"s004","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-sonnet-5-6","tokens_lus":9166,"tokens_ecrits":210,"secondes":2.8,"cout_api":0.0350979}]}
+{"question":"s001","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-sonnet-5-6","tokens_lus":7231,"tokens_ecrits":215,"secondes":2.9,"cout_api":0.0274079}]}
+{"question":"s005","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-sonnet-5-6","tokens_lus":8543,"tokens_ecrits":80,"secondes":2.2,"cout_api":0.0313059}]}
+{"question":"s007","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-sonnet-5-6","tokens_lus":7569,"tokens_ecrits":80,"secondes":1.9,"cout_api":0.0274099}]}
+{"question":"s008","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-sonnet-5-6, claude-haiku-5-5","tokens_lus":6882,"tokens_ecrits":80,"secondes":2.0,"cout_api":0.0253186}]}
+{"question":"s006","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-sonnet-5-6","tokens_lus":7568,"tokens_ecrits":116,"secondes":2.4,"cout_api":0.0277659}]}
+{"question":"s009","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-haiku-5-5, claude-sonnet-5-6","tokens_lus":6501,"tokens_ecrits":126,"secondes":2.2,"cout_api":0.0242048}]}
+{"question":"s012","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-haiku-5-5, claude-sonnet-5-6","tokens_lus":9967,"tokens_ecrits":150,"secondes":2.4,"cout_api":0.038653299999999995}]}
+{"question":"s010","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-sonnet-5-6","tokens_lus":9954,"tokens_ecrits":246,"secondes":3.1,"cout_api":0.0386099}]}
+{"question":"s011","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-haiku-5-5, claude-sonnet-5-6","tokens_lus":6900,"tokens_ecrits":215,"secondes":2.7,"cout_api":0.0267325}]}
+{"question":"s013","reponse":"introuvable","lignes":[],"precision_manquante":"","appels":[{"modele":"claude-haiku-5-5, claude-sonnet-5-6","tokens_lus":7046,"tokens_ecrits":320,"secondes":3.6,"cout_api":0.0283865}]}

@@ -225,9 +225,15 @@ export function EcranNouvelEssai({ resultats, modeles, depart, travail, suivre, 
               voirResultats={voirResultats}
             />
           )}
-          {occupe && travail.groupe !== resultats.nom && (
+          {occupe && (travail.groupe !== resultats.nom || travail.sorte !== 'essai') && (
             <Alert severity="info">
-              {travail.sorte === 'modele' ? "Un modèle est en train d'être ajouté." : "Un essai tourne déjà sur d'autres documents."} Attends sa fin.
+              {{
+                essai: "Un essai tourne déjà sur d'autres documents.",
+                modele: "Un modèle est en train d'être ajouté.",
+                lecture: 'Un PDF est en train d\'être lu.',
+                questions: 'Des questions sont en train d\'être écrites.',
+                reponse: 'Un LLM est en train de répondre à ta question.',
+              }[travail.sorte]} Attends sa fin.
             </Alert>
           )}
           <Paper sx={{ p: 3, bgcolor: COULEURS.encre, color: '#fff' }}>

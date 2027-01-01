@@ -164,7 +164,7 @@ def tirer_endroits(documents: dict[str, Document], projet: Projet) -> list[Endro
     return endroits
 
 
-def _montrer_autour(
+def montrer_autour(
     document: Document, endroit: EndroitTire
 ) -> tuple[str, dict[int, Zone], set[int]]:
     """Écrit l'endroit et ce qui l'entoure, dans l'ordre du document.
@@ -203,7 +203,7 @@ def ecrire_question(llm: Llm, document: Document, endroit: EndroitTire) -> Broui
     Une question refusée deux fois par le code est abandonnée : on prendra l'endroit
     suivant.
     """
-    texte, zones, choisis = _montrer_autour(document, endroit)
+    texte, zones, choisis = montrer_autour(document, endroit)
     numeros = ", ".join(map(str, sorted(choisis)))
     message = (
         f"# Extrait de « {document.nom} »\n\n{texte}\n\n"

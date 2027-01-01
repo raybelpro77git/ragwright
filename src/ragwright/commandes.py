@@ -120,6 +120,7 @@ from ragwright.questions.candidats import chercher_candidats
 from ragwright.questions.fichiers import charger_questions
 from ragwright.questions.modele import Preuve, Zone
 from ragwright.questions.validation import creer_validation, ecrire_validation
+from ragwright.reponses.commande import ajouter_commandes as ajouter_reponses
 
 DOSSIER_LUS = Path("data/documents/lus")
 FICHIER_QUESTIONS_V1 = Path("data/questions/sources/questions.jsonl")
@@ -1071,6 +1072,7 @@ def creer_analyseur() -> argparse.ArgumentParser:
     _ajouter_corpus(carte)
     carte.set_defaults(fonction=commande_carte)
 
+    ajouter_reponses(commandes)
     ajouter_interface(commandes)
     return analyseur
 

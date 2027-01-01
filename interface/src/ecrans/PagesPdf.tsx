@@ -1,18 +1,13 @@
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import ButtonBase from '@mui/material/ButtonBase'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
 import Paper from '@mui/material/Paper'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 
-import { lirePages, type PageMontree, type Question } from '../api.ts'
+import { lirePages, type Question } from '../api.ts'
 import { COULEURS } from '../theme.ts'
-import { useLecture } from '../useLecture.ts'
+import { Pages } from './Pages.tsx'
 
 function Legende({ couleur, texte }: { couleur: string; texte: string }) {
   return (
@@ -29,10 +24,6 @@ function Legende({ couleur, texte }: { couleur: string; texte: string }) {
 /** La vraie page du document, avec la preuve surlignée. */
 export function PagesPdf({ groupe, detail }: { groupe: string; detail: Question }) {
   const [rang, setRang] = useState(detail.choisie)
-  const pages = useLecture(detail.pdf ? `${groupe}/${detail.id}/${rang}` : '', () =>
-    lirePages(groupe, detail.id, rang),
-  )
-  const [agrandie, setAgrandie] = useState<PageMontree | null>(null)
   const preuve = detail.preuves[rang]
   return (
     <Paper sx={{ p: 3 }}>
@@ -74,38 +65,14 @@ export function PagesPdf({ groupe, detail }: { groupe: string; detail: Question 
           </Box>
         </>
       )}
-      {pages.erreur && <Alert severity="error">{pages.erreur}</Alert>}
-      {detail.pdf && !pages.donnees && !pages.erreur && <Typography>La page se dessine…</Typography>}
-      {pages.donnees?.map((p) => (
-        <Box key={p.page} component="figure" sx={{ m: 0, mb: 2 }}>
-          <Typography component="figcaption" sx={{ fontWeight: 600, mb: 0.5 }}>
-            Page {p.page}, clique dessus pour l'agrandir
-          </Typography>
-          {!p.situee && (
-            <Alert severity="warning" sx={{ mb: 1 }}>
-              La réponse est sur cette page, mais sa place exacte n'a pas été trouvée.
-            </Alert>
-          )}
-          <ButtonBase onClick={() => setAgrandie(p)} aria-label={`Agrandir la page ${p.page}`}>
-            <Box
-              component="img"
-              src={p.image}
-              alt={`Page ${p.page} de « ${preuve.document} », avec la réponse surlignée`}
-              sx={{ display: 'block', width: '100%', border: `1px solid ${COULEURS.trait}` }}
-            />
-          </ButtonBase>
-        </Box>
-      ))}
-      <Dialog open={agrandie !== null} onClose={() => setAgrandie(null)} maxWidth={false}>
-        <DialogActions>
-          <Button onClick={() => setAgrandie(null)}>Fermer</Button>
-        </DialogActions>
-        {agrandie && (
-          <Box sx={{ overflow: 'auto' }}>
-            <img src={agrandie.image} alt={`Page ${agrandie.page} en grand`} />
-          </Box>
-        )}
-      </Dialog>
+      {detail.pdf && (
+        <Pages
+          cle={`${groupe}/${detail.id}/${rang}`}
+          lire={() => lirePages(groupe, detail.id, rang)}
+          document={preuve.document}
+          surligne="la réponse"
+        />
+      )}
     </Paper>
   )
 }

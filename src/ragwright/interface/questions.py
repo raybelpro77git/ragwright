@@ -446,7 +446,9 @@ def preparer_question(
 
 
 @lru_cache(maxsize=64)
-def _dessiner(chemin: Path, document: Document, preuve: Preuve) -> list[PageMontree]:
+def dessiner_pages(
+    chemin: Path, document: Document, preuve: Preuve
+) -> list[PageMontree]:
     """Garde les dernières pages dessinées : revenir en arrière est immédiat."""
     return [PageMontree(**image) for image in dessiner(chemin, document, preuve)]
 
@@ -465,4 +467,4 @@ def montrer_pages(atelier: Atelier, identifiant: str, rang: int) -> list[PageMon
     chemin = _trouver_pdf(atelier, preuve)
     if not chemin.exists():
         raise FileNotFoundError(f"{chemin.name} n'est pas sur cet ordinateur")
-    return _dessiner(chemin, atelier.documents[preuve.document], preuve)
+    return dessiner_pages(chemin, atelier.documents[preuve.document], preuve)
