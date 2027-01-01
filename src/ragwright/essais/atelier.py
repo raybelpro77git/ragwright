@@ -340,6 +340,20 @@ def decouper_tout(
     }
 
 
+def indexer(
+    atelier: Atelier, vue: Vue, decoupage: dict[str, list[Passage]]
+) -> list[PassageIndexe]:
+    """Écrit chaque passage comme le modèle le lira, et compte ses tokens."""
+    indexes = []
+    for nom, passages in decoupage.items():
+        for passage in passages:
+            ecrit = ecrire_passage(vue.documents[nom], passage)
+            indexes.append(
+                PassageIndexe(passage, ecrit, atelier.tokeniseur(ecrit.texte))
+            )
+    return indexes
+
+
 def _resumer(resultats: list[ResultatQuestion]) -> Resultats:
     """Compte les questions trouvées et les états."""
 
@@ -584,13 +598,7 @@ def lancer_essai(
     resultats = None
     questions: list[FicheQuestion] = []
     if not rates:
-        indexes = []
-        for nom, passages in decoupage.items():
-            for passage in passages:
-                ecrit = ecrire_passage(vue.documents[nom], passage)
-                indexes.append(
-                    PassageIndexe(passage, ecrit, atelier.tokeniseur(ecrit.texte))
-                )
+        indexes = indexer(atelier, vue, decoupage)
 
         # La taille de lecture ne change pas la recherche : elle n'est pas refaite
         cle = configuration.model_copy(update={"lecture": 0, "premiers": 0})

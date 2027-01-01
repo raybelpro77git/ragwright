@@ -109,6 +109,21 @@ def _trouver_fin(ecrit: PassageEcrit, zone: Zone) -> int | None:
     return min(fins, default=None)
 
 
+def contient_preuve(ecrit: PassageEcrit, preuves: tuple[Preuve, ...], fin: int) -> bool:
+    """Dit si une preuve entière, avec ses contextes, est lue avant une position.
+
+    Args:
+        ecrit: Passage, comme le modèle le lit.
+        preuves: Preuves du même document que le passage.
+        fin: Position où la lecture s'arrête dans ce texte.
+    """
+    for preuve in preuves:
+        fins = [_trouver_fin(ecrit, z) for z in (preuve.reponse, *preuve.contextes)]
+        if None not in fins and max(fins) <= fin:
+            return True
+    return False
+
+
 def _compter_tokens(indexe: PassageIndexe, zones: tuple[Zone, ...]) -> int | None:
     """Compte les tokens à lire dans un passage pour avoir toutes les zones."""
     fins = [_trouver_fin(indexe.ecrit, zone) for zone in zones]
