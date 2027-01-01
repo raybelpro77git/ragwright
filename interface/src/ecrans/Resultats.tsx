@@ -94,8 +94,8 @@ export function EcranResultats({ resultats, voirQuestions, partirDe, demande = n
             />
             {!lancement && resultats.ecartes > 0 && (
               <Typography color="textSecondary" sx={{ mt: 2 }}>
-                {resultats.ecartes} autres essais ne sont pas montrés : arrêtés, refaits depuis, ou
-                mesurés avec d'autres questions. On ne peut pas les comparer.
+                Essais non montrés : {resultats.ecartes}. Ils ont été arrêtés, refaits depuis, ou mesurés avec
+                d'autres questions. On ne peut pas les comparer.
               </Typography>
             )}
           </Paper>

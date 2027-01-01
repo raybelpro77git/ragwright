@@ -1,8 +1,9 @@
 """Prépare l'écran Résultats à partir des fiches enregistrées.
 
-Aucun chiffre n'est recalculé : ils viennent tous des fichiers. Des questions cachées,
-seuls les totaux sortent d'ici, jamais leur texte ni leur identifiant. Sinon elles
-pourraient influencer un prochain réglage.
+Les questions trouvées ne sont pas recalculées : elles viennent des fiches. Seules les
+mesures de place sont calculées ici, à partir des places enregistrées. Des questions
+cachées, seuls les totaux sortent d'ici, jamais leur texte ni leur identifiant. Sinon
+elles pourraient influencer un prochain réglage.
 """
 
 import json
@@ -13,7 +14,7 @@ from ragwright.agent.modele import Journal
 from ragwright.carte.creer import garder_comparables
 from ragwright.decoupage.modele import Contexte
 from ragwright.essais.corpus import CORPUS, SOURCES, Corpus
-from ragwright.essais.fichiers import lire_fiches, lire_objectif
+from ragwright.essais.fichiers import lire_fiches, lire_objectif, lire_questions
 from ragwright.essais.finale import AGENT, FICHIER_COMPARAISON, FICHIER_CORRIGE, Bilan
 from ragwright.essais.modele import (
     NOMS_RERANKERS,
@@ -27,6 +28,7 @@ from ragwright.interface.journaux import lire_journaux, lister_essais, renumerot
 from ragwright.mesure.mesurer import BUDGET_PRINCIPAL, Etat
 from ragwright.mesure.methodes import Recherche, Reranker
 from ragwright.mesure.mots import K_FUSION
+from ragwright.mesure.places import calculer_mrr, compter_premiers
 from ragwright.mesure.rerankers import PASSAGES_RELUS
 from ragwright.mesure.tirages import SEUIL
 
@@ -107,6 +109,8 @@ class Essai(Modele):
         reglages: Tous les réglages, étape par étape.
         trouvees: Questions trouvées pour chaque limite de tokens.
         etats: Nombre de questions dans chaque état, à 1 000 tokens.
+        mrr: Note de la place de la preuve, entre 0 et 1. Voir mesure/places.py.
+        premiers: Questions dont la preuve est dans les 1, 3 ou 5 premiers passages.
         schema_rag: Étapes du RAG pour cet essai.
         configuration: Réglages bruts, pour en faire un nouvel essai.
         durees: Secondes passées à chaque étape.
@@ -118,6 +122,8 @@ class Essai(Modele):
     reglages: list[Reglage]
     trouvees: dict[int, int]
     etats: dict[Etat, int]
+    mrr: float
+    premiers: dict[int, int]
     schema_rag: Schema
     configuration: Configuration
     durees: dict[str, float]
@@ -300,12 +306,13 @@ def _decrire_schema(fiche: Fiche) -> Schema:
     )
 
 
-def _preparer_essai(fiche: Fiche, journaux: list[Journal]) -> Essai:
+def _preparer_essai(fiche: Fiche, journaux: list[Journal], dossier: Path) -> Essai:
     """Prépare un essai, avec sa raison dans la numérotation des fiches."""
     raison = fiche.raison
     for journal in journaux:
         if raison.startswith(f"Agent {journal.nom},"):
             raison = renumeroter(raison, lister_essais(journal))
+    places = [ligne.place for ligne in lire_questions(dossier, fiche.numero)]
     return Essai(
         numero=fiche.numero,
         date=fiche.date,
@@ -313,6 +320,8 @@ def _preparer_essai(fiche: Fiche, journaux: list[Journal]) -> Essai:
         reglages=decrire_reglages(fiche.configuration),
         trouvees=fiche.resultats.trouvees,
         etats=fiche.resultats.etats,
+        mrr=calculer_mrr(places),
+        premiers=compter_premiers(places),
         schema_rag=_decrire_schema(fiche),
         configuration=fiche.configuration,
         durees=fiche.durees,
@@ -403,7 +412,7 @@ def preparer_resultats(racine: Path, corpus: Corpus) -> Resultats:
         questions=gardees[-1].resultats.questions if gardees else 0,
         objectif=but,
         raison_objectif=objectif.raison if objectif else "",
-        essais=[_preparer_essai(fiche, journaux) for fiche in gardees],
+        essais=[_preparer_essai(fiche, journaux, dossier) for fiche in gardees],
         changements=_decrire_changements(gardees),
         ecartes=len(fiches) - len(gardees),
         lancements=[_preparer_lancement(j, gardees, but) for j in journaux],

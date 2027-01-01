@@ -56,6 +56,10 @@ export interface Essai {
   reglages: { etape: string; valeur: string }[]
   trouvees: Trouvees
   etats: Partial<Record<Etat, number>>
+  /** Place de la preuve, entre 0 et 1 (src/ragwright/mesure/places.py). */
+  mrr: number
+  /** Questions dont la preuve est dans les 1, 3 ou 5 premiers passages. */
+  premiers: Record<1 | 3 | 5, number>
   schema_rag: Schema
   configuration: Configuration
   durees: Record<string, number>

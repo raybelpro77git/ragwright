@@ -39,6 +39,18 @@ def test_chaque_chiffre_vient_de_sa_fiche(corpus):
         lignes = (dossier / "questions.jsonl").read_text(encoding="utf-8").splitlines()
         trouvees = sum(json.loads(ligne)["etat"] == "trouvee" for ligne in lignes)
         assert (essai.trouvees[1000], ecran.questions) == (trouvees, len(lignes))
+        places = [json.loads(ligne)["place"] for ligne in lignes]
+        assert essai.premiers[1] == places.count(1)
+        # La première place vaut 1, et aucune question ne vaut plus
+        assert essai.premiers[1] / len(places) <= essai.mrr <= 1
+
+
+def test_le_mrr_departage_deux_modeles_a_egalite():
+    charger_projets(RACINE)
+    essais = preparer_resultats(RACINE, CORPUS["habitation"]).essais
+    harrier, qwen = (next(e for e in essais if e.numero == n) for n in (4, 18))
+    assert harrier.trouvees[1000] == qwen.trouvees[1000]
+    assert (round(harrier.mrr, 2), round(qwen.mrr, 2)) == (0.63, 0.57)
 
 
 def test_chaque_essai_dit_ce_qui_change(corpus):

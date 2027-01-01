@@ -40,7 +40,7 @@ Avec cette interface, une personne a trouvé la bonne cause de 8 échecs sur 10,
 
 ![Écran Projets : les six étapes d'un nouveau document, arrêtées à la demande d'accord](docs/images/projets.png)
 
-Dépose un PDF et suis six étapes, jusqu'au premier essai. Le PDF est lu sur ton ordinateur. Ensuite, ragwright appelle le modèle Claude Sonnet 5.6 pour écrire les questions. Il n'envoie aucun passage avant ton accord, demandé pour chaque document.
+Dépose un PDF et suis six étapes, jusqu'au premier essai. Le PDF est lu sur ton ordinateur. Ensuite, un workflow agentique crée les questions avec le modèle Claude Sonnet 5.6. ragwright n'envoie aucun passage avant ton accord, demandé pour chaque document.
 
 ### 5. Nouvel essai : changer un réglage
 
@@ -56,20 +56,20 @@ Colle le nom d'un modèle de Hugging Face qui cherche par le sens. Tu vois sa li
 
 Ces actions passent par le même code que le terminal : un même essai a donné exactement le même résultat des deux façons. Voir le [rapport](docs/rapport-actions.md).
 
-## Comment ragwright utilise un LLM
+## Le workflow agentique
 
-**ragwright garde la main.** Son code prépare chaque demande, vérifie la réponse et décide de la suite. Il appelle le modèle Claude Sonnet 5.6 surtout pour quatre tâches :
+**Trois agents spécialisés créent les questions de test.** Le code les enchaîne dans un ordre fixe, vérifie chaque réponse, puis une personne décide. Un quatrième agent se sert ensuite de ces questions pour améliorer les réglages. Chacun est un appel au modèle Claude Sonnet 5.6, avec sa propre consigne :
 
-| Appel | Ce que le modèle reçoit | Ce qu'il renvoie | Ce que fait le code |
+| Agent | Ce qu'il reçoit | Ce qu'il renvoie | Ce que fait le code |
 |---|---|---|---|
-| **Écrire une question** | Un extrait et un endroit tiré au sort | Une question, sa réponse et la ligne qui répond | Vérifie que la réponse est bien à cet endroit |
-| **Chercher d'autres réponses** | La question et des passages proches | Les autres lignes qui répondent | Les ajoute à la question |
-| **Relire à l'aveugle** | La question, sans la réponse | Sa propre réponse | Affiche un doute s'il n'est pas d'accord |
-| **Agent** | Les échecs d'un essai | Une explication et l'essai suivant | Vérifie la proposition, puis lance l'essai |
+| **Agent rédacteur** | Un extrait et un endroit tiré au sort | Une question, sa réponse et la ligne qui répond | Vérifie que la réponse est bien à cet endroit |
+| **Agent chercheur** | La question et des passages proches | Les autres lignes qui répondent | Les ajoute à la question |
+| **Agent relecteur** | La question, sans la réponse | Sa propre réponse | Affiche un doute s'il n'est pas d'accord |
+| **Agent de réglage** | Les échecs d'un essai | Une explication et l'essai suivant | Vérifie la proposition, puis lance l'essai |
 
-Les trois premiers appels forment un *workflow* : leur ordre est fixe, et une personne valide chaque question. L'agent, lui, choisit l'essai suivant et décide quand s'arrêter.
+Les trois premiers ne sont pas autonomes : ils ne choisissent pas l'étape suivante. L'agent de réglage l'est davantage : il choisit l'essai suivant et peut décider de s'arrêter. Dans la suite, « l'agent » désigne celui-ci.
 
-Le modèle n'a **aucun outil** : il ne peut ni ouvrir un fichier, ni lancer une commande. Pour les questions, il indique les numéros des lignes qui répondent, et le code retrouve le texte exact. Sa réponse a toujours une forme imposée. Les appels passent par le [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python), la bibliothèque de Claude Code, avec ses outils désactivés.
+Ces agents n'ont **aucun outil** : ils ne peuvent ni ouvrir un fichier, ni lancer une commande. Pour les questions, ils indiquent les numéros des lignes qui répondent, et le code retrouve le texte exact. Leur réponse a toujours une forme imposée, vérifiée avec Pydantic. Les appels passent par le [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python), la bibliothèque de Claude Code, avec ses outils désactivés.
 
 ## Résultats
 
@@ -113,7 +113,7 @@ Une question d'écart avec les règles, c'est trop peu pour conclure. Une person
 
 **Sur un document jamais vu, tout le parcours fonctionne, mais l'agent ne fait pas mieux que la recette fixe.**
 
-Le document est un contrat d'assurance de 64 pages. ragwright a créé 60 questions avec Claude Sonnet 5.6, et une personne en a accepté 55 sans correction. Sur les 30 questions cachées, la recette et l'agent en trouvent 24 chacun. Les 6 échecs de la recette ont la même cause : le passage a perdu son titre.
+Le document est un contrat d'assurance de 64 pages. Le workflow agentique a créé 60 questions, et une personne en a accepté 55 sans correction. Sur les 30 questions cachées, la recette et l'agent en trouvent 24 chacun. Les 6 échecs de la recette ont la même cause : le passage a perdu son titre.
 
 Une question fausse avait pourtant passé tous les contrôles, à cause d'un tableau mal lu. Il faut donc toujours comparer avec l'image de la page.
 
@@ -139,7 +139,7 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
 - [x] **Avant la V2 :** lire d'autres mises en page avec [Docling](https://github.com/docling-project/docling), en réparant ses tableaux et ses titres
 - [x] **V1.5 :** la recherche par mots exacts (BM25) et le reclassement des passages
 - [x] **V2 :** un agent qui comprend les échecs et propose les essais
-- [x] **V2.1 :** une aide pour créer les questions d'un nouveau document
+- [x] **V2.1 :** un workflow agentique pour créer les questions d'un nouveau document
 - [x] **V2.2 :** retrouver les niveaux de titres d'un PDF, et ajouter ses propres questions
 - [x] **V2.3 :** lire aussi ce qui entoure le passage trouvé
 - [x] **V3 :** une interface pour suivre les résultats
@@ -150,6 +150,7 @@ Les quatre points fonctionnent. L'agent peut demander un accord avant chaque ess
   - [x] **V4.1 :** changer un réglage et lancer un essai
   - [x] **V4.2 :** ajouter un modèle d'embeddings de Hugging Face et le comparer
   - [x] **V4.3 :** déposer un PDF, créer ses questions et lancer un premier essai
+- [x] **Avant la V5 :** le MRR et la place de la preuve dans les résultats
 - [ ] **V5 :** un LLM qui répond à partir des passages trouvés, un autre qui juge ses réponses, et le nombre de tokens lus réglable
 - [ ] **V6 :** un agent qui essaie de nouvelles stratégies, comme améliorer les consignes des modèles ou reformuler la question, avec des questions gardées à part contre le surapprentissage
 - [ ] **V7 :** un serveur MCP, pour utiliser ragwright depuis un assistant
@@ -170,6 +171,15 @@ L'agent devait faire mieux que la recette et les règles, ou aussi bien en expli
 3. **Mesurer :** une question est trouvée si la réponse, avec les titres ou l'en-tête nécessaires pour la comprendre, est dans les 1 000 premiers tokens lus.
 4. **Expliquer :** sinon, la réponse a été coupée, a perdu son titre ou est classée trop loin.
 5. **Enregistrer :** réglages, versions et résultats vont dans `essais/`, et une fiche n'est jamais modifiée.
+
+La mesure principale est le nombre de questions trouvées avec 1 000 tokens lus, appelé aussi *hit rate*. L'interface montre deux mesures en plus :
+
+| Mesure | Ce qu'elle dit |
+|---|---|
+| **MRR** | La place de la preuve : 1 pour le premier passage, 0,5 pour le deuxième, 0 si elle est absente |
+| **1, 3 et 5 premiers passages** | Combien de questions ont leur preuve dans ces passages |
+
+Le MRR départage deux essais à égalité. Mais il monte aussi quand les passages sont plus longs : sur l'assurance habitation, l'essai 10 a un meilleur MRR que l'essai 8 (0,86 contre 0,74), et trouve pourtant une question de moins. Il sert donc seulement à comparer des textes lus de même taille.
 
 Une stratégie n'est déclarée meilleure que si elle arrive première dans au moins 90 % des tirages au sort des questions (*bootstrap*).
 

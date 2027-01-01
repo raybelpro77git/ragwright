@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography'
 
 import type { Changement, Essai } from '../api.ts'
 import { COULEURS } from '../theme.ts'
-import { majuscule } from './phrases.ts'
+import { ecrireMrr, majuscule } from './phrases.ts'
 
 interface Props {
   essais: Essai[]
@@ -80,7 +80,7 @@ export function TableauEssais({ essais, changements, questions, objectif, choisi
     <>
       <Typography variant="h2">Les essais</Typography>
       <Typography color="textSecondary" sx={{ mb: 1 }}>
-        Avec 1 000 tokens lus.
+        La mesure principale est le nombre de questions trouvées avec 1 000 tokens lus (<i>hit rate</i>).
         {objectif !== null && (
           <>
             {' '}
@@ -93,8 +93,9 @@ export function TableauEssais({ essais, changements, questions, objectif, choisi
           <TableHead>
             <TableRow>
               <TableCell sx={{ width: '10%' }}>Essai</TableCell>
-              <TableCell sx={{ width: '34%' }}>Ce qui change</TableCell>
-              <TableCell sx={{ width: '29%' }}>Trouvées sur {questions}</TableCell>
+              <TableCell sx={{ width: '31%' }}>Ce qui change</TableCell>
+              <TableCell sx={{ width: '24%' }}>Trouvées sur {questions}</TableCell>
+              <TableCell sx={{ width: '8%' }}>MRR</TableCell>
               <TableCell sx={{ width: '9%' }}>Trop loin</TableCell>
               <TableCell sx={{ width: '9%' }}>Titre perdu</TableCell>
               <TableCell sx={{ width: '9%' }}>Coupée</TableCell>
@@ -134,6 +135,7 @@ export function TableauEssais({ essais, changements, questions, objectif, choisi
                     fort={essai.numero === choisi}
                   />
                 </TableCell>
+                <TableCell>{ecrireMrr(essai.mrr)}</TableCell>
                 <TableCell>{essai.etats.trop_loin ?? 0}</TableCell>
                 <TableCell>{essai.etats.titre_perdu ?? 0}</TableCell>
                 <TableCell>{essai.etats.reponse_coupee ?? 0}</TableCell>
@@ -142,6 +144,11 @@ export function TableauEssais({ essais, changements, questions, objectif, choisi
           </TableBody>
         </Table>
       </TableContainer>
+      <Typography color="textSecondary" sx={{ mt: 2 }}>
+        <b>MRR :</b> une question vaut 1 si sa preuve est dans le premier passage, 0,5 dans le deuxième, 0,33 dans le
+        troisième. Il monte aussi quand les passages sont plus longs : compare seulement des essais avec la même
+        taille de texte lu.
+      </Typography>
     </>
   )
 }

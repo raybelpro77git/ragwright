@@ -4,6 +4,7 @@ import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 
 import type { Essai } from '../api.ts'
+import { ecrireMrr } from './phrases.ts'
 
 interface Props {
   essai: Essai
@@ -13,7 +14,7 @@ interface Props {
 
 /** Tout ce qu'il faut pour comprendre et refaire un essai. */
 export function DetailEssai({ essai, voirQuestions, partirDe }: Props) {
-  const { trouvees } = essai
+  const { trouvees, premiers } = essai
   return (
     <Paper sx={{ p: 3 }}>
       <Typography variant="h2">Essai {essai.numero}</Typography>
@@ -31,6 +32,11 @@ export function DetailEssai({ essai, voirQuestions, partirDe }: Props) {
         <dd>
           {trouvees[500]} avec 500 tokens lus, {trouvees[1000]} avec 1 000, {trouvees[2000]} avec
           2 000
+        </dd>
+        <dt>Place de la preuve</dt>
+        <dd>
+          Premier passage pour {premiers[1]} questions, trois premiers pour {premiers[3]}, cinq premiers pour{' '}
+          {premiers[5]}. MRR : {ecrireMrr(essai.mrr)}
         </dd>
         <dt>Pourquoi cet essai</dt>
         <dd>{essai.raison}</dd>
